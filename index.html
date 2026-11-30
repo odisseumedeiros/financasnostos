@@ -11,22 +11,25 @@
   <link rel="stylesheet" href="styles.css">
   <script src="chart.umd.min.js"></script>
   <style>
+    :root{--v3:196 181 253;--v4:167 139 250;--v5:139 92 246;--i3:165 180 252;--i4:129 140 248;--i5:99 102 241;--sec:217 70 239;--bg0:11 10 22;--bg1:18 16 31;--bg2:29 26 51;--bg3:37 35 61;--bd0:38 35 61;--bd1:49 46 74;--mut:168 163 199;--glow:124 58 237;--tx:241 245 249;--hero:linear-gradient(160deg,#2a2370,#14122a 75%);--cardg:linear-gradient(135deg,#4338ca,#6d28d9 55%,#c026d3)}
+    html[data-pal=ciano]{--v3:153 221 247;--v4:51 195 243;--v5:0 180 240;--i3:186 230 253;--i4:56 189 248;--i5:2 132 199;--sec:232 246 252;--bg0:5 8 11;--bg1:14 26 36;--bg2:22 40 54;--bg3:30 54 72;--bd0:30 52 68;--bd1:42 74 96;--mut:143 179 196;--glow:0 180 240;--tx:255 255 255;--hero:linear-gradient(160deg,#07496a,#0E1A24 78%);--cardg:linear-gradient(135deg,#005f86,#00B4F0 60%,#8ee0fb)}
+    html[data-pal=oceano]{--v3:242 160 166;--v4:224 82 92;--v5:193 18 31;--i3:182 210 226;--i4:141 182 208;--i5:102 155 188;--sec:253 240 213;--bg0:0 22 36;--bg1:0 48 73;--bg2:8 66 96;--bg3:17 85 118;--bd0:14 70 100;--bd1:28 96 130;--mut:155 187 208;--glow:193 18 31;--tx:253 240 213;--hero:linear-gradient(160deg,#780000,#003049 80%);--cardg:linear-gradient(135deg,#780000,#C1121F 55%,#003049)}
     /* Retrato: menu hambúrguer (gaveta) + barra inferior. Tablet, desktop e CELULAR NA HORIZONTAL: barra lateral + grade de 12 colunas. */
-    body{background:#f8fafc} .dark body{background:radial-gradient(900px 420px at 50% -8%,rgba(124,58,237,.24),transparent 70%),#0b0a16;background-attachment:fixed}
+    body{background:#f8fafc} .dark body{background:radial-gradient(900px 420px at 50% -8%,rgb(var(--glow)/.24),transparent 70%),rgb(var(--bg0));background-attachment:fixed;color:rgb(var(--tx))!important}
     #side{display:flex;width:16rem;padding:1rem;overflow-y:auto;transform:translateX(-100%);transition:transform .2s;z-index:60}
     #side.open{transform:none}
     .main-wrap{padding-bottom:6rem}
-    .chip{padding:.35rem .85rem;border-radius:9999px;font-size:.75rem;color:#a8a3c7;background:rgba(148,148,170,.12)} .chip.on{background:#7c5cf0;color:#fff}
-    #bottom{left:.75rem;right:.75rem;bottom:calc(.6rem + env(safe-area-inset-bottom,0px));padding:.25rem .5rem!important;border:1px solid rgba(124,92,240,.28);border-radius:1.5rem;align-items:center;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-    .dark #bottom{background:rgba(20,18,38,.94)}
-    .nav-add{flex:none;width:3.25rem;height:3.25rem;border-radius:9999px;background:#7c5cf0;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-1.4rem;box-shadow:0 6px 18px rgba(124,92,240,.55)}
+    .chip{padding:.35rem .85rem;border-radius:9999px;font-size:.75rem;color:rgb(var(--mut));background:rgba(148,148,170,.12)} .chip.on{background:rgb(var(--v5));color:#fff}
+    #bottom{left:.75rem;right:.75rem;bottom:calc(.6rem + env(safe-area-inset-bottom,0px));padding:.25rem .5rem!important;border:1px solid rgb(var(--v5)/.28);border-radius:1.5rem;align-items:center;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .dark #bottom{background:rgb(var(--bg1)/.94)}
+    .nav-add{flex:none;width:3.25rem;height:3.25rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-1.4rem;box-shadow:0 6px 18px rgb(var(--v5)/.55)}
     #fab{display:none}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){.dash.an>.k{grid-column:1/-1}.an .h-36{height:11rem}}
-    #sbtn .sl{display:none} .sec{font-size:.8rem;color:#a8a3c7;margin-top:.5rem} .dark .an .card{background:#1c1c22;border-color:#2b2b34}
+    #sbtn .sl{display:none} .sec{font-size:.8rem;color:rgb(var(--mut));margin-top:.5rem}
     .dash{display:grid;gap:.75rem;grid-template-columns:1fr 1fr} .dash>*{min-width:0} .dash>.w{grid-column:1/-1}
     @media (min-width:768px),(orientation:landscape) and (min-width:560px){
       #side{transform:none;width:4rem;padding:.5rem;z-index:30} #side .lbl{display:none} #side .nav{justify-content:center}
-      #burger,#scrim{display:none!important} #fab:not(.hidden){display:block} #sbtn{width:15rem;justify-content:space-between;padding:0 .75rem} #sbtn .sl{display:inline;font-size:.8rem;color:#8b87a8} #bottom{display:none} .main-wrap{margin-left:4rem;padding-bottom:2rem}
+      #burger,#scrim{display:none!important} #fab:not(.hidden){display:block} #sbtn{width:15rem;justify-content:space-between;padding:0 .75rem} #sbtn .sl{display:inline;font-size:.8rem;color:rgb(var(--mut))} #bottom{display:none} .main-wrap{margin-left:4rem;padding-bottom:2rem}
       .dash{grid-template-columns:repeat(12,1fr);gap:1rem}
       .dash>.k{grid-column:span 3} .dash>.w7{grid-column:span 7} .dash>.w6{grid-column:span 6} .dash>.w5{grid-column:span 5} .dash>.w4{grid-column:span 4} .dash>.w3{grid-column:span 3} .dash>.k4{grid-column:span 4}
     }
@@ -44,10 +47,10 @@
 <body class="text-slate-800 dark:text-slate-100 antialiased">
   <div class="min-h-screen">
     <!-- Barra lateral (desktop) -->
-    <aside id="side" class="flex fixed inset-y-0 left-0 flex-col gap-1 border-r border-slate-200 dark:border-[#26233d] bg-white dark:bg-[#12101f]"></aside>
+    <aside id="side" class="flex fixed inset-y-0 left-0 flex-col gap-1 border-r border-slate-200 dark:border-bd0 bg-white dark:bg-bg1"></aside>
 
     <div class="main-wrap">
-      <header class="sticky top-0 z-20 bg-white/90 dark:bg-[#0b0a16]/90 backdrop-blur border-b border-slate-200 dark:border-[#26233d] px-3 py-2 flex flex-wrap items-center gap-2" style="padding-top:max(.5rem,env(safe-area-inset-top))">
+      <header class="sticky top-0 z-20 bg-white/90 dark:bg-bg0/90 backdrop-blur border-b border-slate-200 dark:border-bd0 px-3 py-2 flex flex-wrap items-center gap-2" style="padding-top:max(.5rem,env(safe-area-inset-top))">
         <button id="burger" data-a="drawer" class="ibtn" aria-label="Menu"></button>
         <div class="mr-auto min-w-0"><h1 id="title" class="font-semibold text-base sm:text-lg leading-tight truncate"></h1><p id="subtitle" class="text-[11px] text-neutral-400 truncate"></p></div>
         <button id="sbtn" data-a="search" class="ibtn" aria-label="Pesquisar transação"></button>
@@ -61,7 +64,7 @@
   </div>
 
   <!-- Navegação inferior (mobile) -->
-  <nav id="bottom" class="fixed bottom-0 inset-x-0 z-30 flex justify-around bg-white dark:bg-[#12101f] border-t border-slate-200 dark:border-[#26233d]" style="padding-bottom:env(safe-area-inset-bottom)"></nav>
+  <nav id="bottom" class="fixed bottom-0 inset-x-0 z-30 flex justify-around bg-white dark:bg-bg1 border-t border-slate-200 dark:border-bd0" style="padding-bottom:env(safe-area-inset-bottom)"></nav>
 
   <button id="fab" data-a="new-tx" aria-label="Nova transação" class="fixed right-4 bottom-20 md:bottom-6 w-14 h-14 rounded-full bg-violet-500 text-white text-3xl shadow-lg z-30">+</button>
   <div id="scrim" data-a="drawer" class="hidden fixed inset-0 bg-black/60 z-[55]"></div>
