@@ -898,8 +898,8 @@ function subInteg() {
     Sync.saveCfg({ owner: d.owner.trim(), repo: d.repo.trim(), branch: d.branch.trim() || 'main', path: d.path.trim() || 'financas_pessoais_db.json', token: d.token.trim() || g.token }); Sync.sync(); };
   { const t = plSched(), at = +localStorage.pl_at, nx = plNext();
     $('#sub').insertAdjacentHTML('afterbegin', `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Consulta do extrato bancário</h3>
-     <p class="text-sm text-slate-500 mb-3">Escolha os <b>3 horários</b> do dia em que o banco é consultado (Open Finance). Horário de Brasília.</p>
-     <div class="grid grid-cols-3 gap-3">${t.concat(PL_DEF).slice(0, 3).map((h, i) => fld(`${i + 1}ª consulta`, `<input id="pst${i}" type="time" required class="inp" value="${h}">`)).join('')}</div>
+     <p class="text-sm text-slate-500 mb-3">Escolha em que horários o banco é consultado (Open Finance), de <b>1 a 3 vezes por dia</b>. Deixe em branco os que não quiser usar. Horário de Brasília.</p>
+     <div class="grid grid-cols-3 gap-3">${[0, 1, 2].map(i => fld(`${i + 1}ª consulta${i ? ' (opcional)' : ''}`, `<input id="pst${i}" type="time" ${i ? '' : 'required'} class="inp" value="${t[i] || ''}">`)).join('')}</div>
      <div class="flex gap-2 flex-wrap items-center pt-3"><button class="btn btn-p" data-a="plsched">Salvar horários</button><button class="btn" data-a="plsched" data-id="padrao">Restaurar padrão</button></div>
      <p class="text-[11px] text-neutral-400 mt-3">Próxima leitura no app: <b>${nx.toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</b> · última: ${at ? new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca'}<br>O servidor confere a cada hora cheia e consulta no horário escolhido (precisão de hora); o app lê o resultado cerca de 12 minutos depois. O Meu Pluggy só renova os dados do banco a cada 24 h, então consultar mais vezes busca o que já estiver disponível.</p></div>`); }
 }
@@ -1116,9 +1116,9 @@ document.addEventListener('click', async e => {
     case 'ccinvsave': { const d = $('#ccid')?.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe a data do saldo da corretora.'); break; } for (const el of document.querySelectorAll('[data-ib]')) { const v = numBR(el.value), k = 'inv:' + el.dataset.ib; if (v == null) { if (rcGet(k)) await DB.remove('recon', k); } else await DB.put('recon', { id: k, balance: v, date: d }); } break; }
     case 'ccok': { const t = S.tx.find(x => x.id === id); if (!t) break; await DB.put('transactions', t.pluggyId ? { ...t, pluggyId: null, recon: false } : { ...t, recon: !t.recon }); break; }
     case 'ccsaldo': { const v = numBR($('#ccbal')?.value), d = $('#ccbd')?.value; if (v == null || !/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe o saldo do extrato e a data dele.'); break; } await DB.put('recon', { id: 'bal:' + id.slice(2), balance: v, date: d }); break; }
-    case 'plsched': { let t = PL_DEF; if (id !== 'padrao') { t = [0, 1, 2].map(i => $('#pst' + i)?.value).filter(v => /^\d{2}:\d{2}$/.test(v || '')); t = [...new Set(t)].sort(); if (t.length !== 3) { alert('Informe 3 horários diferentes.'); break; } }
+    case 'plsched': { let t = PL_DEF; if (id !== 'padrao') { const raw = [0, 1, 2].map(i => $('#pst' + i)?.value).filter(v => /^\d{2}:\d{2}$/.test(v || '')); t = [...new Set(raw)].sort(); if (!t.length) { alert('Informe pelo menos 1 horário.'); break; } if (t.length !== raw.length) { alert('Os horários precisam ser diferentes entre si.'); break; } }
       localStorage.pl_sched = JSON.stringify(t); delete localStorage.pl_try; let msg = 'Horários salvos no app.';
-      if (Sync.saveSchedule) { try { await Sync.saveSchedule({ times: t, tz: 'America/Belem' }); msg = 'Horários salvos: ' + t.join(', ') + '. O servidor passa a usá-los na próxima hora cheia.'; } catch (e) { msg = 'Salvei no app, mas não consegui gravar no GitHub (' + (e.message || e) + '). O servidor continua com os horários anteriores.'; } }
+      if (Sync.saveSchedule) { try { await Sync.saveSchedule({ times: t, tz: 'America/Belem' }); msg = (t.length === 1 ? '1 consulta por dia' : t.length + ' consultas por dia') + ': ' + t.join(', ') + '. O servidor passa a usá-los na próxima hora cheia.'; } catch (e) { msg = 'Salvei no app, mas não consegui gravar no GitHub (' + (e.message || e) + '). O servidor continua com os horários anteriores.'; } }
       alert(msg); render(); break; }
     case 'plig': await DB.put('pluggyx', { id }); break;
     case 'plold': {
