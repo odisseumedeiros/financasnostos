@@ -488,16 +488,28 @@ function ccInvDetail() {
    <div class="space-y-2">${rows.map(row).join('') || '<p class="text-sm text-neutral-500">Nenhum ativo cadastrado ainda.</p>'}</div>
    <p class="text-[11px] text-neutral-500 mt-3">Aportes e resgates feitos a partir de uma conta aparecem na conciliação daquela conta.</p>`;
 }
+
+// ---- Horários da consulta ao extrato (3 por dia). O servidor (GitHub Actions) roda de hora em hora e só consulta o banco nos
+// horários escolhidos; o app lê o resultado pouco depois de cada horário. ----
+const PL_DEF = ['08:00', '13:00', '19:00'];
+const plSched = () => { try { const t = JSON.parse(localStorage.pl_sched); if (Array.isArray(t) && t.length) return t; } catch { } return PL_DEF; };
+const plSlots = (d = new Date()) => plSched().map(h => { const [a, b] = h.split(':').map(Number), x = new Date(d); x.setHours(a, b + 12, 0, 0); return x; }).sort((a, b) => a - b);
+const plNext = () => { const n = new Date(), t = plSlots(n).find(x => x > n) || plSlots(new Date(n.getTime() + 864e5))[0]; return t; };
+function plSchedTick() {
+  const n = new Date(), pass = plSlots(n).filter(x => x <= n), last = pass.length ? pass[pass.length - 1] : plSlots(new Date(n.getTime() - 864e5)).pop();
+  if ((+localStorage.pl_at || 0) >= last.getTime() || Date.now() - (+localStorage.pl_try || 0) < 3e5) return;
+  localStorage.pl_try = Date.now(); plFetch('sched');
+}
 let plBusy = false;
 async function plFetch(force) {
   if (plBusy || !navigator.onLine || (!force && Date.now() - (+localStorage.pl_at || 0) < 6e5)) return;
   plBusy = true;
   try {
     const d = await Sync.fetchInbox();
-    if (!d) { localStorage.removeItem('pl_inbox'); if (force) alert(Sync.connectBank ? 'Nenhum banco conectado ainda. Use "Conectar banco".' : 'Ainda não existe o arquivo pluggy_inbox.json no repositório de dados. Rode a ação "Pluggy sync" no GitHub (Actions > Pluggy sync > Run workflow).'); paintCC(); if (S.view === 'bancos') render(); return; }
+    if (!d) { localStorage.removeItem('pl_inbox'); if (force === true) alert(Sync.connectBank ? 'Nenhum banco conectado ainda. Use "Conectar banco".' : 'Ainda não existe o arquivo pluggy_inbox.json no repositório de dados. Rode a ação "Pluggy sync" no GitHub (Actions > Pluggy sync > Run workflow).'); paintCC(); if (S.view === 'bancos') render(); return; }
     const old = localStorage.pl_inbox, nw = JSON.stringify(d); localStorage.pl_inbox = nw; localStorage.pl_at = Date.now();
     paintCC(); ccNotify(); if (old !== nw && S.view === 'bancos') render();
-  } catch (e) { if (force) alert('Não consegui buscar os movimentos do banco: ' + (e.message || e)); }
+  } catch (e) { if (force === true) alert('Não consegui buscar os movimentos do banco: ' + (e.message || e)); }
   finally { plBusy = false; }
 }
 const ccChip = (txt, col) => `<span class="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap" style="background:${col}22;color:${col}">${txt}</span>`;
@@ -884,6 +896,12 @@ function subInteg() {
   DB.queue().then(q => { const st = Sync.getStatus(); $('#gst').innerHTML = `Situação: <b>${(ST[st] || ST.offline)[0]}</b> · ${q.length} alteração(ões) aguardando envio${st === 'error' && Sync.getErr() ? `<br><span class="text-rose-400">Último erro: ${esc(Sync.getErr())}</span>` : ''}`; });
   $('#ghForm').onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     Sync.saveCfg({ owner: d.owner.trim(), repo: d.repo.trim(), branch: d.branch.trim() || 'main', path: d.path.trim() || 'financas_pessoais_db.json', token: d.token.trim() || g.token }); Sync.sync(); };
+  { const t = plSched(), at = +localStorage.pl_at, nx = plNext();
+    $('#sub').insertAdjacentHTML('afterbegin', `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Consulta do extrato bancário</h3>
+     <p class="text-sm text-slate-500 mb-3">Escolha os <b>3 horários</b> do dia em que o banco é consultado (Open Finance). Horário de Brasília.</p>
+     <div class="grid grid-cols-3 gap-3">${t.concat(PL_DEF).slice(0, 3).map((h, i) => fld(`${i + 1}ª consulta`, `<input id="pst${i}" type="time" required class="inp" value="${h}">`)).join('')}</div>
+     <div class="flex gap-2 flex-wrap items-center pt-3"><button class="btn btn-p" data-a="plsched">Salvar horários</button><button class="btn" data-a="plsched" data-id="padrao">Restaurar padrão</button></div>
+     <p class="text-[11px] text-neutral-400 mt-3">Próxima leitura no app: <b>${nx.toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</b> · última: ${at ? new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca'}<br>O servidor confere a cada hora cheia e consulta no horário escolhido (precisão de hora); o app lê o resultado cerca de 12 minutos depois. O Meu Pluggy só renova os dados do banco a cada 24 h, então consultar mais vezes busca o que já estiver disponível.</p></div>`); }
 }
 function subMetas() {
   const l = inMonth(S.month);
@@ -1098,6 +1116,10 @@ document.addEventListener('click', async e => {
     case 'ccinvsave': { const d = $('#ccid')?.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe a data do saldo da corretora.'); break; } for (const el of document.querySelectorAll('[data-ib]')) { const v = numBR(el.value), k = 'inv:' + el.dataset.ib; if (v == null) { if (rcGet(k)) await DB.remove('recon', k); } else await DB.put('recon', { id: k, balance: v, date: d }); } break; }
     case 'ccok': { const t = S.tx.find(x => x.id === id); if (!t) break; await DB.put('transactions', t.pluggyId ? { ...t, pluggyId: null, recon: false } : { ...t, recon: !t.recon }); break; }
     case 'ccsaldo': { const v = numBR($('#ccbal')?.value), d = $('#ccbd')?.value; if (v == null || !/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe o saldo do extrato e a data dele.'); break; } await DB.put('recon', { id: 'bal:' + id.slice(2), balance: v, date: d }); break; }
+    case 'plsched': { let t = PL_DEF; if (id !== 'padrao') { t = [0, 1, 2].map(i => $('#pst' + i)?.value).filter(v => /^\d{2}:\d{2}$/.test(v || '')); t = [...new Set(t)].sort(); if (t.length !== 3) { alert('Informe 3 horários diferentes.'); break; } }
+      localStorage.pl_sched = JSON.stringify(t); delete localStorage.pl_try; let msg = 'Horários salvos no app.';
+      if (Sync.saveSchedule) { try { await Sync.saveSchedule({ times: t, tz: 'America/Belem' }); msg = 'Horários salvos: ' + t.join(', ') + '. O servidor passa a usá-los na próxima hora cheia.'; } catch (e) { msg = 'Salvei no app, mas não consegui gravar no GitHub (' + (e.message || e) + '). O servidor continua com os horários anteriores.'; } }
+      alert(msg); render(); break; }
     case 'plig': await DB.put('pluggyx', { id }); break;
     case 'plold': {
       const d = prompt('Ignorar todos os movimentos pendentes anteriores a (AAAA-MM-DD):', nowDate().slice(0, 7) + '-01');
@@ -1153,7 +1175,7 @@ matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').a
   Sync.onStatus(paintStatus); paintStatus(Sync.getStatus());
   render();
   const v0 = new URLSearchParams(location.search).get('v'); if (v0 && NAV.some(n => n[0] === v0)) { S.view = v0; render(); }
-  Sync.init(); setTimeout(() => plFetch(), 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) plFetch(); });
+  Sync.init(); setTimeout(() => { plFetch(); plSchedTick(); }, 1500); setInterval(plSchedTick, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { plFetch(); plSchedTick(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { S.view = e.data.go; render(); } });
   syncNotifCfg(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });

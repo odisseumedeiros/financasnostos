@@ -46,6 +46,23 @@ export async function fetchInbox() {
   return r.json();
 }
 
+// Horários da consulta do extrato: pluggy_schedule.json no repositório de dados (a ação do GitHub lê esse arquivo).
+export async function saveSchedule(obj) {
+  const c = getCfg(); if (!ready(c)) throw new Error('GitHub não configurado');
+  const u = `https://api.github.com/repos/${c.owner}/${c.repo}/contents/pluggy_schedule.json`;
+  for (let i = 0; i < 3; i++) {
+    const g = await fetch(`${u}?ref=${encodeURIComponent(c.branch || 'main')}`, { headers: headers(c), cache: 'no-store' });
+    if (g.status === 401 || g.status === 403) throw authErr();
+    const sha = g.status === 200 ? (await g.json()).sha : null;
+    const p = await fetch(u, { method: 'PUT', headers: headers(c), body: JSON.stringify({ message: 'horarios da consulta do extrato', content: b64e(JSON.stringify(obj)), branch: c.branch || 'main', ...(sha ? { sha } : {}) }) });
+    if (p.status === 409 || p.status === 422) continue;
+    if (p.status === 401 || p.status === 403) throw authErr();
+    if (!p.ok) throw new Error('HTTP ' + p.status);
+    return true;
+  }
+  throw new Error('Conflito ao salvar');
+}
+
 export function init() {
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', () => set('offline'));
