@@ -25,7 +25,7 @@ const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}" ${v 
 const fld = (label, html) => `<label class="block text-sm"><span class="text-slate-500">${label}</span>${html}</label>`;
 
 /* ================= Estado e seeds ================= */
-const S = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], snap: [], ftype: '', fcat: '', sub: 'geral', view: 'dashboard', month: nowDate().slice(0, 7), charts: [], plDone: new Set(), rc: [], cc: null };
+const S = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], snap: [], ftype: '', fcat: '', sub: '', view: 'dashboard', month: nowDate().slice(0, 7), charts: [], plDone: new Set(), rc: [], cc: null };
 const NAV = [['dashboard', 'grid', 'Dashboard', 'MENU PRINCIPAL'], ['cards', 'card', 'Cartões', 'MENU PRINCIPAL'], ['transfers', 'swap', 'Transferências', 'MENU PRINCIPAL'], ['transactions', 'list', 'Transações', 'MENU PRINCIPAL'], ['payments', 'calendar', 'Pagamentos', 'MENU PRINCIPAL'], ['investments', 'trending', 'Investimentos', 'MENU PRINCIPAL'], ['patrimonio', 'bank', 'Patrimônio', 'MENU PRINCIPAL'], ['bancos', 'bank', 'Conciliação', 'MENU PRINCIPAL'], ['dre', 'activity', 'DRE', 'MENU PRINCIPAL'], ['settings', 'sliders', 'Configurações', 'SISTEMA']];
 const bnav = () => { try { const v = JSON.parse(localStorage.bnav); if (Array.isArray(v)) { const f = v.filter(x => NAV.some(n => n[0] === x)); if (f.length >= 2) return f; } } catch {} return ['dashboard', 'investments', 'payments', 'settings']; };
 // IDs fixos nas categorias padrão evitam duplicatas ao sincronizar vários dispositivos.
@@ -420,7 +420,7 @@ const ccTargets = () => [...S.acc.map(a => ({ k: 'a:' + a.id, kind: 'a', id: a.i
 const ccBank = (ib, k) => { const m = S.rc.find(x => x.id.startsWith('map:') && x.target === k); return m && ib ? ib.accounts.find(a => a.id === m.id.slice(4)) || null : null; };
 const ccTx = t0 => S.tx.filter(t => t0.kind === 'c' ? t.cardId === t0.id : !t.cardId && (t.accountId === t0.id || t.toAccountId === t0.id));
 const ccDir = (t, t0) => t0.kind === 'c' ? 'out' : t.type === 'income' ? 'in' : t.type === 'expense' ? 'out' : (t.toAccountId === t0.id ? 'in' : 'out');
-const ccSugg = (bt, t0, used) => ccTx(t0).filter(t => !t.pluggyId && !used.has(t.id) && ccDir(t, t0) === bt.dir && Math.abs(t.amount - bt.amount) < .005 && Math.abs((Date.parse(t.date) - Date.parse(bt.date)) / 864e5) <= 5)
+const ccSugg = (bt, t0, used) => ccTx(t0).filter(t => !t.pluggyId && !used.has(t.id) && ccDir(t, t0) === bt.dir && Math.abs(t.amount - bt.amount) < .005 && Math.abs((Date.parse(t.date) - Date.parse(bt.date)) / 864e5) <= (t.status === 'pending' ? 15 : 5))
   .sort((a, b) => Math.abs(Date.parse(a.date) - Date.parse(bt.date)) - Math.abs(Date.parse(b.date) - Date.parse(bt.date)))[0];
 const ccSuggLink = (ib, t0) => ib && ib.accounts.filter(a => !S.rc.some(m => m.id === 'map:' + a.id) && (t0.kind === 'c') === (a.type === 'CREDIT') && normN(a.name).length > 2 && (normN(a.name).includes(normN(t0.name)) || normN(t0.name).includes(normN(a.name))))[0];
 function ccInfo(t0, ib) {
@@ -438,7 +438,7 @@ function ccInfo(t0, ib) {
   return r;
 }
 const ccAll = () => { const ib = plInbox(); return ccTargets().map(t => ccInfo(t, ib)); };
-function ccAlerts() { const a = ccAll(), list = a.filter(i => i.diff != null && !i.ok); return { n: list.length, list, pend: a.reduce((s, i) => s + i.pend.length, 0) }; }
+function ccAlerts() { const a = ccAll(), iv = ccInvInfo(), list = [...a, ...(iv ? [iv] : [])].filter(i => i.diff != null && !i.ok); return { n: list.length, list, pend: a.reduce((s, i) => s + i.pend.length, 0) }; }
 function paintCC() {
   const n = ccAlerts().n;
   document.querySelectorAll('[data-a="nav"][data-id="bancos"]').forEach(b => { b.querySelector('.ccb')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<span class="ccb">${n}</span>`); });
@@ -448,7 +448,38 @@ function ccNotify() {
   const bad = ccAlerts().list; if (!bad.length) return;
   const sig = nowDate() + '|' + bad.map(i => i.t0.k + ':' + Math.round(i.diff * 100)).join(',');
   if (localStorage.lastCC === sig) return; localStorage.lastCC = sig;
-  notify('Conciliação: ' + bad.slice(0, 3).map(i => `${i.t0.name} ${i.diff > 0 ? '+' : '−'}${brl(Math.abs(i.diff))}`).join(' · ') + (bad.length > 3 ? ' …' : ''), 'bancos');
+  notify('Conciliação: ' + bad.slice(0, 3).map(i => `${i.t0.name} ${i.t0.k === 'inv' ? '' : i.diff > 0 ? '+' : '−'}${brl(Math.abs(i.diff))}`).join(' · ') + (bad.length > 3 ? ' …' : ''), 'bancos');
+}
+
+// ---- Investimentos: confere o valor dos ativos no app com o saldo da corretora/extrato, por classe ----
+function ccInvRows() {
+  return CLS.map(n => { const hs = S.hold.filter(h => h.cls === n), app = sumBy(hs, hv), r = rcGet('inv:' + n);
+    return { n, hs, app, r, diff: r ? r.balance - app : null, ok: !r || Math.abs(r.balance - app) < .01 }; }).filter(x => x.hs.length || x.r);
+}
+function ccInvInfo() {
+  const rows = ccInvRows(), chk = rows.filter(x => x.r); if (!rows.length) return null;
+  return { t0: { k: 'inv', name: 'Investimentos' }, rows, diff: chk.length ? chk.reduce((s, x) => s + Math.abs(x.diff), 0) : null, ok: chk.every(x => x.ok), nbad: chk.filter(x => !x.ok).length };
+}
+function ccInvTile() {
+  const i = ccInvInfo(); if (!i) return '';
+  const bad = i.diff != null && !i.ok, tot = sumBy(S.hold, hv);
+  const st = bad ? `<div class="mt-2 rounded-lg px-2 py-1.5 text-xs" style="background:rgba(244,63,94,.16);color:#fda4af">⚠ Divergência de <b>${brl(i.diff)}</b> em ${i.nbad} classe${i.nbad > 1 ? 's' : ''}</div>`
+    : i.diff != null ? '<div class="mt-2 text-xs text-emerald-400">✓ Conciliado com a corretora</div>' : '<div class="mt-2 text-xs text-neutral-500">Sem conferência · toque e informe o saldo da corretora</div>';
+  return `<div data-a="ccopen" data-id="inv" class="card !p-4 cursor-pointer" style="${bad ? 'border-color:rgba(244,63,94,.7)' : ''}"><div class="flex items-start justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300">${ic('trending')}</span><div class="min-w-0"><p class="font-medium truncate">Investimentos</p><p class="text-[11px] text-neutral-500">Corretoras e ativos</p></div></div>${ccChip('Manual', '#94a3b8')}</div><p class="text-[11px] text-neutral-400 mt-3">Valor no app</p><p class="text-xl font-bold">${brl(tot)}</p>${st}</div>`;
+}
+function ccInvDetail() {
+  const i = ccInvInfo(), rows = i ? i.rows : [], hoje = nowDate(), d0 = rows.find(x => x.r)?.r.date || hoje, bad = i && i.diff != null && !i.ok;
+  const tot = sumBy(S.hold, hv), chk = rows.filter(x => x.r), informed = chk.reduce((s, x) => s + x.r.balance, 0), appChk = chk.reduce((s, x) => s + x.app, 0);
+  const kpi = (l, v, c = '') => `<div class="card !p-3"><p class="text-[11px] text-neutral-400">${l}</p><p class="text-lg font-bold ${c}">${v}</p></div>`;
+  const row = x => `<div class="card !p-3"><div class="flex items-center justify-between gap-2"><p class="font-medium">${x.n} <span class="text-[11px] text-neutral-500">${x.hs.length} ativo${x.hs.length === 1 ? '' : 's'}</span></p><b>${brl(x.app)}</b></div>
+    <div class="flex items-center gap-2 mt-2"><input data-ib="${x.n}" inputmode="decimal" class="inp !mt-0 !py-1" placeholder="Saldo na corretora" value="${x.r ? String(x.r.balance).replace('.', ',') : ''}">${x.r ? (x.ok ? '<span class="text-xs text-emerald-400 whitespace-nowrap">✓ confere</span>' : `<span class="text-xs whitespace-nowrap" style="color:#fda4af">${x.diff > 0 ? '+' : '−'}${brl(Math.abs(x.diff))}</span>`) : ''}</div>
+    ${x.hs.length ? `<div class="mt-2 space-y-1">${[...x.hs].sort((a, b) => hv(b) - hv(a)).map(h => `<div data-a="edit-hold" data-id="${h.id}" class="flex justify-between text-xs cursor-pointer text-neutral-400"><span>${esc(h.ticker)} · ${h.qty} × ${brl(h.price)}</span><span>${brl(hv(h))}</span></div>`).join('')}</div>` : ''}</div>`;
+  $('#view').innerHTML = `<button data-a="ccback" class="btn mb-3">← Conciliação</button>
+   <div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))">${kpi('Valor no app', brl(tot))}${kpi('Informado (classes conferidas)', chk.length ? brl(informed) : '—', chk.length ? '' : 'text-neutral-500')}${kpi('Divergência', chk.length ? (bad ? brl(i.diff) : 'R$ 0,00') : '—', bad ? 'text-rose-400' : chk.length ? 'text-emerald-400' : 'text-neutral-500')}</div>
+   ${bad ? '<div class="rounded-lg px-3 py-2 text-sm mb-3" style="background:rgba(244,63,94,.16);color:#fda4af">⚠ O saldo informado difere do valor dos ativos no app. Atualize as cotações e as quantidades (toque no ativo) e confira de novo.</div>' : chk.length ? '<div class="rounded-lg px-3 py-2 text-sm mb-3 text-emerald-400" style="background:rgba(52,211,153,.12)">✓ Investimentos conciliados.</div>' : ''}
+   <div class="card !p-3 mb-3"><p class="text-sm font-medium mb-2">Saldo da corretora por classe</p><p class="text-[11px] text-neutral-500 mb-2">Informe, em cada classe, o valor que aparece na corretora/extrato (deixe em branco as que não quer conferir). O app compara com o valor atual dos ativos; atualize as cotações antes.</p><div class="grid gap-2" style="grid-template-columns:1fr auto"><input id="ccid" type="date" class="inp !mt-0" value="${d0}"><button data-a="ccinvsave" class="btn btn-p">Conferir</button></div></div>
+   <div class="space-y-2">${rows.map(row).join('') || '<p class="text-sm text-neutral-500">Nenhum ativo cadastrado ainda.</p>'}</div>
+   <p class="text-[11px] text-neutral-500 mt-3">Aportes e resgates feitos a partir de uma conta aparecem na conciliação daquela conta.</p>`;
 }
 let plBusy = false;
 async function plFetch(force) {
@@ -466,8 +497,9 @@ const ccChip = (txt, col) => `<span class="text-[10px] px-2 py-0.5 rounded-full 
 function bancos() {
   const ib = plInbox(), t0 = S.cc && ccTargets().find(x => x.k === S.cc);
   if (t0) return ccDetail(t0, ib);
+  if (S.cc === 'inv') return ccInvDetail();
   S.cc = null;
-  const infos = ccAll(), un = ib ? ib.accounts.filter(a => !S.rc.some(m => m.id === 'map:' + a.id)) : [], nDiv = infos.filter(i => i.diff != null && !i.ok).length, nPend = infos.reduce((s, i) => s + i.pend.length, 0);
+  const iv = ccInvInfo(), infos = ccAll(), un = ib ? ib.accounts.filter(a => !S.rc.some(m => m.id === 'map:' + a.id)) : [], nDiv = infos.filter(i => i.diff != null && !i.ok).length + (iv && iv.diff != null && !iv.ok ? 1 : 0), nPend = infos.reduce((s, i) => s + i.pend.length, 0);
   const bar = `<div class="flex flex-wrap items-center gap-2 mb-3">${Sync.connectBank ? '<button data-a="bankconnect" class="btn btn-p">Conectar banco</button>' : ''}<button data-a="plfetch" class="btn ${Sync.connectBank ? '' : 'btn-p'}">Buscar novidades</button><span class="text-[11px] text-neutral-500">${ib ? 'Banco atualizado em ' + new Date(ib.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' (o Meu Pluggy atualiza a cada 24 h)' : 'Nenhum banco conectado: as contas abaixo são conferidas manualmente.'}</span></div>`;
   const sum = `<div class="flex flex-wrap gap-2 mb-3">${ccChip(nDiv ? `${nDiv} conta${nDiv > 1 ? 's' : ''} com divergência` : 'Nenhuma divergência', nDiv ? '#fb7185' : '#34d399')}${nPend ? ccChip(`${nPend} movimento${nPend > 1 ? 's' : ''} do banco para conciliar`, '#fbbf24') : ''}</div>`;
   const warn = (ib?.warnings || []).map(w => `<div class="card text-sm mb-2" style="border-color:rgba(245,158,11,.6)">${esc(w)}</div>`).join('');
@@ -486,7 +518,7 @@ function bancos() {
     return `<div class="card !p-4" style="border-style:dashed"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-medium truncate">${esc(a.name)}</p><p class="text-[11px] text-neutral-500">${a.type === 'CREDIT' ? 'Cartão' : 'Conta'} no banco ${esc(a.number || '')}</p></div>${ccChip('Sem vínculo', '#fbbf24')}</div>
      <p class="text-[11px] text-neutral-400 mt-2">Saldo no banco</p><p class="text-lg font-bold">${brl(a.balance)}</p>
      <p class="text-[11px] text-neutral-400 mt-2">Esta conta do banco corresponde a:</p><div class="flex gap-2 mt-1"><select class="inp !mt-0 !py-1" data-cl="${a.id}"><option value="">Escolha…</option>${opts(cand.map(t => [t.k, t.name]), sg?.k || '')}</select><button data-a="cclink" data-id="${a.id}" class="btn btn-p">Vincular</button></div></div>`; };
-  $('#view').innerHTML = bar + sum + warn + `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))">${infos.map(tile).join('')}</div>
+  $('#view').innerHTML = bar + sum + warn + `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))">${infos.map(tile).join('')}${ccInvTile()}</div>
    ${un.length ? `<h3 class="font-semibold mt-6 mb-2">Contas do banco ainda sem vínculo <span class="text-neutral-500 text-sm">(${un.length})</span></h3><div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))">${un.map(unTile).join('')}</div>` : ''}
    <p class="text-[11px] text-neutral-500 mt-4">Toque numa conta para conciliar movimento a movimento. Contas sem Open Finance ficam como <b>Manual</b>: informe o saldo do extrato e confira os lançamentos.</p>`;
   plFetch();
@@ -498,7 +530,7 @@ function ccDetail(t0, ib) {
   const pendRows = i.pend.slice(0, N).map(bt => {
     const inc = bt.dir === 'in', sg = ccSugg(bt, t0, used); if (sg) used.add(sg.id);
     return `<div class="card !p-3"><div class="flex items-center gap-3"><div class="flex-1 min-w-0"><p class="text-sm truncate">${esc(bt.description)}</p><p class="text-[11px] text-neutral-500 truncate">${fdate(bt.date)}${bt.category ? ' · ' + esc(bt.category) : ''}</p></div><b class="text-sm ${inc ? 'text-emerald-400' : 'text-rose-400'}">${inc ? '+' : '−'}${brl(bt.amount)}</b></div>
-     ${sg ? `<div class="mt-2 rounded-lg px-2 py-1.5 text-xs" style="background:rgba(56,189,248,.12);color:#7dd3fc">Parece com o seu lançamento «${esc(sg.description)}» de ${fdate(sg.date)}</div><div class="flex flex-wrap gap-2 mt-2"><button data-a="ccmatch" data-id="${bt.id}" data-t="${sg.id}" class="btn btn-p">É este · vincular</button></div>` : ''}
+     ${sg ? `<div class="mt-2 rounded-lg px-2 py-1.5 text-xs" style="background:rgba(56,189,248,.12);color:#7dd3fc">Parece com o seu lançamento «${esc(sg.description)}» de ${fdate(sg.date)}${sg.status === 'pending' && !sg.cardId ? ' · <b>pendente: será baixado como pago</b>' : ''}</div><div class="flex flex-wrap gap-2 mt-2"><button data-a="ccmatch" data-id="${bt.id}" data-t="${sg.id}" class="btn btn-p">${sg.status === 'pending' && !sg.cardId ? 'É este · vincular e dar baixa' : 'É este · vincular'}</button></div>` : ''}
      <div class="flex flex-wrap gap-2 mt-2"><select class="inp !mt-0 !w-auto !py-1" data-pc="${bt.id}"><option value="">Categoria…</option>${opts(cats(bt.dir), '')}</select><input type="hidden" data-pd="${bt.id}" value="${t0.k}"><button data-a="plok" data-id="${bt.id}" class="btn ${sg ? '' : 'btn-p'}">Lançar como novo</button><button data-a="plig" data-id="${bt.id}" class="btn">Ignorar</button></div></div>`;
   }).join('');
   const txRow = (t, extra) => { const d = ccDir(t, t0), inc = d === 'in'; return `<div class="card !p-3 flex items-center gap-3"><div class="flex-1 min-w-0 cursor-pointer" data-a="edit-tx" data-id="${t.id}"><p class="text-sm truncate">${esc(t.description)}</p><p class="text-[11px] text-neutral-500">${fdate(t.date)}${t.status !== 'paid' && !t.cardId ? ' · pendente' : ''}</p></div><b class="text-sm ${inc ? 'text-emerald-400' : 'text-rose-400'}">${inc ? '+' : '−'}${brl(t.amount)}</b>${extra}</div>`; };
@@ -818,9 +850,12 @@ function holdForm(h = {}) {
 
 /* ---- Configurações com sub-abas ---- */
 function settings() {
-  const T = [['geral', 'Geral'], ['integracoes', 'Integrações'], ['metas', 'Metas'], ['notificacoes', 'Notificações'], ['categorias', 'Categorias'], ['contas', 'Contas'], ['menu', 'Menu'], ['backup', 'Backup']];
-  $('#view').innerHTML = `<div class="flex gap-2 overflow-x-auto mb-4">${T.map(([k, l]) => `<button data-a="sub" data-id="${k}" class="btn shrink-0 ${S.sub === k ? 'btn-p' : ''}">${l}</button>`).join('')}</div><div id="sub"></div>`;
-  ({ geral: subGeral, integracoes: subInteg, metas: subMetas, notificacoes: subNotif, menu: subMenu, categorias: categories, contas: accounts, backup: subBackup })[S.sub]();
+  const T = [['geral', 'Geral', 'sliders', 'Aparência, nome e ícone do app'], ['integracoes', 'Integrações', 'settings', 'Nuvem, GitHub e bancos'], ['metas', 'Metas', 'target', 'Metas e limites de gastos'], ['notificacoes', 'Notificações', 'bell', 'Lembretes e avisos'], ['categorias', 'Categorias', 'tag', 'Categorias dos lançamentos'], ['contas', 'Contas', 'wallet', 'Contas e cartões'], ['menu', 'Menu', 'menu', 'Barra inferior e atalhos'], ['backup', 'Backup', 'download', 'Exportar e importar dados']];
+  const wide = isWide(), cur = T.find(x => x[0] === S.sub) ? S.sub : (wide ? 'geral' : ''), fn = { geral: subGeral, integracoes: subInteg, metas: subMetas, notificacoes: subNotif, menu: subMenu, categorias: categories, contas: accounts, backup: subBackup };
+  const row = ([k, l, i, d], on) => `<button data-a="sub" data-id="${k}" class="w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl ${on ? 'bg-bg2' : ''}" style="${on ? 'box-shadow:inset 3px 0 0 var(--v5)' : ''}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0">${ic(i)}</span><span class="flex-1 min-w-0"><span class="block font-medium">${l}</span><span class="block text-[11px] text-neutral-400 truncate">${d}</span></span><span class="text-neutral-500 text-lg">›</span></button>`;
+  if (wide) { $('#view').innerHTML = `<div class="grid gap-4 items-start" style="grid-template-columns:18rem minmax(0,1fr)"><div class="card !p-2 space-y-1" style="position:sticky;top:1rem">${T.map(x => row(x, x[0] === cur)).join('')}</div><div><h2 class="text-lg font-semibold mb-3">${T.find(x => x[0] === cur)[1]}</h2><div id="sub"></div></div></div>`; fn[cur](); return; }
+  if (!cur) { $('#view').innerHTML = `<div class="card !p-2 divide-y divide-slate-200 dark:divide-bd0">${T.map(x => row(x, false)).join('')}</div>`; return; }
+  $('#view').innerHTML = `<button data-a="sub" data-id="" class="btn mb-3">← Configurações</button><h2 class="text-lg font-semibold mb-3">${T.find(x => x[0] === cur)[1]}</h2><div id="sub"></div>`; fn[cur]();
 }
 function subGeral() {
   $('#sub').innerHTML = `<div class="card max-w-xl space-y-3"><h3 class="font-semibold">Aparência e perfil</h3>
@@ -983,7 +1018,7 @@ document.addEventListener('click', async e => {
   const { a, id } = b.dataset;
   const tx = S.tx.find(x => x.id === id);
   switch (a) {
-    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; S.view = id; S.ftype = S.fcat = ''; render(); scrollTo(0, 0); break;
+    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.ftype = S.fcat = ''; render(); scrollTo(0, 0); break;
     case 'new-tx': txForm(); break;
     case 'edit-tx': txForm(tx); break;
     case 'del-tx': if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
@@ -997,7 +1032,7 @@ document.addEventListener('click', async e => {
     case 'go': closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
     case 'ftype': S.ftype = id; render(); break;
     case 'fcat': S.fcat = id; render(); break;
-    case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); break;
+    case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
     case 'card': cardDetail(id); break;
     case 'new-card': cardForm(); break;
     case 'edit-card': cardForm(S.card.find(x => x.id === id)); break;
@@ -1052,7 +1087,8 @@ document.addEventListener('click', async e => {
     case 'cclink': { const k = $(`[data-cl="${id}"]`)?.value; if (!k) { alert('Escolha a conta (ou cartão) do app.'); break; } await DB.put('recon', { id: 'map:' + id, target: k }); break; }
     case 'cclinksel': { const bid = $('#ccsel')?.value; if (!bid) { alert('Escolha a conta do banco.'); break; } await DB.put('recon', { id: 'map:' + bid, target: id }); break; }
     case 'ccunlink': if (confirm('Desvincular esta conta do banco? Os lançamentos já vinculados continuam como estão.')) await DB.remove('recon', 'map:' + id); break;
-    case 'ccmatch': { const t = S.tx.find(x => x.id === b.dataset.t); if (t) await DB.put('transactions', { ...t, pluggyId: id, recon: true }); break; }
+    case 'ccmatch': { const t = S.tx.find(x => x.id === b.dataset.t), bt = plInbox()?.transactions.find(x => x.id === id); if (t) await DB.put('transactions', { ...t, pluggyId: id, recon: true, ...(t.status === 'pending' && !t.cardId ? { status: 'paid', date: bt ? bt.date : t.date } : {}) }); break; }
+    case 'ccinvsave': { const d = $('#ccid')?.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe a data do saldo da corretora.'); break; } for (const el of document.querySelectorAll('[data-ib]')) { const v = numBR(el.value), k = 'inv:' + el.dataset.ib; if (v == null) { if (rcGet(k)) await DB.remove('recon', k); } else await DB.put('recon', { id: k, balance: v, date: d }); } break; }
     case 'ccok': { const t = S.tx.find(x => x.id === id); if (!t) break; await DB.put('transactions', t.pluggyId ? { ...t, pluggyId: null, recon: false } : { ...t, recon: !t.recon }); break; }
     case 'ccsaldo': { const v = numBR($('#ccbal')?.value), d = $('#ccbd')?.value; if (v == null || !/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe o saldo do extrato e a data dele.'); break; } await DB.put('recon', { id: 'bal:' + id.slice(2), balance: v, date: d }); break; }
     case 'plig': await DB.put('pluggyx', { id }); break;
