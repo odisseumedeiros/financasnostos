@@ -107,7 +107,10 @@ const sum = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.a
 /* ================= Tema ================= */
 const applyTheme = () => {  // tema fixo: escuro
   document.documentElement.classList.add('dark'); document.documentElement.dataset.pal = localStorage.pal || 'violeta';
-  if (window.Chart) { Chart.defaults.color = TH('mut'); Chart.defaults.borderColor = TH('bd0'); }
+  if (window.Chart) { const C = Chart.defaults; C.color = TH('mut'); C.borderColor = TH('bd0'); C.font.size = 11; C.animation.duration = 350;
+    C.plugins.tooltip.backgroundColor = '#0b1020f2'; C.plugins.tooltip.borderColor = TH('v5'); C.plugins.tooltip.borderWidth = 1; C.plugins.tooltip.padding = 10; C.plugins.tooltip.cornerRadius = 8; C.plugins.tooltip.boxPadding = 4; C.plugins.tooltip.titleColor = '#fff'; C.plugins.tooltip.bodyColor = '#e5e7eb'; C.plugins.tooltip.titleFont = { weight: '700' };
+    C.elements.bar.borderRadius = 5; C.datasets.bar.maxBarThickness = 26; C.datasets.bar.categoryPercentage = .7;
+    for (const t of ['bar', 'line']) { const sc = Chart.overrides[t].scales || (Chart.overrides[t].scales = {}); for (const a of ['x', 'y']) { sc[a] = sc[a] || {}; sc[a].border = { ...(sc[a].border || {}), display: false }; if (a === 'x') sc[a].grid = { ...(sc[a].grid || {}), display: false }; } } }
 };
 
 /* ================= Status da nuvem ================= */
@@ -136,6 +139,7 @@ function buildNav() {
   $('#bottom').innerHTML = bn.slice(0, half).map(bb).join('') + `<button data-a="new-tx" class="nav-add" aria-label="Novo lançamento">${ic('plus', 'w-6 h-6')}</button>` + bn.slice(half).map(bb).join('');
 }
 function render() {
+  { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
   paintBell(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = S.view;
   document.querySelectorAll('[data-a="nav"]').forEach(b => {
     const on = b.dataset.id === S.view;
@@ -145,6 +149,9 @@ function render() {
   const hi = () => { const h = new Date().getHours(); return 'Olá, ' + (localStorage.nome ? esc(localStorage.nome) + ', ' : '') + 'bem-vindo de volta'; };
   $('#title').innerHTML = S.view === 'dashboard' ? hi() : NAV.find(n => n[0] === S.view)[2];
   $('#subtitle').textContent = { dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', settings: 'Preferências e cadastros' }[S.view];
+  if (S.view === 'dashboard') { const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+    if (r > 0 && d > 0 && top) $('#subtitle').textContent = `${ml(S.month)}: ${r >= d ? 'guardou ' + Math.round((r - d) / r * 100) + '% da renda' : 'gastou ' + Math.round((d - r) / r * 100) + '% a mais do que ganhou'} · maior gasto: ${cat(top[0]).name} (${Math.round(top[1] / d * 100)}%)`; }
   $('#fab').classList.toggle('hidden', !['dashboard', 'transactions', 'cards', 'payments'].includes(S.view));
   paintCC();
   ({ dashboard: isWide() ? dashboard : dashboardM, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
@@ -367,7 +374,7 @@ function subNotif() {
 function kpi3() {
   const r = sum(inMonth(S.month), 'income'), d = sum(inMonth(S.month), 'expense'), pm = inMonth(MN(2)[0]), pr = sum(pm, 'income'), pd = sum(pm, 'expense'), res = r - d;
   const dl = (c, p, inv) => { if (!p) return '<span class="text-neutral-500">sem mês anterior</span>'; const x = (c - p) / Math.abs(p) * 100, g = (x >= 0) !== inv; return `<span class="${g ? 'text-emerald-400' : 'text-rose-400'}">${x >= 0 ? '▲' : '▼'} ${f1g(Math.abs(x))}%</span>`; };
-  const c = (lb, v, col, ico, delta, cls = '') => `<div data-a="kpi" data-id="mes" class="card !p-3 cursor-pointer min-w-0"><div class="flex items-center justify-between"><p class="text-[11px] text-neutral-400">${lb}</p><span style="color:${col}">${ic(ico, 'w-4 h-4')}</span></div><p class="text-sm md:text-lg font-bold truncate mt-1 ${cls}">${brl(v)}</p><p class="text-[10px] mt-0.5 truncate">${delta}</p></div>`;
+  const c = (lb, v, col, ico, delta, cls = '') => `<div data-a="kpi" data-id="mes" class="card !p-3 cursor-pointer min-w-0" style="border-left:4px solid ${col}"><div class="flex items-center justify-between"><p class="text-[11px] text-neutral-400">${lb}</p><span style="color:${col}">${ic(ico, 'w-4 h-4')}</span></div><p class="text-sm md:text-lg font-bold truncate mt-1 ${cls}">${brl(v)}</p><p class="text-[10px] mt-0.5 truncate">${delta}</p></div>`;
   return `<div class="grid grid-cols-3 gap-2 md:gap-3">${c('Entradas', r, '#34d399', 'down', dl(r, pr))}${c('Saídas', d, '#fb7185', 'up', dl(d, pd, true))}${c('Resultado', res, res >= 0 ? '#34d399' : '#fb7185', 'activity', dl(res, pr - pd), res >= 0 ? 'text-emerald-400' : 'text-rose-400')}</div>`;
 }
 function contasSection() {
@@ -688,9 +695,9 @@ function dashboard() {
   periodChart();
   if (top.length) mk('ct', { type: 'doughnut', data: { labels: top.map(x => x.n), datasets: [{ data: top.map(x => x.v), backgroundColor: top.map(x => x.c), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.label}: ${brl(c.parsed)}`) }, onClick: (e, el) => { if (el.length) catDetail(top[el[0].index].id); } } });
   mk('ds', { type: 'bar', data: { labels: M12.map(ml), datasets: [{ label: 'Receitas', data: ym.map(x => sum(x, 'income')), backgroundColor: TH('i5'), borderRadius: 4 }, { label: 'Despesas', data: ym.map(x => sum(x, 'expense')), backgroundColor: TH('sec'), borderRadius: 4 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { y: { ticks: { callback: kf } } }, onClick: (e, el) => { if (el.length) monthDetail(M12[el[0].index]); } } });
-  mk('wk', { type: 'line', data: { labels: DIA, datasets: [{ label: 'Receitas', data: wk[0], borderColor: TH('i5'), backgroundColor: THa('i5',.25), fill: true, tension: .4, pointRadius: 0 }, { label: 'Despesas', data: wk[1], borderColor: TH('sec'), backgroundColor: THa('sec',.2), fill: true, tension: .4, pointRadius: 0 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { y: { ticks: { callback: kf } } } } });
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false, callback(v) { return String(this.getLabelForValue(v)).split('/')[0].slice(0, 3); } } }, y: { ticks: { callback: kf } } }, onClick: (e, el) => { if (el.length) monthDetail(M12[el[0].index]); } } });
+  mk('wk', { type: 'bar', data: { labels: DIA, datasets: [{ label: 'Receitas', data: wk[0], backgroundColor: TH('i5') }, { label: 'Despesas', data: wk[1], backgroundColor: TH('sec') }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, font: { size: 10 } } }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { y: { ticks: { callback: kf } } } } });
 }
 
 function txRow(t) {
@@ -850,10 +857,10 @@ function holdForm(h = {}) {
 
 /* ---- Configurações com sub-abas ---- */
 function settings() {
-  const T = [['geral', 'Geral', 'sliders', 'Aparência, nome e ícone do app'], ['integracoes', 'Integrações', 'settings', 'Nuvem, GitHub e bancos'], ['metas', 'Metas', 'target', 'Metas e limites de gastos'], ['notificacoes', 'Notificações', 'bell', 'Lembretes e avisos'], ['categorias', 'Categorias', 'tag', 'Categorias dos lançamentos'], ['contas', 'Contas', 'wallet', 'Contas e cartões'], ['menu', 'Menu', 'menu', 'Barra inferior e atalhos'], ['backup', 'Backup', 'download', 'Exportar e importar dados']];
+  const T = [['geral', 'Geral', 'sliders', 'Aparência, nome e ícone do app'], ['integracoes', 'Integrações', 'swap', 'Nuvem, GitHub e bancos'], ['metas', 'Metas', 'target', 'Metas e limites de gastos'], ['notificacoes', 'Notificações', 'bell', 'Lembretes e avisos'], ['categorias', 'Categorias', 'tag', 'Categorias dos lançamentos'], ['contas', 'Contas', 'wallet', 'Contas e cartões'], ['menu', 'Menu', 'menu', 'Barra inferior e atalhos'], ['backup', 'Backup', 'download', 'Exportar e importar dados']];
   const wide = isWide(), cur = T.find(x => x[0] === S.sub) ? S.sub : (wide ? 'geral' : ''), fn = { geral: subGeral, integracoes: subInteg, metas: subMetas, notificacoes: subNotif, menu: subMenu, categorias: categories, contas: accounts, backup: subBackup };
   const row = ([k, l, i, d], on) => `<button data-a="sub" data-id="${k}" class="w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl ${on ? 'bg-bg2' : ''}" style="${on ? 'box-shadow:inset 3px 0 0 var(--v5)' : ''}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0">${ic(i)}</span><span class="flex-1 min-w-0"><span class="block font-medium">${l}</span><span class="block text-[11px] text-neutral-400 truncate">${d}</span></span><span class="text-neutral-500 text-lg">›</span></button>`;
-  if (wide) { $('#view').innerHTML = `<div class="grid gap-4 items-start" style="grid-template-columns:18rem minmax(0,1fr)"><div class="card !p-2 space-y-1" style="position:sticky;top:1rem">${T.map(x => row(x, x[0] === cur)).join('')}</div><div><h2 class="text-lg font-semibold mb-3">${T.find(x => x[0] === cur)[1]}</h2><div id="sub"></div></div></div>`; fn[cur](); return; }
+  if (wide) { $('#view').innerHTML = `<div style="display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1.5rem;align-items:start"><div class="card" style="position:sticky;top:1rem;padding:.5rem;display:flex;flex-direction:column;gap:2px">${T.map(x => row(x, x[0] === cur)).join('')}</div><div style="max-width:46rem"><p class="kick">Configurações</p><h2 class="text-xl font-bold mb-1">${T.find(x => x[0] === cur)[1]}</h2><p class="text-xs text-neutral-400 mb-4">${T.find(x => x[0] === cur)[3]}</p><div id="sub"></div></div></div>`; fn[cur](); return; }
   if (!cur) { $('#view').innerHTML = `<div class="card !p-2 divide-y divide-slate-200 dark:divide-bd0">${T.map(x => row(x, false)).join('')}</div>`; return; }
   $('#view').innerHTML = `<button data-a="sub" data-id="" class="btn mb-3">← Configurações</button><h2 class="text-lg font-semibold mb-3">${T.find(x => x[0] === cur)[1]}</h2><div id="sub"></div>`; fn[cur]();
 }
