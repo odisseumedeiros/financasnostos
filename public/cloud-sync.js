@@ -222,4 +222,5 @@ export async function connectBank() {
   });
 }
 export const disconnectBank = itemId => api('pluggy-delete', { itemId });
+export const linkItem = itemId => api('pluggy-item', { itemId });
 export const deleteAccount = async () => { await api('account-delete', { confirm: 'EXCLUIR' }); localStorage.clear(); await DB.wipe(); };
