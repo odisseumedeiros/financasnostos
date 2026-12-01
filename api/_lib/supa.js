@@ -1,12 +1,15 @@
 // Acesso ao Supabase com a service_role (ignora RLS). Só roda no servidor.
 const base = () => process.env.SUPABASE_URL, key = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hdr = (x = {}) => ({ apikey: key(), Authorization: 'Bearer ' + key(), 'Content-Type': 'application/json', ...x });
+// Chave pública (anon): basta para validar o token do usuário. Se não estiver definida, cai na secreta.
+const anon = () => process.env.SUPABASE_ANON_KEY || key();
+// Chaves novas (sb_secret_...) só podem ir no cabeçalho apikey; as antigas (JWT) também vão em Authorization.
+const hdr = (x = {}) => ({ apikey: key(), ...(/^sb_secret_/.test(key() || '') ? {} : { Authorization: 'Bearer ' + key() }), 'Content-Type': 'application/json', ...x });
 
 // Valida o token do usuário logado (JWT do Supabase) e devolve { id, email } ou null.
 export async function userFromReq(req) {
   const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!t) return null;
-  const r = await fetch(base() + '/auth/v1/user', { headers: { apikey: key(), Authorization: 'Bearer ' + t } });
+  const r = await fetch(base() + '/auth/v1/user', { headers: { apikey: anon(), Authorization: 'Bearer ' + t } });
   if (!r.ok) return null;
   const u = await r.json();
   return u?.id ? { id: u.id, email: u.email } : null;
