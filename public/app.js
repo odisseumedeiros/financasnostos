@@ -54,6 +54,7 @@ async function load() {
 /* ================= Cálculos ================= */
 /* ================= Ícones (SVG de traço, estilo Lucide) ================= */
 const ICONS = {
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   card: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
   swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
@@ -135,7 +136,8 @@ function buildNav() {
   let sec = '';
   $('#burger').innerHTML = ic('menu'); $('#sbtn').innerHTML = '<span class="sl">Pesquisar</span>' + ic('search');
   $('#side').innerHTML = `<div class="flex items-center gap-2 px-2 py-3 font-bold text-violet-400"><img src="ic-${appIcon()}-192.png" class="app-logo w-8 h-8 rounded-lg" alt=""><span class="lbl">Nostos</span></div>` +
-    NAV.map(([v, i, l, g]) => { const h = g !== sec ? (sec = g, `<p class="lbl text-[10px] tracking-widest text-neutral-500 px-3 pt-3">${g}</p>`) : ''; return h + `<button data-a="nav" data-id="${v}" title="${l}" class="nav text-left">${ic(i, 'w-5 h-5')}<span class="lbl">${l}</span></button>`; }).join('');
+    NAV.map(([v, i, l, g]) => { const h = g !== sec ? (sec = g, `<p class="lbl text-[10px] tracking-widest text-neutral-500 px-3 pt-3">${g}</p>`) : ''; return h + `<button data-a="nav" data-id="${v}" title="${l}" class="nav text-left">${ic(i, 'w-5 h-5')}<span class="lbl">${l}</span></button>`; }).join('') +
+    (Sync.getSession() ? `<button data-a="signout" title="Sair da conta" class="nav text-left" style="margin-top:auto;color:#fb7185">${ic('logout', 'w-5 h-5')}<span class="lbl">Sair da conta</span></button>` : '');
   const bn = bnav(), half = Math.ceil(bn.length / 2), bb = v => { const n = NAV.find(x => x[0] === v); return `<button data-a="nav" data-id="${v}" class="nav !flex-col !gap-1 !px-1 !py-2 text-[10px] rounded-none flex-1">${ic(n[1], 'w-6 h-6')}${n[2]}</button>`; };
   $('#bottom').innerHTML = bn.slice(0, half).map(bb).join('') + `<button data-a="new-tx" class="nav-add" aria-label="Novo lançamento">${ic('plus', 'w-6 h-6')}</button>` + bn.slice(half).map(bb).join('');
 }
@@ -874,7 +876,7 @@ function settings() {
   const wide = isWide(), cur = T.find(x => x[0] === S.sub) ? S.sub : (wide ? 'geral' : ''), fn = { geral: subGeral, integracoes: subInteg, metas: subMetas, notificacoes: subNotif, menu: subMenu, categorias: categories, contas: accounts, backup: subBackup };
   const row = ([k, l, i, d], on) => `<button data-a="sub" data-id="${k}" class="w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl ${on ? 'bg-bg2' : ''}" style="${on ? 'box-shadow:inset 3px 0 0 var(--v5)' : ''}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0">${ic(i)}</span><span class="flex-1 min-w-0"><span class="block font-medium">${l}</span><span class="block text-[11px] text-neutral-400 truncate">${d}</span></span><span class="text-neutral-500 text-lg">›</span></button>`;
   if (wide) { $('#view').innerHTML = `<div style="display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1.5rem;align-items:start"><div class="card" style="position:sticky;top:1rem;padding:.5rem;display:flex;flex-direction:column;gap:2px">${T.map(x => row(x, x[0] === cur)).join('')}</div><div style="max-width:46rem"><p class="kick">Configurações</p><h2 class="text-xl font-bold mb-1">${T.find(x => x[0] === cur)[1]}</h2><p class="text-xs text-neutral-400 mb-4">${T.find(x => x[0] === cur)[3]}</p><div id="sub"></div></div></div>`; fn[cur](); return; }
-  if (!cur) { $('#view').innerHTML = `<div class="card !p-2 divide-y divide-slate-200 dark:divide-bd0">${T.map(x => row(x, false)).join('')}</div>`; return; }
+  if (!cur) { $('#view').innerHTML = `<div class="card !p-2 divide-y divide-slate-200 dark:divide-bd0">${T.map(x => row(x, false)).join('')}</div>` + (Sync.getSession() ? `<button data-a="signout" class="btn w-full mt-4 flex items-center justify-center gap-2" style="color:#fb7185">${ic('logout', 'w-5 h-5')}Sair da conta</button>` : ''); return; }
   $('#view').innerHTML = `<button data-a="sub" data-id="" class="btn mb-3">← Configurações</button><h2 class="text-lg font-semibold mb-3">${T.find(x => x[0] === cur)[1]}</h2><div id="sub"></div>`; fn[cur]();
 }
 function subGeral() {
