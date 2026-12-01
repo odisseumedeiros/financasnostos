@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Nostos</title>
+  <meta name="apple-mobile-web-app-title" content="Nostos">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0a16">
+  <link rel="icon" href="ic-nostos-192.png">
+  <link rel="apple-touch-icon" href="ic-nostos-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="chart.umd.min.js"></script>
+  <style>
+    :root{--v3:196 181 253;--v4:167 139 250;--v5:139 92 246;--i3:165 180 252;--i4:129 140 248;--i5:99 102 241;--sec:217 70 239;--bg0:11 10 22;--bg1:18 16 31;--bg2:29 26 51;--bg3:37 35 61;--bd0:38 35 61;--bd1:49 46 74;--mut:168 163 199;--glow:124 58 237;--tx:241 245 249;--hero:linear-gradient(160deg,#2a2370,#14122a 75%);--cardg:linear-gradient(135deg,#4338ca,#6d28d9 55%,#c026d3)}
+    html[data-pal=ciano]{--v3:153 221 247;--v4:51 195 243;--v5:0 180 240;--i3:186 230 253;--i4:56 189 248;--i5:2 132 199;--sec:232 246 252;--bg0:5 8 11;--bg1:14 26 36;--bg2:22 40 54;--bg3:30 54 72;--bd0:30 52 68;--bd1:42 74 96;--mut:143 179 196;--glow:0 180 240;--tx:255 255 255;--hero:linear-gradient(160deg,#07496a,#0E1A24 78%);--cardg:linear-gradient(135deg,#005f86,#00B4F0 60%,#8ee0fb)}
+    html[data-pal=oceano]{--v3:242 160 166;--v4:224 82 92;--v5:193 18 31;--i3:182 210 226;--i4:141 182 208;--i5:102 155 188;--sec:253 240 213;--bg0:0 22 36;--bg1:0 48 73;--bg2:8 66 96;--bg3:17 85 118;--bd0:14 70 100;--bd1:28 96 130;--mut:155 187 208;--glow:193 18 31;--tx:253 240 213;--hero:linear-gradient(160deg,#780000,#003049 80%);--cardg:linear-gradient(135deg,#780000,#C1121F 55%,#003049)}
+    html[data-pal=gbs]{--v3:247 181 138;--v4:240 138 75;--v5:232 104 30;--i3:207 217 238;--i4:164 178 212;--i5:143 161 201;--sec:232 104 30;--bg0:13 21 41;--bg1:26 41 73;--bg2:35 55 95;--bg3:46 69 114;--bd0:44 63 103;--bd1:64 88 135;--mut:150 160 182;--glow:232 104 30;--tx:236 238 243;--hero:linear-gradient(160deg,#26396a,#1A2949 78%);--cardg:linear-gradient(135deg,#1A2949,#002884 58%,#E8681E)}
+    /* Retrato: menu hambúrguer (gaveta) + barra inferior. Tablet, desktop e CELULAR NA HORIZONTAL: barra lateral + grade de 12 colunas. */
+    body{background:#f8fafc} .dark body{background:radial-gradient(900px 420px at 50% -8%,rgb(var(--glow)/.24),transparent 70%),rgb(var(--bg0));background-attachment:fixed;color:rgb(var(--tx))!important}
+    #side{display:flex;width:16rem;padding:1rem;overflow-y:auto;transform:translateX(-100%);transition:transform .2s;z-index:60}
+    #side.open{transform:none}
+    .main-wrap{padding-bottom:6rem}
+    .chip{padding:.35rem .85rem;border-radius:9999px;font-size:.75rem;color:rgb(var(--mut));background:rgba(148,148,170,.12)} .chip.on{background:rgb(var(--v5));color:#fff}
+    #bottom{left:.75rem;right:.75rem;bottom:calc(.6rem + env(safe-area-inset-bottom,0px));padding:.25rem .5rem!important;border:1px solid rgb(var(--v5)/.28);border-radius:1.5rem;align-items:center;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .dark #bottom{background:rgb(var(--bg1)/.94)}
+    .nav{position:relative} .ccb{position:absolute;top:2px;right:6px;min-width:1rem;height:1rem;padding:0 .25rem;border-radius:999px;background:#e11d48;color:#fff;font-size:10px;line-height:1rem;text-align:center;font-weight:700}
+    .kick{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--v4));margin-bottom:.15rem}
+    .nav-add{flex:none;width:3.25rem;height:3.25rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-1.4rem;box-shadow:0 6px 18px rgb(var(--v5)/.55)}
+    #fab{display:none}
+    @media (max-width:767px) and (orientation:portrait),(max-width:559px){.dash.an>.k{grid-column:1/-1}.an .h-36{height:11rem}}
+    #sbtn .sl{display:none} .sec{font-size:.8rem;color:rgb(var(--mut));margin-top:.5rem}
+    .dash{display:grid;gap:.75rem;grid-template-columns:1fr 1fr} .dash>*{min-width:0} .dash>.w{grid-column:1/-1}
+    @media (min-width:768px),(orientation:landscape) and (min-width:560px){
+      #side{transform:none;width:4rem;padding:.5rem;z-index:30} #side .lbl{display:none} #side .nav{justify-content:center}
+      #burger,#scrim{display:none!important} #fab:not(.hidden){display:block} #sbtn{width:15rem;justify-content:space-between;padding:0 .75rem} #sbtn .sl{display:inline;font-size:.8rem;color:rgb(var(--mut))} #bottom{display:none} .main-wrap{margin-left:4rem;padding-bottom:2rem}
+      .dash{grid-template-columns:repeat(12,1fr);gap:1rem}
+      .dash>.k{grid-column:span 3} .dash>.w7{grid-column:span 7} .dash>.w6{grid-column:span 6} .dash>.w5{grid-column:span 5} .dash>.w4{grid-column:span 4} .dash>.w3{grid-column:span 3} .dash>.k4{grid-column:span 4}
+    }
+    @media (min-width:1100px){#side{width:15rem;padding:1rem}#side .lbl{display:inline}#side .nav{justify-content:flex-start}.main-wrap{margin-left:15rem}}
+    /* Celular deitado: tudo mais compacto; a Analítica usa 3 colunas (tiles) e 2 colunas (análises) */
+    /* Dashboard largo: coluna principal + coluna lateral */
+    .dash2{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem} .dash2>.col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+    .hz{max-height:2.6rem}
+    .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem} .g2>*{min-width:0}
+    .dash2>.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    @media (min-width:768px),(orientation:landscape) and (min-width:560px){#view[data-v=dashboard],#view[data-v=dre]{max-width:1680px}}
+    @media (min-width:1100px){.dash2{grid-template-columns:minmax(0,1fr) 21rem;align-items:start}.dash2>.side{display:flex;flex-direction:column}}
+    @media (orientation:landscape) and (max-height:520px){
+      header{padding-top:.25rem!important;padding-bottom:.25rem!important} #subtitle{display:none} #title{font-size:1rem}
+      #sbtn{width:2.25rem!important;padding:0!important;justify-content:center!important} #sbtn .sl{display:none!important} #sync span:last-child{display:none}
+      #side{padding:.25rem!important} #side .nav{padding:.4rem!important} #view{padding:.5rem!important}
+      .dash.an{gap:.5rem} .dash.an>.k{grid-column:span 4} .dash.an>.w7,.dash.an>.w6,.dash.an>.w5,.dash.an>.w4,.dash.an>.w3{grid-column:span 6}
+      .an .card{padding:.6rem} .an h3{font-size:.75rem} .an .text-2xl{font-size:1.15rem;line-height:1.3rem} .an .h-36{height:7rem} .an .h-44,.an .h-52,.an .h-56,.an .h-60{height:9rem}
+    }
+  </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 antialiased">
+  <div class="min-h-screen">
+    <!-- Barra lateral (desktop) -->
+    <aside id="side" class="flex fixed inset-y-0 left-0 flex-col gap-1 border-r border-slate-200 dark:border-bd0 bg-white dark:bg-bg1"></aside>
+
+    <div class="main-wrap">
+      <header class="sticky top-0 z-20 bg-white/90 dark:bg-bg0/90 backdrop-blur border-b border-slate-200 dark:border-bd0 px-3 py-2 flex flex-wrap items-center gap-2" style="padding-top:max(.5rem,env(safe-area-inset-top))">
+        <button id="burger" data-a="drawer" class="ibtn" aria-label="Menu"></button>
+        <div class="mr-auto min-w-0"><h1 id="title" class="font-semibold text-base sm:text-lg leading-tight truncate"></h1><p id="subtitle" class="text-[11px] text-neutral-400 truncate"></p></div>
+        <button id="sbtn" data-a="search" class="ibtn" aria-label="Pesquisar transação"></button>
+        <div id="sync" class="flex items-center gap-1.5 text-xs" aria-live="polite"></div>
+        <button id="bell" data-a="bell" class="ibtn relative" aria-label="Pagamentos vencendo ou atrasados"></button>
+        <button id="syncBtn" class="ibtn relative"></button>
+        <div class="basis-full sm:basis-auto "><input type="month" id="month" class="inp !w-auto !mt-0 !py-1" aria-label="Filtro de mês"></div>
+      </header>
+      <main id="view" class="p-4 max-w-5xl mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- Navegação inferior (mobile) -->
+  <nav id="bottom" class="fixed bottom-0 inset-x-0 z-30 flex justify-around bg-white dark:bg-bg1 border-t border-slate-200 dark:border-bd0" style="padding-bottom:env(safe-area-inset-bottom)"></nav>
+
+  <button id="fab" data-a="new-tx" aria-label="Nova transação" class="fixed right-4 bottom-20 md:bottom-6 w-14 h-14 rounded-full bg-violet-500 text-white text-3xl shadow-lg z-30">+</button>
+  <div id="scrim" data-a="drawer" class="hidden fixed inset-0 bg-black/60 z-[55]"></div>
+  <div id="modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center md:p-4"></div>
+  <input type="file" id="imp" accept=".json,application/json" hidden>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
