@@ -718,7 +718,8 @@ function dashboard() {
 const nq = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const fok = (t, qk, ck) => (!S[qk] || nq(t.description).includes(nq(S[qk]))) && (!S[ck] || t.categoryId === S[ck]);
 // Barra de busca por descrição + filtro de categoria (estado em S[qk] e S[ck]); serve às abas Transações e Pagamentos.
-const fbar = (qk, ck) => { const o = ty => S.cat.filter(c => c.type === ty).map(c => `<option value="${c.id}" ${S[ck] === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); return `<div class="flex flex-wrap gap-2 items-center mb-3"><input id="fq" data-k="${qk}" value="${esc(S[qk] || '')}" placeholder="Buscar descrição…" autocomplete="off" class="inp" style="flex:1 1 11rem;width:auto"><select id="fcs" data-k="${ck}" class="inp" style="flex:1 1 11rem;width:auto"><option value="">Todas as categorias</option><optgroup label="Despesas">${o('expense')}</optgroup><optgroup label="Receitas">${o('income')}</optgroup></select></div>`; };
+const fbar = (qk, ck) => { const cur = S[ck] ? cat(S[ck]).name : 'Todas as categorias', open = S.fcOpen === ck, it = (id, n, c) => `<button data-a="fcpick" data-k="${ck}" data-id="${id}" class="block w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-white/10 ${S[ck] === id ? 'text-violet-400 font-semibold' : ''}">${c ? `<span class="inline-block w-2 h-2 rounded-full mr-2" style="background:${c}"></span>` : ''}${esc(n)}</button>`, g = (t, l) => `<p class="px-3 pt-2 text-[10px] uppercase tracking-wide text-neutral-500">${l}</p>${S.cat.filter(c => c.type === t).map(c => it(c.id, c.name, c.color)).join('')}`;
+  return `<div class="flex flex-wrap gap-2 items-center mb-3"><input id="fq" data-k="${qk}" value="${esc(S[qk] || '')}" placeholder="Buscar descrição…" autocomplete="off" class="inp" style="flex:1 1 11rem;width:auto"><div id="fcw" class="relative" style="flex:0 1 13rem"><button data-a="fcopen" data-k="${ck}" class="inp text-left flex items-center justify-between gap-2" style="width:100%"><span class="truncate">${esc(cur)}</span><span class="text-neutral-400 text-xs">▾</span></button>${open ? `<div class="absolute right-0 z-30 mt-1 w-56 max-w-[80vw] p-1 rounded-xl border border-white/10 shadow-xl overflow-y-auto" style="max-height:16rem;background:#15131f">${it('', 'Todas as categorias')}${g('expense', 'Despesas')}${g('income', 'Receitas')}</div>` : ''}</div></div>`; };
 function txRow(t, mode) {
   const tr = t.type === 'transfer', c = tr ? { icon: ic('swap', 'w-5 h-5'), color: '#64748b', name: 'Transferência' } : cat(t.categoryId), paid = t.status === 'paid';
   const col = t.type === 'income' ? 'text-emerald-600' : t.type === 'expense' ? 'text-rose-600' : 'text-slate-500';
@@ -1066,6 +1067,8 @@ document.addEventListener('click', async e => {
     case 'edit-cat': catForm(S.cat.find(x => x.id === id)); break;
     case 'del-cat': if (!delGuard(id, 'esta categoria') && confirm('Excluir esta categoria?')) await DB.remove('categories', id); break;
     case 'go': closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
+    case 'fcopen': S.fcOpen = S.fcOpen === e.target.closest('[data-k]').dataset.k ? '' : e.target.closest('[data-k]').dataset.k; render(); break;
+    case 'fcpick': S[e.target.closest('[data-k]').dataset.k] = id; S.fcOpen = ''; render(); break;
     case 'ftype': S.ftype = id; render(); break;
     case 'fcat': S.fcat = id; render(); break;
     case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
@@ -1177,7 +1180,7 @@ $('#imp').addEventListener('change', async e => {
 });
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
-document.addEventListener('change', e => { if (e.target.id === 'fcs') { S[e.target.dataset.k] = e.target.value; render(); } });
+document.addEventListener('click', e => { if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
