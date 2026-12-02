@@ -715,23 +715,29 @@ function dashboard() {
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, font: { size: 10 } } }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { y: { ticks: { callback: kf } } } } });
 }
 
-function txRow(t) {
+const nq = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const fok = (t, qk, ck) => (!S[qk] || nq(t.description).includes(nq(S[qk]))) && (!S[ck] || t.categoryId === S[ck]);
+// Barra de busca por descrição + filtro de categoria (estado em S[qk] e S[ck]); serve às abas Transações e Pagamentos.
+const fbar = (qk, ck) => { const o = ty => S.cat.filter(c => c.type === ty).map(c => `<option value="${c.id}" ${S[ck] === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); return `<div class="flex flex-wrap gap-2 items-center mb-3"><input id="fq" data-k="${qk}" value="${esc(S[qk] || '')}" placeholder="Buscar descrição…" autocomplete="off" class="inp" style="flex:1 1 11rem;width:auto"><select id="fcs" data-k="${ck}" class="inp" style="flex:1 1 11rem;width:auto"><option value="">Todas as categorias</option><optgroup label="Despesas">${o('expense')}</optgroup><optgroup label="Receitas">${o('income')}</optgroup></select></div>`; };
+function txRow(t, mode) {
   const tr = t.type === 'transfer', c = tr ? { icon: ic('swap', 'w-5 h-5'), color: '#64748b', name: 'Transferência' } : cat(t.categoryId), paid = t.status === 'paid';
   const col = t.type === 'income' ? 'text-emerald-600' : t.type === 'expense' ? 'text-rose-600' : 'text-slate-500';
   const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
-  return `<div class="card !p-3 flex items-center gap-3">
+  return `<div class="card !p-3 flex items-center gap-3">${mode ? `<input type="checkbox" data-a="ptog" data-id="${t.id}" ${S.sel?.has(t.id) ? 'checked' : ''} class="w-5 h-5 shrink-0 accent-violet-500">` : ''}
     <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0" style="background:${c.color}22">${c.icon}</div>
     <div class="min-w-0 flex-1"><p class="font-medium truncate">${esc(t.description)}</p>
       <p class="text-xs text-slate-500 truncate">${fdate(t.date)} · ${esc(c.name)} · ${esc(t.cardId && !tr ? cardName(t.cardId) : accName(t.accountId))}${tr ? ' → ' + esc(t.cardId ? cardName(t.cardId) : t.invest ? 'Investimentos' : accName(t.toAccountId)) : ''}</p></div>
     <div class="text-right"><p class="font-semibold ${col}">${sign}${brl(t.amount)}</p>
-      <button data-a="toggle" data-id="${t.id}" class="text-xs px-2 rounded-full ${paid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${paid ? 'Pago' : 'Pendente'}</button></div>
-    <div class="flex flex-col"><button data-a="edit-tx" data-id="${t.id}" aria-label="Editar">${ic('pencil', 'w-4 h-4')}</button><button data-a="del-tx" data-id="${t.id}" aria-label="Excluir">${ic('trash', 'w-4 h-4')}</button></div></div>`;
+      ${mode ? '' : `<button data-a="toggle" data-id="${t.id}" class="text-xs px-2 rounded-full ${paid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${paid ? 'Pago' : 'Pendente'}</button>`}</div>
+    ${mode ? '' : `<div class="flex flex-col"><button data-a="edit-tx" data-id="${t.id}" aria-label="Editar">${ic('pencil', 'w-4 h-4')}</button><button data-a="del-tx" data-id="${t.id}" aria-label="Excluir">${ic('trash', 'w-4 h-4')}</button></div>`}</div>`;
 }
 function transactions() {
-  const l = inMonth(S.month).filter(t => (!S.ftype || t.type === S.ftype) && (!S.fcat || t.categoryId === S.fcat)).sort(byDesc);
+  const l = inMonth(S.month).filter(t => (!S.ftype || t.type === S.ftype) && fok(t, 'q', 'fcat')).sort(byDesc);
+  const mode = !!S.selMode, sel = (S.sel ||= new Set()); S.pids = l.map(t => t.id); for (const id of [...sel]) if (!S.pids.includes(id)) sel.delete(id); // lote só atua no que está visível
+  const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : `Todos (${S.pids.length})`}</button><button data-a="pbulk" class="btn btn-p !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
   const chip = (v, lb) => `<button data-a="ftype" data-id="${v}" class="btn !py-1 text-xs ${S.ftype === v ? 'btn-p' : ''}">${lb}</button>`;
-  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>${S.fcat ? `<button data-a="fcat" data-id="" class="btn !py-1 text-xs btn-p inline-flex items-center gap-1">${esc(cat(S.fcat).name)} ${ic('x', 'w-3 h-3')}</button>` : ''}</div>
-  <div class="space-y-2">${l.map(txRow).join('') || '<p class="text-center text-slate-500 py-10">Nenhuma transação com estes filtros. Toque em + para adicionar.</p>'}</div>`;
+  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
+  <div class="space-y-2">${l.map(t => txRow(t, mode)).join('') || '<p class="text-center text-slate-500 py-10">Nenhuma transação com estes filtros. Toque em + para adicionar.</p>'}</div>`;
 }
 
 function accounts() {
@@ -802,10 +808,11 @@ function payments() {
   const fpay = S.tx.filter(t => t.type === 'transfer' && t.cardId && t.date.startsWith(S.month)), doneP = S.tx.filter(t => t.type === 'expense' && t.status === 'paid' && !t.cardId && t.date.startsWith(S.month)), doneR = S.tx.filter(t => t.type === 'income' && t.status === 'paid' && t.date.startsWith(S.month));
   const SET = { over: { p: a.over, fp: a.fOver, r: a.rOver }, soon: { p: a.soon, fp: a.fSoon, r: a.rSoon }, pend: { p: a.over.concat(a.soon, a.later), fp: a.fat, r: a.rOver.concat(a.rSoon, a.rLater) }, done: { p: doneP, fp: [], r: doneR, fpay } };
   const R = SET[f], rows = [];
-  if (ty !== 'income') { R.p.forEach(t => rows.push({ d: t.date, t })); R.fp.forEach(x => rows.push({ d: x.due, x })); (R.fpay || []).forEach(t => rows.push({ d: t.date, t, fpay: 1 })); }
-  if (ty !== 'expense') R.r.forEach(t => rows.push({ d: t.date, t }));
+  const okf = nm => !S.pcat && (!S.pq || nq('fatura ' + nm).includes(nq(S.pq))); // faturas não têm categoria: só aparecem sem filtro de categoria
+  if (ty !== 'income') { R.p.filter(t => fok(t, 'pq', 'pcat')).forEach(t => rows.push({ d: t.date, t })); R.fp.filter(x => okf(x.c.name)).forEach(x => rows.push({ d: x.due, x })); (R.fpay || []).filter(t => okf(cardName(t.cardId))).forEach(t => rows.push({ d: t.date, t, fpay: 1 })); }
+  if (ty !== 'expense') R.r.filter(t => fok(t, 'pq', 'pcat')).forEach(t => rows.push({ d: t.date, t }));
   rows.sort((x, y) => f === 'done' ? y.d.localeCompare(x.d) : x.d.localeCompare(y.d));
-  S.pids = rows.filter(r => r.t && !r.fpay).map(r => r.t.id);
+  S.pids = rows.filter(r => r.t && !r.fpay).map(r => r.t.id); for (const id of [...sel]) if (!S.pids.includes(id)) sel.delete(id); // lote só atua no que está visível
   const gn = `Realizados em ${ml(S.month)}`, grpOf = d => f === 'done' ? gn : d < hoje ? 'Atrasados' : d <= a.d7 ? 'Vencendo em 7 dias' : 'Mais adiante';
   const GC = { 'Atrasados': 'text-rose-400', 'Vencendo em 7 dias': 'text-amber-400', 'Mais adiante': 'text-neutral-300', [gn]: 'text-emerald-400' }, groups = {};
   rows.forEach(r => (groups[grpOf(r.d)] ||= []).push(r));
@@ -822,9 +829,9 @@ function payments() {
   const cards = cd('over', 'Em atraso', sm(a.over) + sm(a.fOver), sm(a.rOver), 'A pagar', 'A receber') + cd('soon', 'Vence em 7 dias', sm(a.soon) + sm(a.fSoon), sm(a.rSoon), 'A pagar', 'A receber')
     + cd('pend', 'Pendentes', sm(SET.pend.p) + sm(a.fat), sm(SET.pend.r), 'A pagar', 'A receber') + cd('done', 'Realizados no mês', sm(doneP) + sm(fpay), sm(doneR), 'Pagos', 'Recebidos');
   const chips = [['', 'Todos'], ['expense', 'A pagar'], ['income', 'A receber']].map(([v, n]) => `<button data-a="pt" data-id="${v}" class="chip ${ty === v ? 'on' : ''}">${n}</button>`).join('');
-  const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : 'Todos'}</button><button data-a="pdone" class="btn btn-p !py-1 text-xs">${f === 'done' ? 'Desfazer' : 'Marcar pago/recebido'}</button><button data-a="pbulk" class="btn !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
+  const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : `Todos (${S.pids.length})`}</button><button data-a="pdone" class="btn btn-p !py-1 text-xs">${f === 'done' ? 'Desfazer' : 'Marcar pago/recebido'}</button><button data-a="pbulk" class="btn !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
   const body = [...(f === 'done' ? [gn] : ['Atrasados', 'Vencendo em 7 dias', 'Mais adiante'])].filter(g => groups[g]).map(g => `<p class="text-sm font-semibold ${GC[g]} mt-4 mb-2">${g} · ${groups[g].length}</p><div class="space-y-2">${groups[g].map(row).join('')}</div>`).join('');
-  $('#view').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">${cards}</div><div class="flex flex-wrap gap-2 items-center mb-3"><span class="text-xs text-neutral-500">Mostrar:</span>${chips}${mode ? '' : `<button data-a="psel" class="chip ml-auto inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${bar}${body || `<p class="text-center text-neutral-500 py-10">${f === 'done' ? 'Nada realizado neste mês.' : f === 'over' ? 'Nada atrasado.' : f === 'soon' ? 'Nada vencendo nos próximos 7 dias.' : 'Nada pendente.'}</p>`}`;
+  $('#view').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">${cards}</div><div class="flex flex-wrap gap-2 items-center mb-3"><span class="text-xs text-neutral-500">Mostrar:</span>${chips}${mode ? '' : `<button data-a="psel" class="chip ml-auto inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('pq', 'pcat')}${bar}${body || `<p class="text-center text-neutral-500 py-10">${S.pq || S.pcat ? 'Nenhum lançamento com estes filtros.' : f === 'done' ? 'Nada realizado neste mês.' : f === 'over' ? 'Nada atrasado.' : f === 'soon' ? 'Nada vencendo nos próximos 7 dias.' : 'Nada pendente.'}</p>`}`;
 }
 function bulkForm() {
   const ids = [...S.sel]; if (!ids.length) return alert('Selecione ao menos um lançamento.');
@@ -1047,7 +1054,7 @@ document.addEventListener('click', async e => {
   const { a, id } = b.dataset;
   const tx = S.tx.find(x => x.id === id);
   switch (a) {
-    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.ftype = S.fcat = ''; render(); scrollTo(0, 0); break;
+    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
     case 'new-tx': txForm(); break;
     case 'edit-tx': txForm(tx); break;
     case 'del-tx': if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
@@ -1169,6 +1176,8 @@ $('#imp').addEventListener('change', async e => {
   e.target.value = '';
 });
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
+document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
+document.addEventListener('change', e => { if (e.target.id === 'fcs') { S[e.target.dataset.k] = e.target.value; render(); } });
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
