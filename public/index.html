@@ -32,6 +32,9 @@
     .kick{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--v4));margin-bottom:.15rem}
     .nav-add{flex:none;width:3.25rem;height:3.25rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-1.4rem;box-shadow:0 6px 18px rgb(var(--v5)/.55)}
     #fab{display:none}
+    input[data-nf]{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:99px;background:rgb(var(--bg3));position:relative;flex:none;transition:background .2s;cursor:pointer;border:0}
+    input[data-nf]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+    input[data-nf]:checked{background:rgb(var(--v5))} input[data-nf]:checked::after{transform:translateX(18px)}
     .mstep{display:none}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){
       #burger,#sync,#syncBtn{display:none!important}
@@ -39,7 +42,7 @@
       body[data-v=dashboard] #mwrap,body[data-v=transactions] #mwrap,body[data-v=payments] #mwrap{order:-1;flex:1 1 0;display:flex;align-items:center}
       body[data-v=dashboard] .mstep,body[data-v=transactions] .mstep,body[data-v=payments] .mstep{display:flex}
       body[data-v=dashboard] #mbtn,body[data-v=transactions] #mbtn,body[data-v=payments] #mbtn{background:none;border:0;padding:0 .25rem;font-size:1.05rem;font-weight:600;width:auto}
-      body[data-v=more] #mwrap,body[data-v=settings] #mwrap{display:none}
+      body[data-v=more] #mwrap,body[data-v=settings] #mwrap,body[data-v=dre] #mwrap{display:none}
     }
     .dial-bg{position:fixed;inset:0;z-index:29;background:rgba(5,5,15,.55);backdrop-filter:blur(4px);animation:dfade .2s ease-out}
     .dial-items{position:fixed;z-index:29;left:0;right:0;bottom:calc(7.4rem + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:.65rem;pointer-events:none}
