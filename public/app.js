@@ -1181,7 +1181,15 @@ document.addEventListener('click', async e => {
     case 'bankconnect': try { const r = await Sync.connectBank(); await plFetch(true); render(); alert(`Banco conectado! ${r.transactions ?? 0} movimento(s) importado(s). Eles aparecem em Bancos como pendentes.`); } catch (e) { if (!e.closed) alert(/ITEM_USER_ALREADY_EXISTS/.test(e.message || '') ? 'Essa conexão já existe na sua conta Pluggy. Use o campo "Já conectou no Pluggy antes?" logo abaixo e cole o ID do item.' : 'Não foi possível conectar: ' + (e.message || e)); } break;
     case 'bankimport': { const v = ($('#itemId')?.value || '').trim(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) { alert('Informe o ID do item no formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.'); break; } try { const r = await Sync.linkItem(v); localStorage.removeItem('pl_inbox'); await plFetch(true); render(); alert(`Conexão vinculada! ${r.transactions ?? 0} movimento(s) importado(s).`); } catch (e) { alert('Não foi possível vincular: ' + (e.message || e)); } break; }
     case 'bankdel': if (confirm('Desconectar este banco? Os movimentos baixados dele serão apagados da nuvem (seus lançamentos no app continuam).')) { try { await Sync.disconnectBank(id); localStorage.removeItem('pl_inbox'); await plFetch(true); render(); } catch (e) { alert('Falha ao desconectar: ' + (e.message || e)); } } break;
-    case 'acctdel': if (prompt('Isto apaga sua conta e TODOS os dados, sem volta. Digite EXCLUIR para confirmar:') === 'EXCLUIR') { try { await Sync.deleteAccount(); location.reload(); } catch (e) { alert('Falha: ' + (e.message || e)); } } break;
+    case 'acctdel': { // confirmação própria (o prompt() do navegador falha em alguns celulares e não avisava nada)
+      const f = openModal('Excluir minha conta', `<p class="text-sm text-neutral-400">Isto apaga sua conta e TODOS os seus dados, no aparelho e no servidor, inclusive as conexões bancárias. <b class="text-rose-400">Não dá para desfazer.</b></p><label class="block text-sm">Digite <b>EXCLUIR</b> para confirmar<input name="c" class="inp mt-1" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="digite aqui"></label><p id="adm" class="text-sm text-rose-400" style="min-height:1.2rem"></p>`, async v => {
+        const msg = $('#adm'), bt = $('.btn-p', f);
+        if ((v.c || '').trim().toUpperCase() !== 'EXCLUIR') { msg.textContent = 'Digite a palavra EXCLUIR para confirmar.'; return false; }
+        bt.disabled = true; bt.textContent = 'Excluindo…';
+        try { await Sync.deleteAccount(); location.reload(); } catch (e) { msg.textContent = 'Falha ao excluir: ' + (e.message || e); bt.disabled = false; bt.textContent = 'Excluir para sempre'; }
+        return false;
+      });
+      const bt = $('.btn-p', f); bt.textContent = 'Excluir para sempre'; bt.style.background = '#e11d48'; bt.style.borderColor = '#e11d48'; break; }
     case 'sync': Sync.sync(); break;
     case 'export-json': download(`financas_backup_${nowDate()}.json`, JSON.stringify(await DB.snapshot(), null, 2), 'application/json'); break;
     case 'import-json': $('#imp').click(); break;
