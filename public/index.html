@@ -32,6 +32,10 @@
     .kick{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--v4));margin-bottom:.15rem}
     .nav-add{flex:none;width:3.25rem;height:3.25rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-1.4rem;box-shadow:0 6px 18px rgb(var(--v5)/.55)}
     #fab{display:none}
+    input[type=checkbox]:not([data-nf]){appearance:none;-webkit-appearance:none;width:22px!important;height:22px!important;border-radius:50%;border:2px solid rgb(var(--mut));background:transparent;flex:none;cursor:pointer;display:inline-grid;place-content:center;transition:background .15s,border-color .15s;vertical-align:middle}
+    input[type=checkbox]:not([data-nf])::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+    input[type=checkbox]:not([data-nf]):checked{background:rgb(var(--v5));border-color:rgb(var(--v5))}
+    input[type=checkbox]:not([data-nf]):checked::after{opacity:1}
     input[data-nf]{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:99px;background:rgb(var(--bg3));position:relative;flex:none;transition:background .2s;cursor:pointer;border:0}
     input[data-nf]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
     input[data-nf]:checked{background:rgb(var(--v5))} input[data-nf]:checked::after{transform:translateX(18px)}
