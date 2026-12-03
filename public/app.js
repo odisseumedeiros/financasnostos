@@ -140,11 +140,14 @@ function buildNav() {
   $('#burger').innerHTML = ic('menu'); $('#sbtn').innerHTML = '<span class="sl">Pesquisar</span>' + ic('search');
   $('#side').innerHTML = `<div class="flex items-center gap-2 px-2 py-3 font-bold text-violet-400"><img src="ic-${appIcon()}-192.png" class="app-logo w-8 h-8 rounded-lg" alt=""><span class="lbl">Nostos</span></div>` +
     NAV.map(([v, i, l, g]) => { const h = g !== sec ? (sec = g, `<p class="lbl text-[10px] tracking-widest text-neutral-500 px-3 pt-3">${g}</p>`) : ''; return h + `<button data-a="nav" data-id="${v}" title="${l}" class="nav text-left">${ic(i, 'w-5 h-5')}<span class="lbl">${l}</span></button>`; }).join('') +
-    (Sync.getSession() ? `<button data-a="signout" title="Sair da conta" class="nav text-left" style="margin-top:auto;color:#fb7185">${ic('logout', 'w-5 h-5')}<span class="lbl">Sair da conta</span></button>` : '');
+    `<button id="sprof" data-a="sub" data-id="geral" title="Perfil" class="nav text-left" style="margin-top:auto"></button>` +
+    (Sync.getSession() ? `<button data-a="signout" title="Sair da conta" class="nav text-left" style="margin-top:0;color:#fb7185">${ic('logout', 'w-5 h-5')}<span class="lbl">Sair da conta</span></button>` : '');
   const bb = ([v, i, l]) => `<button data-a="nav" data-id="${v}" class="nav !flex-col !gap-1 !px-1 !py-2 text-[11px] rounded-none flex-1" style="min-height:56px">${ic(i, 'w-6 h-6')}${l}</button>`;
   $('#bottom').innerHTML = [['dashboard', 'home', 'Início'], ['transactions', 'list', 'Transações']].map(bb).join('') + `<button data-a="new-tx" class="nav-add" aria-label="Novo lançamento">${ic('plus', 'w-6 h-6')}</button>` + [['payments', 'calendar', 'Pagamentos'], ['more', 'grid', 'Mais']].map(bb).join('');
 }
+function paintProfile() { const b = $('#sprof'); if (b) b.innerHTML = (avatar(24) || ic('user', 'w-5 h-5')) + `<span class="lbl truncate">${esc((localStorage.nome || '').trim() || 'Meu perfil')}</span>`; }
 function render() {
+  paintProfile();
   { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
   paintBell(); mpLabel(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = document.body.dataset.v = S.view;
   document.querySelectorAll('[data-a="nav"]').forEach(b => {
