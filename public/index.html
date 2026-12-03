@@ -72,7 +72,7 @@
         <div id="sync" class="flex items-center gap-1.5 text-xs" aria-live="polite"></div>
         <button id="bell" data-a="bell" class="ibtn relative" aria-label="Pagamentos vencendo ou atrasados"></button>
         <button id="syncBtn" class="ibtn relative"></button>
-        <div class="basis-full sm:basis-auto "><input type="month" id="month" class="inp !w-auto !mt-0 !py-1" aria-label="Filtro de mês"></div>
+        <div id="mwrap" class="basis-full sm:basis-auto relative"><input type="hidden" id="month"><button type="button" id="mbtn" data-a="mpo" class="inp !w-auto !mt-0 flex items-center gap-2" style="min-height:40px;cursor:pointer" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtro de mês"><span id="mlab"></span><span aria-hidden="true" class="text-neutral-400 text-xs">▾</span></button><div id="mpop"></div></div>
       </header>
       <main id="view" class="p-4 max-w-5xl mx-auto"></main>
     </div>

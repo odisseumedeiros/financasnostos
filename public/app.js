@@ -143,7 +143,7 @@ function buildNav() {
 }
 function render() {
   { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
-  paintBell(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = S.view;
+  paintBell(); mpLabel(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = S.view;
   document.querySelectorAll('[data-a="nav"]').forEach(b => {
     const on = b.dataset.id === S.view;
     b.classList.toggle('bg-violet-500', on && b.closest('#side')); b.classList.toggle('text-white', on && !!b.closest('#side'));
@@ -166,6 +166,22 @@ const card = (l, v, c) => `<div class="card"><p class="text-xs text-slate-500">$
 const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MN = n => Array.from({ length: n }, (_, i) => addMonths(S.month + '-01', -(n - 1 - i)).slice(0, 7));
 const ml = m => MES[+m.slice(5) - 1] + '/' + m.slice(2, 4);
+// Seletor de mês (popup com ano e grade de meses); pontinho = mês com lançamentos
+const MESF = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const mpLabel = () => { const l = $('#mlab'); if (l) l.textContent = MESF[+S.month.slice(5) - 1] + ' ' + S.month.slice(0, 4); };
+function mpDraw() {
+  const box = $('#mpop'), btn = $('#mbtn'); if (btn) btn.setAttribute('aria-expanded', !!S.mpOpen); if (!box) return;
+  if (!S.mpOpen) { box.innerHTML = ''; return; }
+  const Y = S.mpY, arrow = (d, t) => `<button type="button" data-a="mpy" data-d="${d}" aria-label="${d < 0 ? 'Ano anterior' : 'Próximo ano'}" class="flex items-center justify-center rounded-xl border border-white/10 hover:bg-white/10" style="width:44px;height:44px">${t}</button>`;
+  const cells = MESF.map((n, i) => { const ym = Y + '-' + String(i + 1).padStart(2, '0'), on = ym === S.month, has = S.tx.some(t => t.date.startsWith(ym));
+    return `<button type="button" data-a="mpm" data-id="${ym}" aria-pressed="${on}" class="flex flex-col items-center justify-center gap-1 rounded-xl text-sm ${on ? 'font-bold text-white' : 'hover:bg-white/10'}" style="height:46px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}">${n.slice(0, 3)}<i style="width:5px;height:5px;border-radius:50%;background:${has ? (on ? '#fff' : '#fb923c') : 'transparent'}"></i></button>`; }).join('');
+  box.innerHTML = `<div role="dialog" aria-label="Escolher mês" class="card" style="position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:20rem;max-width:92vw;padding:.9rem;box-shadow:0 24px 60px -12px rgb(0 0 0/.75)">
+    <div class="flex items-center justify-between mb-3">${arrow(-1, '‹')}<b class="text-base">${Y}</b>${arrow(1, '›')}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">${cells}</div>
+    <p class="text-xs text-neutral-500 mt-3">O ponto laranja marca os meses com lançamentos.</p>
+    <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/10"><button type="button" data-a="mpnow" class="text-sm font-semibold text-violet-400" style="min-height:44px">Mês atual</button><button type="button" data-a="mpc" class="btn btn-p" style="min-height:44px">Fechar</button></div></div>`;
+}
+const mpSet = ym => { S.month = ym; $('#month').value = ym; S.mpOpen = false; mpDraw(); render(); };
 const isPassive = t => t.type === 'income' && (S.cat.find(c => c.id === t.categoryId)?.passive || t.categoryId === 'cat_investimentos');
 const cardUsedAt = (c, e) => cardTx(c).filter(t => t.date <= e).reduce((s, t) => s + (t.type === 'expense' ? t.amount : -t.amount), 0);
 const debtSched = d => { const i = (d.rate || 0) / 100, n = d.n, P = d.principal, pmt = i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n; let B = P;
@@ -1069,6 +1085,11 @@ document.addEventListener('click', async e => {
     case 'go': closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
     case 'fcopen': S.fcOpen = S.fcOpen === e.target.closest('[data-k]').dataset.k ? '' : e.target.closest('[data-k]').dataset.k; render(); break;
     case 'fcpick': S[e.target.closest('[data-k]').dataset.k] = id; S.fcOpen = ''; render(); break;
+    case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
+    case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
+    case 'mpm': mpSet(id); break;
+    case 'mpnow': { const d = new Date(); mpSet(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); break; }
+    case 'mpc': S.mpOpen = false; mpDraw(); break;
     case 'ftype': S.ftype = id; render(); break;
     case 'fcat': S.fcat = id; render(); break;
     case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
@@ -1180,7 +1201,8 @@ $('#imp').addEventListener('change', async e => {
 });
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
-document.addEventListener('click', e => { if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } }); // fecha o popup ao tocar fora
+document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap')) { S.mpOpen = false; mpDraw(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
@@ -1191,7 +1213,6 @@ matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').a
   await DB.open(); await ensureLogin(); await seed(); await load();
   applyTheme(); buildNav(); applyIcon();
   $('#month').value = S.month;
-  if ($('#month').type !== 'month') $('#month').placeholder = 'AAAA-MM'; // Firefox desktop não tem input month
   Sync.onStatus(paintStatus); paintStatus(Sync.getStatus());
   render();
   const v0 = new URLSearchParams(location.search).get('v'); if (v0 && NAV.some(n => n[0] === v0)) { S.view = v0; render(); }
