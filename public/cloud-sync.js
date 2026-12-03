@@ -62,7 +62,15 @@ export async function signUp(email, password) {
   if (j.access_token) { await adoptUser(j.user.id); saveSession(j); return { confirm: false }; }
   return { confirm: true };   // projeto exige confirmar o e-mail antes de entrar
 }
-export const resetPassword = email => authCall('/recover', { email });
+export const resetPassword = email => authCall('/recover?redirect_to=' + encodeURIComponent(location.origin + '/'), { email });
+// Define a nova senha usando o token que veio no link do e-mail (rec = {access_token, refresh_token, expires_in}); depois já deixa o usuário logado.
+export async function setNewPassword(rec, password) {
+  const h = { apikey: C().SUPABASE_ANON_KEY, Authorization: 'Bearer ' + rec.access_token, 'Content-Type': 'application/json' };
+  const r = await fetch(C().SUPABASE_URL + '/auth/v1/user', { method: 'PUT', headers: h, body: JSON.stringify({ password }) });
+  const user = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(/same|different/i.test(user.msg || user.message || '') ? 'A nova senha precisa ser diferente da anterior.' : user.error_description || user.msg || user.message || 'Falha (HTTP ' + r.status + ')');
+  await adoptUser(user.id); saveSession({ ...rec, user });
+}
 
 // Entrar com Google (OAuth do Supabase, fluxo por redirecionamento). O Google devolve o usuário ao app com a sessão no #hash.
 export function signInGoogle() {
@@ -73,7 +81,8 @@ export function signInGoogle() {
 export async function consumeOAuthReturn() {
   const raw = location.hash.slice(1); if (!raw || !/(access_token|error)=/.test(raw)) return null;
   const h = new URLSearchParams(raw); history.replaceState(null, '', location.pathname + location.search);
-  if (h.get('error')) return { error: (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') };
+  if (h.get('error')) return { error: /expired|invalid/i.test(h.get('error_description') || h.get('error_code') || '') ? 'Este link expirou ou já foi usado. Peça um novo em "Esqueci a senha".' : (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') };
+  if (h.get('type') === 'recovery') return { recovery: { access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600 } };   // link de redefinir senha: pede a nova senha antes de entrar
   try {
     const r = await fetch(C().SUPABASE_URL + '/auth/v1/user', { headers: { apikey: C().SUPABASE_ANON_KEY, Authorization: 'Bearer ' + h.get('access_token') } });
     if (!r.ok) throw new Error('Não consegui confirmar o usuário (HTTP ' + r.status + ')');
