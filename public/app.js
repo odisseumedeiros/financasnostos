@@ -67,6 +67,7 @@ const ICONS = {
   sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   menu: '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
@@ -174,17 +175,22 @@ const MN = n => Array.from({ length: n }, (_, i) => addMonths(S.month + '-01', -
 const ml = m => MES[+m.slice(5) - 1] + '/' + m.slice(2, 4);
 // Seletor de mês (popup com ano e grade de meses); pontinho = mês com lançamentos
 const MESF = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const mpLabel = () => { const l = $('#mlab'); if (l) l.textContent = MESF[+S.month.slice(5) - 1] + ' ' + S.month.slice(0, 4); };
+const mpLabel = () => { const l = $('#mlab'); if (l) l.textContent = (lockedM(S.month) ? '🔒 ' : '') + MESF[+S.month.slice(5) - 1] + ' ' + S.month.slice(0, 4); };
+const lockedM = ym => S.rc.some(r => r.id === 'lock:' + ym && r.locked);
+const isLk = d => !!d && lockedM(String(d).slice(0, 7));
+const lkWarn = d => { alert(`🔒 ${MESF[+String(d).slice(5, 7) - 1]} de ${String(d).slice(0, 4)} está fechado. Destrave o mês (no seletor de mês) para alterar.`); return true; };
+const lkTx = t => !!t && isLk(t.date) && lkWarn(t.date);
 function mpDraw() {
   const box = $('#mpop'), btn = $('#mbtn'); if (btn) btn.setAttribute('aria-expanded', !!S.mpOpen); if (!box) return;
   if (!S.mpOpen) { box.innerHTML = ''; return; }
   const Y = S.mpY, arrow = (d, t) => `<button type="button" data-a="mpy" data-d="${d}" aria-label="${d < 0 ? 'Ano anterior' : 'Próximo ano'}" class="flex items-center justify-center rounded-xl border border-white/10 hover:bg-white/10" style="width:44px;height:44px">${t}</button>`;
   const cells = MESF.map((n, i) => { const ym = Y + '-' + String(i + 1).padStart(2, '0'), on = ym === S.month, has = S.tx.some(t => t.date.startsWith(ym));
-    return `<button type="button" data-a="mpm" data-id="${ym}" aria-pressed="${on}" class="flex flex-col items-center justify-center gap-1 rounded-xl text-sm ${on ? 'font-bold text-white' : 'hover:bg-white/10'}" style="height:46px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}">${n.slice(0, 3)}<i style="width:5px;height:5px;border-radius:50%;background:${has ? (on ? '#fff' : '#fb923c') : 'transparent'}"></i></button>`; }).join('');
+    return `<button type="button" data-a="mpm" data-id="${ym}" aria-pressed="${on}" class="flex flex-col items-center justify-center gap-1 rounded-xl text-sm ${on ? 'font-bold text-white' : 'hover:bg-white/10'}" style="height:46px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}">${n.slice(0, 3)}${lockedM(ym) ? ' 🔒' : ''}<i style="width:5px;height:5px;border-radius:50%;background:${has ? (on ? '#fff' : '#fb923c') : 'transparent'}"></i></button>`; }).join('');
   box.innerHTML = `<div role="dialog" aria-label="Escolher mês" class="card" style="position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:20rem;max-width:92vw;padding:.9rem;box-shadow:0 24px 60px -12px rgb(0 0 0/.75)">
     <div class="flex items-center justify-between mb-3">${arrow(-1, '‹')}<b class="text-base">${Y}</b>${arrow(1, '›')}</div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">${cells}</div>
-    <p class="text-xs text-neutral-500 mt-3">O ponto laranja marca os meses com lançamentos.</p>
+    <button type="button" data-a="mlock" class="btn w-full mt-3 inline-flex items-center justify-center gap-2" style="min-height:44px">${ic('lock', 'w-4 h-4')}${lockedM(S.month) ? 'Destravar ' : 'Fechar '}${MESF[+S.month.slice(5) - 1]} ${S.month.slice(0, 4)}</button>
+    <p class="text-xs text-neutral-500 mt-3">O ponto laranja marca os meses com lançamentos. O cadeado marca meses fechados.</p>
     <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/10"><button type="button" data-a="mpnow" class="text-sm font-semibold text-violet-400" style="min-height:44px">Mês atual</button><button type="button" data-a="mpc" class="btn btn-p" style="min-height:44px">Fechar</button></div></div>`;
 }
 const mpSet = ym => { S.month = ym; $('#month').value = ym; S.mpOpen = false; mpDraw(); render(); };
@@ -887,7 +893,7 @@ function payForm(id) {
   openModal('Pagar fatura · ' + esc(c.name), `${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${open.toFixed(2)}">`)}
    ${fld('Conta de pagamento', `<select name="accountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), c.payAccountId)}</select>`)}
    ${fld('Data', `<input name="date" type="date" required class="inp" value="${nowDate()}">`)}`,
-    d => DB.put('transactions', { id: uid(), type: 'transfer', description: 'Pagamento fatura ' + c.name, amount: parseFloat(d.amount), date: d.date, accountId: d.cardId && d.type === 'expense' ? null : d.accountId, cardId: d.type === 'expense' && d.cardId ? d.cardId : null, toAccountId: null, categoryId: null, cardId: id, ref: S.month, status: 'paid' }).then(() => true));
+    d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { id: uid(), type: 'transfer', description: 'Pagamento fatura ' + c.name, amount: parseFloat(d.amount), date: d.date, accountId: d.cardId && d.type === 'expense' ? null : d.accountId, cardId: d.type === 'expense' && d.cardId ? d.cardId : null, toAccountId: null, categoryId: null, cardId: id, ref: S.month, status: 'paid' }).then(() => true));
 }
 
 function payments() {
@@ -927,7 +933,7 @@ function bulkForm() {
    ${fld('Categoria', `<select name="categoryId" class="inp"><option value="">— manter —</option><optgroup label="Despesas">${opts(S.cat.filter(c => c.type === 'expense').map(c => [c.id, c.name]))}</optgroup><optgroup label="Receitas">${opts(S.cat.filter(c => c.type === 'income').map(c => [c.id, c.name]))}</optgroup></select>`)}
    ${fld('Conta', `<select name="accountId" class="inp"><option value="">— manter —</option>${opts(S.acc.map(a => [a.id, a.name]))}</select>`)}
    ${fld('Situação', `<select name="status" class="inp"><option value="">— manter —</option><option value="pending">Pendente</option><option value="paid">Pago / recebido</option></select>`)}`,
-    async d => { let skip = 0; const cc = S.cat.find(c => c.id === d.categoryId);
+    async d => { let skip = 0; const cc = S.cat.find(c => c.id === d.categoryId); if (d.date && isLk(d.date)) { lkWarn(d.date); return false; } if (d.shift && ids.some(i => { const t = S.tx.find(x => x.id === i); return t && isLk(addDays(t.date, parseInt(d.shift))); })) { alert('🔒 Algum lançamento iria para um mês fechado.'); return false; }
       for (const id of ids) { const t = S.tx.find(x => x.id === id); if (!t) continue; const ch = {};
         if (d.date) ch.date = d.date; else if (d.shift) ch.date = addDays(t.date, parseInt(d.shift));
         if (cc) { if (cc.type === t.type) ch.categoryId = cc.id; else skip++; }
@@ -1108,6 +1114,7 @@ function txForm(t = {}) {
       <div class="nw hidden">${fld('Nº de meses / parcelas', `<input name="count" type="number" min="2" max="360" value="12" class="inp">`)}</div>${isNew ? '' : '<p class="nw hidden text-[11px] text-neutral-500">Este lançamento será substituído pelas parcelas, a partir da data acima.</p>'}` : `<button type="button" data-a="delgrp" data-id="${t.groupId}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir a série inteira (${S.tx.filter(x => x.groupId === t.groupId).length} lançamentos)</button>`}`,
     async d => {
       const amount = parseFloat(d.amount), tr = d.type === 'transfer';
+      { const n0 = (d.recurrence || 'once') === 'once' ? 1 : Math.max(2, parseInt(d.count) || 2); for (let i = 0; i < n0; i++) if (isLk(addMonths(d.date, i))) { lkWarn(addMonths(d.date, i)); return false; } if (!isNew && isLk(t.date)) { lkWarn(t.date); return false; } }
       if (tr && d.accountId === d.toAccountId) { alert('Escolha contas diferentes para a transferência.'); return false; }
       const base = { type: d.type, description: d.description.trim(), accountId: d.accountId, toAccountId: tr ? d.toAccountId : null, categoryId: tr ? null : d.categoryId, status: d.status };
       if (!isNew && (d.recurrence || 'once') === 'once') return void await DB.put('transactions', { ...t, ...base, amount, date: d.date });
@@ -1169,10 +1176,10 @@ document.addEventListener('click', async e => {
     case 'new-tx': if ($('#dial')) closeDial(); else openDial(); break;
     case 'dial': txForm({ type: id }); break;
     case 'fotodel': delete localStorage.foto; render(); break;
-    case 'edit-tx': txForm(tx); break;
-    case 'delgrp': { const ids = S.tx.filter(x => x.groupId === id).map(x => x.id); if (ids.length && confirm(`Excluir os ${ids.length} lançamentos desta série? Não dá para desfazer.`)) { for (const x of ids) await DB.remove('transactions', x); closeModal(); } break; }
-    case 'del-tx': if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
-    case 'toggle': await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
+    case 'edit-tx': if (lkTx(tx)) break; txForm(tx); break;
+    case 'delgrp': { const ids = S.tx.filter(x => x.groupId === id).map(x => x.id); const lk = S.tx.find(x => x.groupId === id && isLk(x.date)); if (lk) { lkWarn(lk.date); break; } if (ids.length && confirm(`Excluir os ${ids.length} lançamentos desta série? Não dá para desfazer.`)) { for (const x of ids) await DB.remove('transactions', x); closeModal(); } break; }
+    case 'del-tx': if (lkTx(tx)) break; if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
+    case 'toggle': if (lkTx(tx)) break; await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
     case 'new-acc': accForm(); break;
     case 'edit-acc': accForm(S.acc.find(x => x.id === id)); break;
     case 'del-acc': if (!delGuard(id, 'esta conta') && confirm('Excluir esta conta?')) await DB.remove('accounts', id); break;
@@ -1183,6 +1190,7 @@ document.addEventListener('click', async e => {
     case 'go': closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
     case 'fcopen': S.fcOpen = S.fcOpen === e.target.closest('[data-k]').dataset.k ? '' : e.target.closest('[data-k]').dataset.k; render(); break;
     case 'fcpick': S[e.target.closest('[data-k]').dataset.k] = id; S.fcOpen = ''; render(); break;
+    case 'mlock': { const k = 'lock:' + S.month; if (lockedM(S.month)) await DB.put('recon', { ...S.rc.find(r => r.id === k), locked: false }); else await DB.put('recon', { id: k, locked: true }); setTimeout(mpDraw, 50); break; }
     case 'mstep': mpSet(addMonths(S.month + '-01', +b.dataset.d).slice(0, 7)); break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
     case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
@@ -1278,9 +1286,9 @@ document.addEventListener('click', async e => {
     case 'psel': S.selMode = !S.selMode; S.sel = new Set(); render(); break;
     case 'ptog': { const q = (S.sel ||= new Set()); if (q.has(id)) q.delete(id); else q.add(id); render(); break; }
     case 'pall': S.sel = S.sel && S.sel.size === S.pids.length ? new Set() : new Set(S.pids); render(); break;
-    case 'pdone': for (const sid of S.sel) { const t = S.tx.find(x => x.id === sid); if (t) await DB.put('transactions', { ...t, status: S.pf === 'done' ? 'pending' : 'paid' }); } S.sel = new Set(); break;
-    case 'pdel': if (S.sel.size && confirm(`Excluir ${S.sel.size} lançamento(s)?`)) { for (const sid of S.sel) await DB.remove('transactions', sid); S.sel = new Set(); } break;
-    case 'pbulk': bulkForm(); break;
+    case 'pdone': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } for (const sid of S.sel) { const t = S.tx.find(x => x.id === sid); if (t) await DB.put('transactions', { ...t, status: S.pf === 'done' ? 'pending' : 'paid' }); } S.sel = new Set(); break;
+    case 'pdel': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } if (S.sel.size && confirm(`Excluir ${S.sel.size} lançamento(s)?`)) { for (const sid of S.sel) await DB.remove('transactions', sid); S.sel = new Set(); } break;
+    case 'pbulk': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } bulkForm(); break;
     case 'nf-test': checkReminders(true, true); break;
     case 'icon': localStorage.appIcon = id; applyIcon(); render(); break;
     case 'close': closeModal(); break;
