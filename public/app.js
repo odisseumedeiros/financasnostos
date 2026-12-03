@@ -767,11 +767,11 @@ function txRow(t, mode) {
     ${mode ? '' : `<button data-a="del-tx" data-id="${t.id}" aria-label="Excluir" class="shrink-0 flex items-center justify-center text-neutral-400" style="width:44px;height:44px;margin-right:-.4rem">${ic('trash', 'w-4 h-4')}</button>`}</div>`;
 }
 function transactions() {
-  const l = inMonth(S.month).filter(t => (!S.ftype || t.type === S.ftype) && fok(t, 'q', 'fcat')).sort(byDesc);
+  const l = (S.allm ? S.tx : inMonth(S.month)).filter(t => (!S.ftype || t.type === S.ftype) && fok(t, 'q', 'fcat')).sort(byDesc);
   const mode = !!S.selMode, sel = (S.sel ||= new Set()); S.pids = l.map(t => t.id); for (const id of [...sel]) if (!S.pids.includes(id)) sel.delete(id); // lote só atua no que está visível
   const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : `Todos (${S.pids.length})`}</button><button data-a="pbulk" class="btn btn-p !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
   const chip = (v, lb) => `<button data-a="ftype" data-id="${v}" class="btn !py-1 text-xs ${S.ftype === v ? 'btn-p' : ''}">${lb}</button>`;
-  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
+  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="allm" class="chip ${S.allm ? 'on' : ''}">Todos os meses</button><button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
   <div class="space-y-2">${l.map(t => txRow(t, mode)).join('') || '<p class="text-center text-slate-500 py-10">Nenhuma transação com estes filtros. Toque em + para adicionar.</p>'}</div>`;
 }
 
@@ -1047,13 +1047,14 @@ function txForm(t = {}) {
     <div class="tw hidden">${fld('Conta de destino', `<select name="toAccountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), t.toAccountId)}</select>`)}</div>
     <div class="xw hidden">${fld('Pagar com cartão de crédito', `<select name="cardId" class="inp"><option value="">Não, usar a conta</option>${opts(S.card.map(c => [c.id, c.name]), t.cardId)}</select>`)}</div>
     ${fld('Status', `<select name="status" class="inp">${opts([['paid', 'Pago'], ['pending', 'Pendente']], t.status || 'paid')}</select>`)}
-    ${isNew ? `${fld('Recorrência', `<select name="recurrence" class="inp">${opts([['once', 'Única'], ['monthly', 'Fixa mensal'], ['installment', 'Parcelada (valor total dividido)']], 'once')}</select>`)}
-      <div class="nw hidden">${fld('Nº de meses / parcelas', `<input name="count" type="number" min="2" max="360" value="12" class="inp">`)}</div>` : ''}`,
+    ${isNew || !t.groupId ? `${fld(isNew ? 'Recorrência' : 'Parcelar ou repetir este lançamento', `<select name="recurrence" class="inp">${opts([['once', isNew ? 'Única' : 'Não, manter como está'], ['monthly', 'Fixa mensal'], ['installment', 'Parcelada (valor total dividido)']], 'once')}</select>`)}
+      <div class="nw hidden">${fld('Nº de meses / parcelas', `<input name="count" type="number" min="2" max="360" value="12" class="inp">`)}</div>${isNew ? '' : '<p class="nw hidden text-[11px] text-neutral-500">Este lançamento será substituído pelas parcelas, a partir da data acima.</p>'}` : `<button type="button" data-a="delgrp" data-id="${t.groupId}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir a série inteira (${S.tx.filter(x => x.groupId === t.groupId).length} lançamentos)</button>`}`,
     async d => {
       const amount = parseFloat(d.amount), tr = d.type === 'transfer';
       if (tr && d.accountId === d.toAccountId) { alert('Escolha contas diferentes para a transferência.'); return false; }
       const base = { type: d.type, description: d.description.trim(), accountId: d.accountId, toAccountId: tr ? d.toAccountId : null, categoryId: tr ? null : d.categoryId, status: d.status };
-      if (!isNew) return void await DB.put('transactions', { ...t, ...base, amount, date: d.date });
+      if (!isNew && (d.recurrence || 'once') === 'once') return void await DB.put('transactions', { ...t, ...base, amount, date: d.date });
+      if (!isNew) await DB.remove('transactions', t.id); // virou série: troca o lançamento único pelas parcelas
       const n = d.recurrence === 'once' ? 1 : Math.max(2, parseInt(d.count) || 2), gid = uid(), inst = d.recurrence === 'installment';
       for (let i = 0; i < n; i++) {
         let a = amount;
@@ -1066,7 +1067,7 @@ function txForm(t = {}) {
     const ty = f.elements.type.value, tr = ty === 'transfer';
     $('.cw', f).classList.toggle('hidden', tr); $('.tw', f).classList.toggle('hidden', !tr); $('.xw', f).classList.toggle('hidden', ty !== 'expense');
     if (rb) f.elements.categoryId.innerHTML = opts(S.cat.filter(c => c.type === ty).map(c => [c.id, c.name]), t.categoryId);
-    if (isNew) $('.nw', f).classList.toggle('hidden', f.elements.recurrence.value === 'once');
+    if (f.elements.recurrence) f.querySelectorAll('.nw').forEach(e => e.classList.toggle('hidden', f.elements.recurrence.value === 'once'));
   };
   f.addEventListener('change', e => upd(e.target.name === 'type')); upd(true); // só recria as categorias ao trocar o TIPO (antes resetava a escolha)
 }
@@ -1107,11 +1108,12 @@ document.addEventListener('click', async e => {
   if (a !== 'new-tx') closeDial();
   const tx = S.tx.find(x => x.id === id);
   switch (a) {
-    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
+    case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.allm = false; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
     case 'new-tx': if ($('#dial')) closeDial(); else openDial(); break;
     case 'dial': txForm({ type: id }); break;
     case 'fotodel': delete localStorage.foto; render(); break;
     case 'edit-tx': txForm(tx); break;
+    case 'delgrp': { const ids = S.tx.filter(x => x.groupId === id).map(x => x.id); if (ids.length && confirm(`Excluir os ${ids.length} lançamentos desta série? Não dá para desfazer.`)) { for (const x of ids) await DB.remove('transactions', x); closeModal(); } break; }
     case 'del-tx': if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
     case 'toggle': await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
     case 'new-acc': accForm(); break;
@@ -1206,6 +1208,7 @@ document.addEventListener('click', async e => {
     case 'dre': dreModal(b.dataset.k, b.dataset.ty, b.dataset.c); break;
     case 'accv': S.accv = id; render(); break;
     case 'ps': S.ps = id; render(); break;
+    case 'allm': S.allm = !S.allm; S.sel = new Set(); render(); break;
     case 'psel': S.selMode = !S.selMode; S.sel = new Set(); render(); break;
     case 'ptog': { const q = (S.sel ||= new Set()); if (q.has(id)) q.delete(id); else q.add(id); render(); break; }
     case 'pall': S.sel = S.sel && S.sel.size === S.pids.length ? new Set() : new Set(S.pids); render(); break;
