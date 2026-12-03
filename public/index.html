@@ -42,7 +42,7 @@
       body[data-v=more] #mwrap{display:none}
     }
     .dial-bg{position:fixed;inset:0;z-index:29;background:rgba(5,5,15,.55);backdrop-filter:blur(4px);animation:dfade .2s ease-out}
-    .dial-items{position:fixed;z-index:29;left:0;right:0;bottom:calc(5.6rem + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:.65rem;pointer-events:none}
+    .dial-items{position:fixed;z-index:29;left:0;right:0;bottom:calc(7.4rem + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:.65rem;pointer-events:none}
     .dial-it{pointer-events:auto;display:flex;align-items:center;gap:.7rem;min-width:13rem;padding:.45rem 1.1rem .45rem .45rem;border-radius:9999px;background:rgb(var(--bg1));color:rgb(var(--tx));border:1px solid rgb(var(--v5)/.4);font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;animation:dpop .32s cubic-bezier(.2,1.3,.4,1) forwards;animation-delay:calc(var(--i)*55ms)}
     .dial-ic{width:2.5rem;height:2.5rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center}
     @keyframes dpop{from{opacity:0;transform:translateY(24px) scale(.7)}to{opacity:1;transform:none}} @keyframes dfade{from{opacity:0}}
@@ -100,7 +100,7 @@
 
   <button id="fab" data-a="new-tx" aria-label="Nova transação" class="fixed right-4 bottom-20 md:bottom-6 w-14 h-14 rounded-full bg-violet-500 text-white text-3xl shadow-lg z-30">+</button>
   <div id="scrim" data-a="drawer" class="hidden fixed inset-0 bg-black/60 z-[55]"></div>
-  <div id="modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center md:p-4"></div>
+  <div id="modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"></div>
   <input type="file" id="imp" accept=".json,application/json" hidden>
 
   <script src="config.js"></script>
