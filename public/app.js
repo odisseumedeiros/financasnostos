@@ -651,7 +651,7 @@ function dreM({ Y, per, vw, cols, sums, rec, des, res, ids }) {
     ${rec[k] ? `<div style="display:flex;height:8px;border-radius:6px;overflow:hidden;margin:12px 0 6px;background:#34d399"><div style="width:${Math.min(100, Math.round(des[k] / rec[k] * 100))}%;background:#fb7185"></div></div>` : '<div style="height:12px"></div>'}<p class="text-xs text-neutral-400 text-center">${rec[k] ? 'Margem de ' + f1(res[k] / rec[k] * 100) + '% · ' : ''}Receitas ${brl(rec[k])} · Despesas ${brl(des[k])}</p></div>
    <div class="card !p-3 mb-3" style="display:block"><div class="flex justify-between text-sm mb-2"><b>${per === 'a' ? 'Anos' : Y + (per === 't' ? ' por trimestre' : ' mês a mês')}</b><span class="text-[11px] text-neutral-400">toque numa barra para trocar</span></div><div class="flex items-end">${bars}</div></div>
    <div class="card !p-3 px-4" style="display:block">${sec('income', 'Receitas', '#34d399', rec[k])}<div class="border-t border-slate-200 dark:border-bd0 mt-1"></div>${sec('expense', 'Despesas', '#fb7185', des[k])}</div>
-   <div class="flex items-center gap-2 mt-3"><p class="flex-1 text-xs text-neutral-400">Toque numa categoria para ver os lançamentos.</p><button data-a="dxl" class="btn">Excel</button><button data-a="dfull" data-id="1" class="btn">Tabela completa</button></div>`;
+   <div class="flex items-center gap-2 mt-3"><p class="flex-1 text-xs text-neutral-400">Toque numa categoria para ver os lançamentos.</p></div>`;
 }
 function dreXlsx() {
   const d = S.dreX; if (!d) return; const hd = a => a.map(v => ({ v, s: 'b' }));
@@ -808,7 +808,7 @@ function transactions() {
   const mode = !!S.selMode, sel = (S.sel ||= new Set()); S.pids = l.map(t => t.id); for (const id of [...sel]) if (!S.pids.includes(id)) sel.delete(id); // lote só atua no que está visível
   const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : `Todos (${S.pids.length})`}</button><button data-a="pbulk" class="btn btn-p !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
   const chip = (v, lb) => `<button data-a="ftype" data-id="${v}" class="btn !py-1 text-xs ${S.ftype === v ? 'btn-p' : ''}">${lb}</button>`;
-  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="allm" class="chip ${S.allm ? 'on' : ''}">Todos os meses</button><button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
+  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="allm" class="chip ${S.allm ? 'on' : ''}">Todos os meses</button>${isWide() ? `<button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>` : ''}${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
   ${l.length && isWide() ? txTable(l, mode) : `<div class="space-y-2">${l.map(t => txRow(t, mode)).join('') || '<p class="text-center text-slate-500 py-10">Nenhuma transação com estes filtros. Toque em + para adicionar.</p>'}</div>`}`;
 }
 
@@ -1021,7 +1021,7 @@ function goalForm(g = {}) {
 function subBackup() {
   const lb = localStorage.lastBackup;
   $('#sub').innerHTML = `<div class="card max-w-xl mb-3" style="display:block"><h3 class="font-semibold">Exportar</h3><p class="text-xs text-slate-500 mt-1 mb-3">Guarde uma cópia dos seus dados antes de mudanças grandes.</p>
-   <div class="flex gap-2 flex-wrap"><button class="btn btn-p" data-a="export-json">Backup completo (JSON)</button><button class="btn" data-a="xlsx" data-id="mes">Excel do mês</button><button class="btn" data-a="xlsx" data-id="all">Excel completo</button></div>
+   <div class="flex gap-2 flex-wrap"><button class="btn btn-p" data-a="export-json">Backup completo (JSON)</button>${isWide() ? '<button class="btn" data-a="xlsx" data-id="mes">Excel do mês</button><button class="btn" data-a="xlsx" data-id="all">Excel completo</button>' : ''}</div>
    <p class="text-xs text-slate-500 mt-3">Último backup: ${lb ? new Date(lb).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca neste aparelho'}</p></div>
    <div class="card max-w-xl" style="display:block"><h3 class="font-semibold">Importar</h3><p class="text-xs text-slate-500 mt-1 mb-3">Restaura de um arquivo JSON. A importação mescla com os dados atuais (o registro mais recente vence).</p><button class="btn" data-a="import-json">Escolher arquivo…</button></div>`;
 }
