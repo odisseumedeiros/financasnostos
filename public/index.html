@@ -26,7 +26,7 @@
       #view :is([data-a=nav],[data-a=go],[data-a=new-card],[data-a=sub]):not(.card):not(.btn){display:inline-flex;align-items:center;min-height:40px}}
     .kv{font-size:clamp(.68rem,3.1vw,.9rem)} @media(min-width:768px){.kv{font-size:1.125rem}}
     .chip{padding:.35rem .85rem;border-radius:9999px;font-size:.75rem;color:rgb(var(--mut));background:rgba(148,148,170,.12)} .chip.on{background:rgb(var(--v5));color:#fff}
-    #bottom{left:0;right:0;bottom:0;padding:.375rem .5rem calc(.375rem + env(safe-area-inset-bottom,0px))!important;border:0;border-top:1px solid rgb(var(--v5)/.28);border-radius:0;align-items:center;background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
+    #bottom{left:0;right:0;bottom:0;padding:.375rem .5rem calc(.375rem + max(env(safe-area-inset-bottom,0px),14px))!important;border:0;border-top:1px solid rgb(var(--v5)/.28);border-radius:0;align-items:center;background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
     .dark #bottom{background:rgb(var(--bg1)/.94)}
     .nav{position:relative} .ccb{position:absolute;top:2px;right:6px;min-width:1rem;height:1rem;padding:0 .25rem;border-radius:999px;background:#e11d48;color:#fff;font-size:10px;line-height:1rem;text-align:center;font-weight:700}
     .kick{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--v4));margin-bottom:.15rem}
