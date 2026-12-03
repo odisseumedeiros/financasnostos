@@ -66,6 +66,7 @@ const ICONS = {
   sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   menu: '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -91,6 +92,7 @@ const ICONS = {
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>'
 };
 const ic = (n, c = 'w-5 h-5') => `<svg class="${c} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
+const avatar = (z = 'w-8 h-8') => { const f = localStorage.foto, n = (localStorage.nome || '').trim(); return f ? `<img src="${f}" alt="" class="${z} rounded-full object-cover shrink-0">` : n ? `<span class="${z} rounded-full shrink-0 inline-flex items-center justify-center font-bold text-white" style="background:rgb(var(--v5))">${esc(n[0].toUpperCase())}</span>` : ''; };
 const CATIC = [['home', 'Casa'], ['utensils', 'Alimentação'], ['car', 'Transporte'], ['gamepad', 'Lazer'], ['heart', 'Saúde'], ['book', 'Educação'], ['package', 'Outros'], ['banknote', 'Salário'], ['shopping', 'Compras'], ['zap', 'Contas de consumo'], ['gift', 'Presentes'], ['trending', 'Investimentos'], ['wallet', 'Carteira'], ['tag', 'Etiqueta']];
 const DEFIC = { cat_moradia: 'home', cat_alimentacao: 'utensils', cat_transporte: 'car', cat_lazer: 'gamepad', cat_saude: 'heart', cat_educacao: 'book', cat_outros_d: 'package', cat_salario: 'banknote', cat_investimentos: 'trending', cat_outros_r: 'plus' };
 const catIc = c => ICONS[c.icon] ? c.icon : DEFIC[c.id] || 'tag';
@@ -149,7 +151,7 @@ function render() {
     b.classList.toggle('bg-violet-500', on && b.closest('#side')); b.classList.toggle('text-white', on && !!b.closest('#side'));
     b.classList.toggle('text-violet-500', on && !!b.closest('#bottom')); b.classList.toggle('font-semibold', on);
   });
-  const hi = () => { const h = new Date().getHours(); return 'Olá, ' + (localStorage.nome ? esc(localStorage.nome) + ', ' : '') + 'bem-vindo de volta'; };
+  const hi = () => { const h = new Date().getHours(); return `<button data-a="sub" data-id="geral" class="inline-flex items-center gap-2 text-left" aria-label="Perfil">${avatar('w-8 h-8')}<span>` + 'Olá, ' + (localStorage.nome ? esc(localStorage.nome) + ', ' : '') + 'bem-vindo de volta' + '</span></button>'; };
   $('#title').innerHTML = S.view === 'dashboard' ? hi() : NAV.find(n => n[0] === S.view)[2];
   $('#subtitle').textContent = { dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', settings: 'Preferências e cadastros' }[S.view];
   if (S.view === 'dashboard') { const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
@@ -906,11 +908,20 @@ function settings() {
 function subGeral() {
   $('#sub').innerHTML = `<div class="card max-w-xl space-y-3"><h3 class="font-semibold">Aparência e perfil</h3>
    ${fld('Paleta de cores', `<select id="palSel" class="inp">${opts([['violeta', 'Crepúsculo (padrão)'], ['ciano', 'Glacial'], ['oceano', 'Brasa Naval'], ['gbs', 'Farol']], localStorage.pal || 'violeta')}</select>`)}
+   <div class="flex items-center gap-3">${localStorage.foto || localStorage.nome ? avatar('w-16 h-16 text-2xl') : `<span class="w-16 h-16 rounded-full bg-bg2 flex items-center justify-center text-neutral-500">${ic('user', 'w-7 h-7')}</span>`}<div class="flex gap-2 flex-wrap"><label class="btn cursor-pointer">${localStorage.foto ? 'Trocar foto' : 'Adicionar foto'}<input id="fotoIn" type="file" accept="image/*" class="hidden"></label>${localStorage.foto ? '<button type="button" class="btn" data-a="fotodel">Remover</button>' : ''}</div></div>
    ${fld('Seu nome (saudação do painel)', `<input id="nome" class="inp" value="${esc(localStorage.nome || '')}">`)}
    <div><p class="text-sm text-slate-500 mb-2">Ícone do app</p><div class="grid grid-cols-2 gap-3">${[['nostos', 'Nostos escuro'], ['nostos2', 'Nostos claro']].map(([k, n]) => `<button type="button" data-a="icon" data-id="${k}" class="card !p-3 flex flex-col items-center gap-2 ${appIcon() === k ? '!border-violet-500' : ''}"><img src="ic-${k}-192.png" class="w-20 h-20 rounded-2xl" alt=""><span class="text-sm">${n}</span></button>`).join('')}</div>
    <p class="text-[11px] text-neutral-500 mt-2">Troca o logo do app e o ícone usado na instalação. Se o app já estiver na tela inicial, remova-o e adicione de novo para atualizar o ícone de lá.</p></div></div>`;
   $('#palSel').onchange = e => { localStorage.pal = e.target.value; applyTheme(); render(); };
   $('#nome').onchange = e => { localStorage.nome = e.target.value.trim(); };
+  $('#fotoIn').onchange = async e => { // reduz para 256px quadrado: cabe no localStorage
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const im = await createImageBitmap(f), m = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 256;
+      c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 256, 256);
+      localStorage.foto = c.toDataURL('image/jpeg', .85); render();
+    } catch (er) { console.error('foto', er); alert('Não consegui ler essa imagem. Tente outra (JPG ou PNG).'); }
+  };
 }
 function subInteg() {
   const ses = Sync.getSession(), ib = plInbox(), st = Sync.getStatus();
@@ -1066,13 +1077,24 @@ function catForm(c = {}) {
 /* ================= Eventos ================= */
 const delGuard = (id, what) => S.tx.some(t => t.accountId === id || t.toAccountId === id || t.categoryId === id) ? (alert(`Não é possível excluir: ${what} possui transações.`), true) : false;
 
+const DIAL = [['expense', 'Pagamento', 'wallet'], ['income', 'Receita', 'trending'], ['transfer', 'Transferência', 'swap']];
+const closeDial = () => { const d = $('#dial'); if (d) d.remove(); document.body.classList.remove('dial-open'); };
+function openDial() {
+  document.body.classList.add('dial-open');
+  const d = document.createElement('div'); d.id = 'dial';
+  d.innerHTML = `<div class="dial-bg" data-a="dialx"></div><div class="dial-items" role="menu">${DIAL.slice().reverse().map(([k, l, i], n) => `<button role="menuitem" data-a="dial" data-id="${k}" class="dial-it" style="--i:${n}"><span class="dial-ic">${ic(i, 'w-5 h-5')}</span>${l}</button>`).join('')}</div>`;
+  document.body.appendChild(d);
+}
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const { a, id } = b.dataset;
+  if (a !== 'new-tx') closeDial();
   const tx = S.tx.find(x => x.id === id);
   switch (a) {
     case 'nav': closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
-    case 'new-tx': txForm(); break;
+    case 'new-tx': if ($('#dial')) closeDial(); else openDial(); break;
+    case 'dial': txForm({ type: id }); break;
+    case 'fotodel': delete localStorage.foto; render(); break;
     case 'edit-tx': txForm(tx); break;
     case 'del-tx': if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
     case 'toggle': await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
@@ -1210,7 +1232,7 @@ $('#imp').addEventListener('change', async e => {
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
 document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap')) { S.mpOpen = false; mpDraw(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDial(); if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });

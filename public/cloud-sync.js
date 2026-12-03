@@ -49,7 +49,7 @@ async function token() {
 // Ao entrar: se for OUTRO usuário neste aparelho, apaga os dados locais do anterior (não misturar contas).
 async function adoptUser(uid) {
   const prev = localStorage.cl_uid;
-  const limpa = async () => { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_)/.test(k)).forEach(k => localStorage.removeItem(k)); };
+  const limpa = async () => { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); };
   if (prev && prev !== uid) await limpa();
   // Dados locais sem dono conhecido (sobras de antes do login): nunca vão para a nuvem sem a pessoa confirmar.
   else if (!prev && await DB.hasData() && !confirm('Este aparelho tem dados salvos de antes do login (de outra pessoa ou de um teste).\n\nOK = importar esses dados para a SUA conta\nCancelar = descartar daqui (escolha isto se não forem seus)')) await limpa();
@@ -144,7 +144,7 @@ export async function sync() {
   try {
     const t0 = Date.now(), uid = s.uid;
     // Trava de segurança: os dados deste aparelho precisam ser da conta logada; se não forem, apaga em vez de enviar para a conta errada.
-    if (localStorage.cl_uid && localStorage.cl_uid !== uid) { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_)/.test(k)).forEach(k => localStorage.removeItem(k)); }
+    if (localStorage.cl_uid && localStorage.cl_uid !== uid) { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); }
     localStorage.cl_uid = uid;
     // 1) PULL: traz o que mudou desde o último ciclo (mais recente vence)
     const curK = 'cl_cur_' + uid; let cursor = +localStorage[curK] || 0, pulled = 0, maxLm = cursor;
