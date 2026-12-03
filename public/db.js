@@ -41,6 +41,9 @@ export const DB = {
     if (o) { o.deleted = true; await this.put(s, o); }
   },
 
+  // Há algum dado local? (usado para detectar sobras de antes do login)
+  async hasData() { for (const s of [...DATA, 'syncQueue']) if (await p(os(s).count()) > 0) return true; return false; },
+
   // Apaga TODOS os dados locais (troca de usuário / sair neste aparelho)
   async wipe() {
     for (const s of [...DATA, 'syncQueue']) await p(os(s, 'readwrite').clear());
