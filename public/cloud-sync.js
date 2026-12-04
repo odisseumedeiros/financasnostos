@@ -186,10 +186,11 @@ const BAD = { LOGIN_ERROR: 'login recusado pelo banco', OUTDATED: 'dados desatua
 
 // Mesmo formato que a tela "Bancos" já usava (pluggy_inbox.json). Retorna null se não há banco conectado.
 export async function fetchInbox() {
-  const [items, accounts, txs] = await Promise.all([
+  const [items, accounts, txs, invs] = await Promise.all([
     all('bank_items?select=item_id,connector,status,consent_expires_at,last_sync_at'),
     all('bank_accounts?select=id,item_id,type,subtype,name,number,balance,currency'),
-    all('bank_txs?select=id,account_id,date,description,amount,dir,category&order=date.desc,id.asc')
+    all('bank_txs?select=id,account_id,date,description,amount,dir,category&order=date.desc,id.asc'),
+    all('bank_invs?select=id,item_id,name,code,type,subtype,issuer,quantity,balance,amount,due_date').catch(() => [])
   ]);
   if (!items.length) return null;
   const warnings = [];
@@ -202,6 +203,7 @@ export async function fetchInbox() {
     items: items.map(i => ({ itemId: i.item_id, connector: i.connector, status: i.status, consentExpiresAt: i.consent_expires_at, lastUpdatedAt: i.last_sync_at })),
     accounts: accounts.map(a => ({ id: a.id, itemId: a.item_id, type: a.type, subtype: a.subtype, name: a.name, number: a.number, balance: +a.balance, currency: a.currency })),
     transactions: txs.map(t => ({ id: t.id, accountId: t.account_id, date: t.date, description: t.description, amount: +t.amount, dir: t.dir, category: t.category })),
+    investments: invs.map(v => ({ id: v.id, itemId: v.item_id, name: v.name, code: v.code, type: v.type, subtype: v.subtype, issuer: v.issuer, quantity: +v.quantity, balance: +v.balance, amount: +v.amount, dueDate: v.due_date })),
     warnings
   };
 }

@@ -71,3 +71,21 @@ create policy bank_txs_read on public.bank_txs for select to authenticated using
 revoke all on public.records, public.bank_items, public.bank_accounts, public.bank_txs from anon;
 grant select, insert, update, delete on public.records to authenticated;
 grant select on public.bank_items, public.bank_accounts, public.bank_txs to authenticated;
+
+-- 3) Investimentos do Open Finance (posição atual por ativo; só o servidor grava)
+create table if not exists public.bank_invs (
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  id       text not null,
+  item_id  text not null references public.bank_items(item_id) on delete cascade,
+  name     text, code text, type text, subtype text, issuer text,
+  quantity numeric not null default 0,
+  balance  numeric not null default 0,
+  amount   numeric not null default 0,
+  due_date date,
+  primary key (user_id, id)
+);
+alter table public.bank_invs enable row level security;
+drop policy if exists bank_invs_read on public.bank_invs;
+create policy bank_invs_read on public.bank_invs for select to authenticated using (user_id = auth.uid());
+revoke all on public.bank_invs from anon;
+grant select on public.bank_invs to authenticated;

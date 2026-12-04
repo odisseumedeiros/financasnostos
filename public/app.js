@@ -53,10 +53,22 @@ async function load() {
     if (pr) { if (pr.foto) localStorage.foto = pr.foto; else delete localStorage.foto; if (pr.nome) localStorage.nome = pr.nome; }
     else if (localStorage.foto || localStorage.nome) DB.put('recon', { id: 'profile', foto: localStorage.foto || '', nome: localStorage.nome || '' }); }
   // movimentos do banco já lançados (inclusive os que você excluiu) ou ignorados: não voltam para a fila de pendentes
+  plApply();
   S.plDone = new Set([...(await DB.raw('transactions')).map(t => t.pluggyId), ...(await DB.raw('pluggyx')).map(x => x.id)].filter(Boolean));
 }
 
 /* ================= Cálculos ================= */
+/* ---- Contas de investimento + ativos do Open Finance (Pluggy) ---- */
+const isInvAcc = a => a && a.type === 'Investimentos';
+const balC = (a, end) => isInvAcc(a) ? 0 : balance(a, end); // o dinheiro da corretora é contado pelos ativos, não pelo saldo da conta
+const plCls = v => { const t = (v.type || '') + '/' + (v.subtype || ''), c = v.code || ''; return /REAL_ESTATE|FII/i.test(t) ? 'FIIs' : /STOCK|EQUITY/i.test(t) ? (/\d{2}11$/.test(c) ? 'FIIs' : 'Ações') : /CRYPTO/i.test(t) ? 'Cripto' : /FUND|ETF/i.test(t) ? 'Fundos' : /FIXED|TREASURY|COE|SECURITY|CDB|LCI|LCA/i.test(t) ? 'Renda fixa' : 'Outros'; };
+function plApply() { // ativos vindos do banco entram em S.hold como somente leitura; transferência para conta de investimento vira aporte
+  const ib = (() => { try { return JSON.parse(localStorage.pl_inbox); } catch { return null; } })();
+  S.hold = S.hold.filter(h => !h.pl).concat((ib?.investments || []).map(v => { const q = v.quantity > 0 ? v.quantity : 1, bal = v.balance || 0; return { id: 'pl:' + v.id, pl: true, ticker: v.code || v.name, name: v.name, cls: plCls(v), qty: q, price: bal / q, avg: (v.amount > 0 ? v.amount : bal) / q, issuer: v.issuer, due: v.dueDate }; }));
+  const inv = new Set(S.acc.filter(isInvAcc).map(a => a.id));
+  S.tx.forEach(t => { if (t.type === 'transfer' && t.toAccountId && inv.has(t.toAccountId)) t.invest = true; });
+}
+
 /* ================= Ícones (SVG de traço, estilo Lucide) ================= */
 const ICONS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
@@ -211,7 +223,7 @@ const cardUsedAt = (c, e) => cardTx(c).filter(t => t.date <= e).reduce((s, t) =>
 const debtSched = d => { const i = (d.rate || 0) / 100, n = d.n, P = d.principal, pmt = i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n; let B = P;
   return Array.from({ length: n }, (_, k) => { const it = B * i, pr = pmt - it; B = Math.max(0, B - pr); return { m: addMonths(d.start + '-01', k).slice(0, 7), pr, it, bal: B }; }); };
 const debtBal = (d, m) => m < d.start ? d.principal : (debtSched(d).filter(x => x.m <= m).pop()?.bal ?? d.principal);
-const invAt = e => { const sn = S.snap.filter(x => x.date <= e).sort((a, b) => b.date.localeCompare(a.date))[0]; return sn ? sn.total : S.tx.filter(t => t.invest && t.date <= e).reduce((s, t) => s + t.amount, 0); };
+const invAt = e => { if (e >= nowDate() && S.hold.some(h => h.pl)) return sumBy(S.hold, hv); const sn = S.snap.filter(x => x.date <= e).sort((a, b) => b.date.localeCompare(a.date))[0]; return sn ? sn.total : S.tx.filter(t => t.invest && t.date <= e).reduce((s, t) => s + t.amount, 0); };
 const hd = (i, t, x = '') => `<div class="flex items-center justify-between mb-3 gap-2"><h3 class="font-semibold text-sm flex items-center gap-2"><span class="text-violet-400">${ic(i, 'w-4 h-4')}</span>${t}</h3>${x}</div>`;
 const mk = (id, cfg, pick) => { const el = $('#' + id); if (!el || !window.Chart) return; cfg.options = cfg.options || {};
   if (cfg.type === 'line' && !cfg.options.interaction) cfg.options.interaction = { mode: 'index', intersect: false };
@@ -248,7 +260,7 @@ function insights() {
   const hoje = nowDate(), m0 = hoje.slice(0, 7), dd = +hoje.slice(8), ld = new Date(+m0.slice(0, 4), +m0.slice(5), 0).getDate(), eom = `${m0}-${String(ld).padStart(2, '0')}`, left = ld - dd + 1, out = [];
   const pm = k => addMonths(m0 + '-01', -k).slice(0, 7), exp = (m, upto) => S.tx.filter(t => t.type === 'expense' && t.date.slice(0, 7) === m && +t.date.slice(8) <= upto), tot = l => sumBy(l, amt);
   const add = (id, sev, ico, title, text, rows = []) => out.push({ id, sev, ico, title, text, rows });
-  const a = alerts(), saldo = S.acc.reduce((s, x) => s + balance(x), 0);
+  const a = alerts(), saldo = S.acc.reduce((s, x) => s + balC(x), 0);
   // 1-2) caixa: quanto posso gastar e saldo projetado
   const pOut = S.tx.filter(t => t.type === 'expense' && t.status === 'pending' && !t.cardId && t.date <= eom), pIn = S.tx.filter(t => t.type === 'income' && t.status === 'pending' && t.date <= eom), fts = a.fat.filter(x => x.due <= eom);
   const cOut = tot(pOut) + sumBy(fts, x => x.v), livre = saldo - cOut, proj = livre + tot(pIn);
@@ -280,7 +292,7 @@ function insights() {
   const od = a.over.length + a.fOver.length + a.rOver.length; if (od) add('venc', 'red', 'alert', 'Pendências vencidas', `${od} lançamento(s)/fatura(s) já venceram e não foram baixados.`, [['A pagar vencido', brl(sumBy(a.over, amt) + sumBy(a.fOver, x => x.v)), 'text-rose-400'], ['A receber vencido', brl(sumBy(a.rOver, amt)), 'text-emerald-400']]);
   S.card.forEach(c => { const u = used(c), p = c.limit ? u / c.limit * 100 : 0; if (p >= 80) add('lc' + c.id, p >= 100 ? 'red' : 'amber', 'card', `Limite do ${c.name}`, `${Math.round(p)}% do limite usado (${brl(u)} de ${brl(c.limit)}).`, [['Usado', brl(u)], ['Limite', brl(c.limit)], ['Disponível', brl(Math.max(0, c.limit - u))]]); });
   // 9) patrimônio e backup
-  const pat = e => S.acc.reduce((s, x) => s + balance(x, e), 0) + (e === hoje ? sumBy(S.hold, hv) : invAt(e)), pn = pat(hoje), pb = pat(dayStr(30));
+  const pat = e => S.acc.reduce((s, x) => s + balC(x, e), 0) + (e === hoje ? sumBy(S.hold, hv) : invAt(e)), pn = pat(hoje), pb = pat(dayStr(30));
   if (pn !== pb) add('pat', pn > pb ? 'green' : 'info', 'bank', 'Patrimônio em 30 dias', `${pn >= pb ? 'Subiu' : 'Caiu'} ${brl(Math.abs(pn - pb))} (${brl(pb)} → ${brl(pn)}).`, [['Há 30 dias', brl(pb)], ['Hoje', brl(pn)], ['Variação', (pn >= pb ? '+' : '−') + brl(Math.abs(pn - pb)), pn >= pb ? 'text-emerald-400' : 'text-rose-400']]);
   const lb = localStorage.lastBackup; if (!lb || Date.now() - Date.parse(lb) > 30 * 864e5) add('bkp', 'info', 'download', 'Backup', lb ? 'Seu último backup tem mais de 30 dias.' : 'Você ainda não fez um backup manual.', [['Último backup', lb ? fdate(lb.slice(0, 10)) : 'nunca']]);
   const ord = { red: 0, amber: 1, info: 2, green: 3 }; return out.sort((x, y) => ord[x.sev] - ord[y.sev]);
@@ -345,7 +357,7 @@ function catDetail(id, m = S.month) {
     [gob('Ver todas as transações', 'transactions', { t: 'expense', c: id, m, p: 1 }), `<button type="button" data-a="sub" data-id="metas" class="btn flex-1">Metas</button>`]);
 }
 function saldoDetail() {
-  const a = alerts(), cont = S.acc.reduce((t, x) => t + balance(x), 0), inv = sumBy(S.hold, hv);
+  const a = alerts(), cont = S.acc.reduce((t, x) => t + balC(x), 0), inv = sumBy(S.hold, hv);
   dpop('Saldo em contas e patrimônio', [['Saldo em contas', brl(cont)], ['Investimentos', brl(inv)], ['Patrimônio (contas + investimentos)', brl(cont + inv), 'text-violet-300'], ['Cartões em aberto', brl(sumBy(a.fat, x => x.v)), 'text-rose-400'], ...S.acc.map(x => [x.name, brl(balance(x))])], null, [gob('Abrir Transferências', 'transfers', { p: 1 }), gob('Abrir Investimentos', 'investments')]);
 }
 function payPop() {
@@ -384,7 +396,7 @@ const mkClick = (id, i, lb) => {
 /* ---- poupança do mês e cobertura da reserva (tela inicial) ---- */
 function poupInfo() {
   const l = inMonth(S.month), rec = sum(l, 'income'), des = sum(l, 'expense'), saved = rec - des, meta = +(localStorage.metaPoup || 20), rate = rec > 0 ? saved / rec * 100 : 0, alvo = rec * meta / 100;
-  const m3 = MN(3).map(m => sum(inMonth(m), 'expense')).filter(v => v > 0), avg = m3.length ? m3.reduce((a, b) => a + b, 0) / m3.length : des, contas = S.acc.reduce((s, a) => s + balance(a), 0), inv = sumBy(S.hold, hv), guard = contas + inv, rt = +(localStorage.metaRunway || 12);
+  const m3 = MN(3).map(m => sum(inMonth(m), 'expense')).filter(v => v > 0), avg = m3.length ? m3.reduce((a, b) => a + b, 0) / m3.length : des, contas = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv), guard = contas + inv, rt = +(localStorage.metaRunway || 12);
   return { rec, des, saved, meta, rate, alvo, hit: rec > 0 && rate >= meta, falta: Math.max(0, alvo - saved), avg, contas, inv, guard, meses: avg ? Math.max(0, guard) / avg : 0, rt, aportes: sumBy(l.filter(t => t.invest), amt) };
 }
 function poupBlocks() {
@@ -403,7 +415,7 @@ function poupPop() {
 
 /* ---- KPIs de contas e investimentos (topo da tela inicial) ---- */
 function accTiles() {
-  const cont = S.acc.reduce((s, a) => s + balance(a), 0), inv = sumBy(S.hold, hv), cost = sumBy(S.hold, hc);
+  const cont = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv), cost = sumBy(S.hold, hc);
   const tile = (attrs, icon, color, name, val, sub, hl) => `<div ${attrs} class="card snap-start shrink-0 w-44 cursor-pointer ${hl ? '!border-violet-500/60' : ''}"><span class="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style="background:${color}26;color:${color}">${ic(icon, 'w-5 h-5')}</span><p class="text-xs text-neutral-400 truncate">${name}</p><p class="text-lg font-bold truncate">${val}</p><p class="text-[11px] text-neutral-500 truncate">${sub}</p></div>`;
   return tile('data-a="kpi" data-id="saldo"', 'wallet', TH('v5'), 'Saldo em contas', brl(cont), `${S.acc.length} conta(s) · consolidado`, 1)
     + tile('data-a="inv"', 'trending', TH('sec'), 'Investimentos', brl(inv), S.hold.length ? `${S.hold.length} ativo(s) · ${inv >= cost ? '+' : '−'}${brl(Math.abs(inv - cost))}` : 'sem ativos')
@@ -464,7 +476,7 @@ function exportXlsx(all) {
   const r1 = [hd(['Data', 'Tipo', 'Descrição', 'Categoria', 'Conta', 'Cartão / destino', 'Valor (despesas negativas)', 'Situação']), ...l.map(t => [{ v: ser(t.date), s: 'date' }, T[t.type], t.description, t.type === 'transfer' ? '' : cat(t.categoryId).name, t.accountId ? accName(t.accountId) : '', t.cardId ? cardName(t.cardId) : t.toAccountId ? accName(t.toAccountId) : t.invest ? 'Investimentos' : '', { v: t.amount * (t.type === 'expense' ? -1 : 1), s: 'money' }, t.status === 'paid' ? (t.type === 'income' ? 'Recebido' : 'Pago') : 'Pendente'])];
   const o = {}; l.filter(t => t.type !== 'transfer').forEach(t => { const k = t.type + '|' + t.categoryId; o[k] = o[k] || [0, 0]; o[k][0] += t.amount; o[k][1]++; });
   const r2 = [hd(['Tipo', 'Categoria', 'Total', 'Lançamentos']), ...Object.entries(o).sort((a, b) => a[0].localeCompare(b[0]) || b[1][0] - a[1][0]).map(([k, v]) => [T[k.split('|')[0]], cat(k.split('|')[1]).name, { v: v[0], s: 'money' }, v[1]])];
-  const cont = S.acc.reduce((s, a) => s + balance(a), 0), inv = sumBy(S.hold, hv);
+  const cont = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv);
   const r3 = [hd(['Conta', 'Tipo', 'Saldo atual']), ...S.acc.map(a => [a.name, a.type, { v: balance(a), s: 'money' }]), [{ v: 'Total em contas', s: 'b' }, '', { v: cont, s: 'bmoney' }], [{ v: 'Investimentos', s: 'b' }, '', { v: inv, s: 'bmoney' }], [{ v: 'Patrimônio (contas + investimentos)', s: 'b' }, '', { v: cont + inv, s: 'bmoney' }]];
   download(`financas_${all ? 'completo' : S.month}.xlsx`, xlsxBlob([['Lançamentos', r1, [12, 14, 34, 22, 20, 22, 24, 12]], ['Resumo por categoria', r2, [14, 28, 16, 14]], ['Contas', r3, [38, 18, 18]]]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
@@ -507,7 +519,7 @@ function kpi3() {
   return `<div class="grid grid-cols-3 gap-2 md:gap-3">${c('Entradas', r, '#34d399', 'down', dl(r, pr))}${c('Saídas', d, '#fb7185', 'up', dl(d, pd, true))}${c('Resultado', res, res >= 0 ? '#34d399' : '#fb7185', 'activity', dl(res, pr - pd), res >= 0 ? 'text-emerald-400' : 'text-rose-400')}</div>`;
 }
 function contasSection() {
-  const v = S.accv || 'cards', cont = S.acc.reduce((s, a) => s + balance(a), 0), inv = sumBy(S.hold, hv);
+  const v = S.accv || 'cards', cont = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv);
   const tg = `<div class="flex gap-1"><button data-a="accv" data-id="cards" class="chip ${v === 'cards' ? 'on' : ''}">Cards</button><button data-a="accv" data-id="tab" class="chip ${v === 'tab' ? 'on' : ''}">Tabela</button></div>`;
   const wd = isWide(), cards = `<div ${wd ? 'class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))"' : 'class="flex gap-3 overflow-x-auto snap-x pb-1 -mx-4 px-4"'}>${S.acc.map(a => `<div data-a="acc" data-id="${a.id}" class="card snap-start cursor-pointer ${wd ? '' : 'shrink-0 w-40'}"><span class="w-9 h-9 rounded-xl flex items-center justify-center mb-2 bg-violet-500/15 text-violet-300">${ic('bank', 'w-5 h-5')}</span><p class="text-sm font-medium truncate">${esc(a.name)}</p><p class="text-[11px] text-neutral-400 truncate">${esc(a.type)}</p><p class="text-lg font-bold truncate">${brl(balance(a))}</p></div>`).join('') || '<p class="text-sm text-neutral-500">Nenhuma conta cadastrada.</p>'}</div>`;
   const tr = (n, val, b, id) => `<tr ${id ? `data-a="acc" data-id="${id}"` : ''} class="border-t border-slate-200 dark:border-bd0 ${id ? 'cursor-pointer' : ''} ${b ? 'font-bold' : ''}"><td class="py-2 px-3">${n}</td><td class="py-2 px-3 text-right">${brl(val)}</td></tr>`;
@@ -637,7 +649,7 @@ async function plFetch(force) {
     const d = await Sync.fetchInbox();
     if (!d) { localStorage.removeItem('pl_inbox'); if (force === true) alert(Sync.connectBank ? 'Nenhum banco conectado ainda. Use "Conectar banco".' : 'Ainda não existe o arquivo pluggy_inbox.json no repositório de dados. Rode a ação "Pluggy sync" no GitHub (Actions > Pluggy sync > Run workflow).'); paintCC(); if (S.view === 'bancos') render(); return; }
     const old = localStorage.pl_inbox, nw = JSON.stringify(d); localStorage.pl_inbox = nw; localStorage.pl_at = Date.now();
-    paintCC(); ccNotify(); if (old !== nw && S.view === 'bancos') render();
+    paintCC(); ccNotify(); if (old !== nw) { plApply(); render(); }
   } catch (e) { if (force === true) alert('Não consegui buscar os movimentos do banco: ' + (e.message || e)); }
   finally { plBusy = false; }
 }
@@ -873,7 +885,7 @@ function dashboardM() {
   const by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
   let top = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ id, n: cat(id).name, v, c: cat(id).color })); if (top.length > 5) top = [...top.slice(0, 4), { id: '', n: 'Outras', v: top.slice(4).reduce((s, x) => s + x.v, 0), c: '#78716c' }];
   const PL = { D: 'hoje', S: 'na semana', M: 'no mês', T: 'no trimestre', SM: 'no semestre', A: 'no ano' }, rg = S.range || 'M', days = { D: 2, S: 7, M: 30, T: 90, SM: 180, A: 365 }[rg] || 30, step = days > 90 ? 3 : 1, off = []; for (let o = days - 1; o > 0; o -= step) off.push(o); off.push(0);
-  const hd0 = off.map(dayStr), hv0 = hd0.map(e => S.acc.reduce((s, a) => s + balance(a, e), 0)), cur = hv0[hv0.length - 1], d0 = cur - hv0[0], p0 = hv0[0] ? d0 / Math.abs(hv0[0]) * 100 : 0;
+  const hd0 = off.map(dayStr), hv0 = hd0.map(e => S.acc.reduce((s, a) => s + balC(a, e), 0)), cur = hv0[hv0.length - 1], d0 = cur - hv0[0], p0 = hv0[0] ? d0 / Math.abs(hv0[0]) * 100 : 0;
   const invNow = sumBy(S.hold, hv), pt0 = hd0.map((e, i) => hv0[i] + (i === hd0.length - 1 ? invNow : invAt(e))), patNow = pt0[pt0.length - 1], dP = patNow - pt0[0], pP = pt0[0] ? dP / Math.abs(pt0[0]) * 100 : 0;
   const seg = S.seg || 'expense', per = S.per || '12M'; let keys, labs, vals;
   if (per === '12M') { keys = MN(12); labs = keys.map(ml); vals = keys.map(m => sum(inMonth(m), seg)); } else { const n = per === '7D' ? 7 : 30; keys = Array.from({ length: n }, (_, i) => dayStr(n - 1 - i)); labs = keys.map(fdate); vals = keys.map(d => S.tx.filter(t => t.date === d && t.type === seg).reduce((s, t) => s + t.amount, 0)); }
@@ -913,7 +925,7 @@ function dashboardM() {
 }
 
 
-const nwEnd = end => S.acc.reduce((s, a) => s + balance(a, end), 0) + invAt(end) + sumBy(S.asset, x => x.value) - sumBy(S.debt, d => debtBal(d, end.slice(0, 7))) - S.card.reduce((s, c) => s + Math.max(0, cardUsedAt(c, end)), 0);
+const nwEnd = end => S.acc.reduce((s, a) => s + balC(a, end), 0) + invAt(end) + sumBy(S.asset, x => x.value) - sumBy(S.debt, d => debtBal(d, end.slice(0, 7))) - S.card.reduce((s, c) => s + Math.max(0, cardUsedAt(c, end)), 0);
 function nwSeries(p) { // pontos do gráfico de patrimônio: D = 30 dias, S = 12 semanas, M = 12 meses, A = 5 anos
   const hoje = nowDate(), pts = [];
   if (p === 'D') for (let i = 29; i >= 0; i--) pts.push([addDays(hoje, -i), addDays(hoje, -i).slice(8) + '/' + addDays(hoje, -i).slice(5, 7)]);
@@ -936,7 +948,7 @@ function homeD(top, des) { // Início no computador, igual ao design: resultado,
 }
 function dashboard() {
   const year = S.month.slice(0, 4), pm = MN(2)[0], l = inMonth(S.month), pl = inMonth(pm), M12 = MN(12), M6 = MN(6), DIA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-  const rec = sum(l, 'income'), des = sum(l, 'expense'), saldo = S.acc.reduce((s, a) => s + balance(a), 0), prevS = S.acc.reduce((s, a) => s + balance(a, pm + '-31'), 0);
+  const rec = sum(l, 'income'), des = sum(l, 'expense'), saldo = S.acc.reduce((s, a) => s + balC(a), 0), prevS = S.acc.reduce((s, a) => s + balC(a, pm + '-31'), 0);
   const f1 = v => v.toFixed(1).replace('.', ','), pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0, kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'K' : v;
   const chg = (c, p, inv) => { if (!p) return '<span class="text-neutral-500">sem mês anterior</span>'; const x = (c - p) / Math.abs(p) * 100, g = (x >= 0) !== inv; return `<span class="${g ? 'text-emerald-400' : 'text-rose-400'}">${x >= 0 ? '▲' : '▼'} ${f1(Math.abs(x))}%</span> <span class="text-neutral-500">vs. mês anterior</span>`; };
   const spark = (v, c) => { const mx = Math.max(...v, 1), mn = Math.min(...v, 0), r = mx - mn || 1, p = v.map((x, i) => `${i / (v.length - 1) * 100},${28 - (x - mn) / r * 26}`).join(' '); return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" class="w-full h-10 mt-2"><polygon points="0,30 ${p} 100,30" fill="${c}" fill-opacity=".18"/><polyline points="${p}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`; };
@@ -1009,7 +1021,7 @@ function transactions() {
 }
 
 function accounts() {
-  const tot = S.acc.reduce((x, a) => x + balance(a), 0);
+  const tot = S.acc.reduce((x, a) => x + balC(a), 0);
   $('#sub').innerHTML = `<div class="flex items-center justify-between gap-2 mb-3"><p class="text-sm text-neutral-400">Saldo total <b class="text-lg ml-1" style="color:rgb(var(--tx))">${brl(tot)}</b></p><button data-a="new-acc" class="btn btn-p">+ Nova conta</button></div>
   <div class="flex flex-col gap-2.5">${S.acc.map(a => { const b = balance(a); return `<div class="card flex items-center gap-3" style="padding:.85rem 1rem"><span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-bg2" style="color:rgb(var(--v4))">${ic('bank', 'w-5 h-5')}</span>
     <div class="flex-1 min-w-0"><p class="font-semibold truncate">${esc(a.name)}</p><p class="text-xs text-slate-500">${esc(a.type)}</p></div>
@@ -1164,8 +1176,8 @@ function investments() {
   const alloc = `<div class="card" style="display:block"><h3 class="font-semibold mb-3">Alocação por classe</h3>${g.length ? `${bar}<div class="flex items-center gap-4 mt-4"><div style="width:140px;height:140px;flex:none"><canvas id="i1"></canvas></div><div class="flex-1">${g.map(x => `<div class="flex items-center gap-2 text-sm py-1"><span class="w-2.5 h-2.5 rounded-full" style="background:${x[2]}"></span><span class="flex-1">${x[0]}</span><span class="text-neutral-400">${brl(x[1])}</span><b style="width:3rem;text-align:right">${Math.round(x[1] / tot * 100)}%</b></div>`).join('')}</div></div>` : '<p class="text-sm text-neutral-500">Cadastre ativos para ver a alocação.</p>'}</div>`;
   const evo = `<div class="card" style="display:block"><div class="flex justify-between items-center mb-2"><h3 class="font-semibold">Evolução da carteira</h3><span class="text-xs text-neutral-400">${sn.length} registro(s)</span></div>${sn.length > 1 ? '<div style="height:150px"><canvas id="iev"></canvas></div>' : '<p class="text-sm text-neutral-500">O histórico começa a ser registrado a cada atualização de ativo.</p>'}</div>`;
   const grp = CLS.map(n => [n, S.hold.filter(h => h.cls === n).sort((a, b) => hv(b) - hv(a))]).filter(x => x[1].length);
-  const rowH = h => { const p = hv(h) - hc(h), pp = hc(h) ? p / hc(h) * 100 : 0; return `<div data-a="edit-hold" data-id="${h.id}" class="flex items-center gap-3 py-2.5 border-t border-slate-200 dark:border-bd0 cursor-pointer"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0 text-xs font-bold">${esc(h.ticker.slice(0, 2))}</span><div class="flex-1 min-w-0"><p class="font-medium truncate">${esc(h.ticker)}</p><p class="text-[11px] text-neutral-400">${h.qty} un. · cotação ${brl(h.price)}</p></div><div class="text-right"><p class="font-semibold">${brl(hv(h))}</p><p class="text-[11px] ${p >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p >= 0 ? '+' : '−'}${brl(Math.abs(p))} · ${f(Math.abs(pp))}</p></div></div>`; };
-  const lst = `<div class="card" style="display:block"><div class="flex justify-between items-center mb-2"><h3 class="font-semibold">Ativos</h3><button data-a="new-hold" class="btn btn-p">+ Novo ativo</button></div><p class="text-[11px] text-neutral-500 mb-1">Toque num ativo para atualizar a cotação.</p>${grp.map(([n, l]) => `<p class="text-[11px] uppercase tracking-wide text-neutral-400 mt-3 mb-1">${n} · ${brl(sumBy(l, hv))}</p>${l.map(rowH).join('')}`).join('') || '<p class="text-sm text-neutral-500 pt-2">Nenhum ativo cadastrado.</p>'}</div>`;
+  const rowH = h => { const p = hv(h) - hc(h), pp = hc(h) ? p / hc(h) * 100 : 0; return `<div ${h.pl ? '' : `data-a="edit-hold" data-id="${h.id}"`} class="flex items-center gap-3 py-2.5 border-t border-slate-200 dark:border-bd0 ${h.pl ? '' : 'cursor-pointer'}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0 text-xs font-bold">${esc(h.ticker.slice(0, 2))}</span><div class="flex-1 min-w-0"><p class="font-medium truncate">${esc(h.ticker)}${h.pl ? ' <span class="text-[10px] text-violet-300" style="border:1px solid rgb(var(--bd0));border-radius:6px;padding:0 5px">banco</span>' : ''}</p><p class="text-[11px] text-neutral-400">${h.pl && h.qty === 1 && h.name !== h.ticker ? esc(h.name) : `${+h.qty.toFixed(4)} un. · cotação ${brl(h.price)}`}</p></div><div class="text-right"><p class="font-semibold">${brl(hv(h))}</p><p class="text-[11px] ${p >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p >= 0 ? '+' : '−'}${brl(Math.abs(p))} · ${f(Math.abs(pp))}</p></div></div>`; };
+  const lst = `<div class="card" style="display:block"><div class="flex justify-between items-center mb-2"><h3 class="font-semibold">Ativos</h3><button data-a="new-hold" class="btn btn-p">+ Novo ativo</button></div><p class="text-[11px] text-neutral-500 mb-1">Ativos marcados “banco” vêm do Open Finance e atualizam sozinhos; toque nos demais para atualizar a cotação.</p>${grp.map(([n, l]) => `<p class="text-[11px] uppercase tracking-wide text-neutral-400 mt-3 mb-1">${n} · ${brl(sumBy(l, hv))}</p>${l.map(rowH).join('')}`).join('') || '<p class="text-sm text-neutral-500 pt-2">Nenhum ativo cadastrado.</p>'}</div>`;
   $('#view').innerHTML = W ? `${kpis}<div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start"><div style="display:grid;gap:16px">${alloc}${evo}</div>${lst}</div>` : `<div style="display:grid;gap:12px">${kpis}${alloc}${evo}${lst}</div>`;
   if (window.Chart && g.length) mk('i1', { type: 'doughnut', data: { labels: g.map(x => x[0]), datasets: [{ data: g.map(x => x[1]), backgroundColor: g.map(x => x[2]), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } } });
   if (sn.length > 1) mk('iev', { type: 'line', data: { labels: sn.map(x => fdate(x.date).slice(0, 5)), datasets: [{ label: 'Carteira', data: sn.map(x => x.total), borderColor: TH('v5'), backgroundColor: 'rgba(124,92,240,.18)', fill: true, tension: .3, pointRadius: 1.5 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip(c => ' ' + brl(c.parsed.y)) }, scales: { x: { ticks: { maxTicksLimit: 6, font: { size: 9 } } }, y: { ticks: { callback: v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'K' : v, font: { size: 9 } } } } } });
@@ -1294,7 +1306,7 @@ function objHome() { // só o objetivo com prazo mais próximo; toque abre o pop
   const p = o && o.target > 0 ? Math.min(100, Math.round(o.saved / o.target * 100)) : 0;
   const body = !o ? '<p class="text-sm text-neutral-500 py-2">Defina objetivos como viagem ou reserva de emergência e acompanhe o progresso aqui.</p>'
     : `<div class="cursor-pointer" style="padding:.55rem 0"><div class="flex justify-between text-sm gap-2"><span class="truncate">${esc(o.name)}</span><b>${p}%</b></div><div style="height:6px;border-radius:5px;background:rgb(var(--bd0));margin:6px 0 3px;overflow:hidden"><div style="width:${p}%;height:6px;background:${p >= 100 ? '#34d399' : 'rgb(var(--v5))'}"></div></div><p class="text-[11px] text-neutral-400">${brl(o.saved)} de ${brl(o.target)}${o.due ? ' · até ' + ml(o.due) : ''}${more > 0 ? ` · +${more} objetivo(s)` : ''}</p></div>`;
-  return `<div data-a="obj-pop" class="card cursor-pointer" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="text-xs text-indigo-300">+ Novo</button></div>${body}</div>`;
+  return `<div data-a="obj-pop" class="card cursor-pointer" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3></div>${body}</div>`;
 }
 function objForm(o = {}) {
   const f = openModal(o.id ? 'Editar objetivo' : 'Novo objetivo', `${fld('Nome', `<input name="name" required class="inp" placeholder="Ex.: Viagem, Reserva de emergência" value="${esc(o.name || '')}">`)}
@@ -1344,8 +1356,8 @@ function openSearch() {
 }
 function patrimonio() {
   const m = nowDate().slice(0, 7), W = isWide(), kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'k' : String(v);
-  const nwAt = ym => { const e = addMonths(ym + '-01', 1).slice(0, 10), end = addDays(e, -1); return S.acc.reduce((s, a) => s + balance(a, end), 0) + invAt(end) + sumBy(S.asset, x => x.value) - sumBy(S.debt, d => debtBal(d, ym)) - S.card.reduce((s, c) => s + Math.max(0, cardUsedAt(c, end)), 0); };
-  const cont = S.acc.reduce((s, a) => s + balance(a), 0), inv = sumBy(S.hold, hv), bens = sumBy(S.asset, x => x.value), dv = sumBy(S.debt, d => debtBal(d, m)), cart = S.card.reduce((s, c) => s + Math.max(0, used(c)), 0), liq = cont + inv + bens - dv - cart;
+  const nwAt = ym => { const e = addMonths(ym + '-01', 1).slice(0, 10), end = addDays(e, -1); return S.acc.reduce((s, a) => s + balC(a, end), 0) + invAt(end) + sumBy(S.asset, x => x.value) - sumBy(S.debt, d => debtBal(d, ym)) - S.card.reduce((s, c) => s + Math.max(0, cardUsedAt(c, end)), 0); };
+  const cont = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv), bens = sumBy(S.asset, x => x.value), dv = sumBy(S.debt, d => debtBal(d, m)), cart = S.card.reduce((s, c) => s + Math.max(0, used(c)), 0), liq = cont + inv + bens - dv - cart;
   const pos = [['Contas', Math.max(0, cont), '#7c5cf0'], ['Investimentos', inv, '#34d399'], ['Bens', bens, '#f59e0b']], tot = pos.reduce((s, x) => s + x[1], 0) || 1;
   const bar = `<div style="display:flex;height:${W ? 14 : 12}px;border-radius:99px;overflow:hidden;gap:2px;background:rgb(var(--bd0))">${pos.map(x => `<div style="width:${x[1] / tot * 100}%;background:${x[2]}"></div>`).join('')}</div><div class="flex flex-wrap mt-3 text-xs" style="gap:6px 16px">${pos.map(x => `<span class="flex items-center gap-1.5"><i style="width:9px;height:9px;border-radius:50%;background:${x[2]}"></i><span class="text-neutral-400">${x[0]}</span> <b>${brl(x[1])}</b></span>`).join('')}</div>`;
   const kp = (l, v, c, sub, a = '') => `<div ${a} class="card !p-3 ${a ? 'cursor-pointer' : ''}" style="min-width:0"><p class="text-xs text-neutral-400 truncate">${l}</p><p class="font-bold ${c}" style="font-size:19px">${brl(v)}</p><p class="text-[11px] text-neutral-500 truncate">${sub}</p></div>`;
@@ -1513,7 +1525,7 @@ document.addEventListener('click', async e => {
     case 'payinv': payForm(id, b.dataset.m); break;
     case 'new-transfer': txForm({ type: 'transfer', accountId: id }); break;
     case 'new-hold': holdForm(); break;
-    case 'edit-hold': holdForm(S.hold.find(x => x.id === id)); break;
+    case 'edit-hold': if (id.startsWith('pl:')) break; holdForm(S.hold.find(x => x.id === id)); break;
     case 'del-hold': if (confirm('Excluir ativo?')) { await DB.remove('holdings', id); closeModal(); } break;
     case 'obj-pop': objPop(); break;
     case 'new-obj': objForm(); break;
