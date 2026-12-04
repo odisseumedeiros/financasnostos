@@ -554,7 +554,7 @@ function ccInvDetail() {
   ($('#ccR') || $('#view')).innerHTML = `<button data-a="ccback" class="btn mb-3">← Conciliação</button>
    <div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))">${kpi('Valor no app', brl(tot))}${kpi('Informado (classes conferidas)', chk.length ? brl(informed) : '—', chk.length ? '' : 'text-neutral-500')}${kpi('Divergência', chk.length ? (bad ? brl(i.diff) : 'R$ 0,00') : '—', bad ? 'text-rose-400' : chk.length ? 'text-emerald-400' : 'text-neutral-500')}</div>
    ${bad ? '<div class="rounded-lg px-3 py-2 text-sm mb-3" style="background:rgba(244,63,94,.16);color:#fda4af">⚠ O saldo informado difere do valor dos ativos no app. Atualize as cotações e as quantidades (toque no ativo) e confira de novo.</div>' : chk.length ? '<div class="rounded-lg px-3 py-2 text-sm mb-3 text-emerald-400" style="background:rgba(52,211,153,.12)">✓ Investimentos conciliados.</div>' : ''}
-   <div class="card !p-3 mb-3"><p class="text-sm font-medium mb-2">Saldo da corretora por classe</p><p class="text-[11px] text-neutral-500 mb-2">Informe, em cada classe, o valor que aparece na corretora/extrato (deixe em branco as que não quer conferir). O app compara com o valor atual dos ativos; atualize as cotações antes.</p><div class="grid gap-2" style="grid-template-columns:1fr auto"><input id="ccid" type="date" class="inp !mt-0" value="${d0}"><button data-a="ccinvsave" class="btn btn-p">Conferir</button></div></div>
+   <div class="card !p-3 mb-3"><p class="text-sm font-medium mb-2">Saldo da corretora por classe</p><p class="text-[11px] text-neutral-500 mb-2">Informe, em cada classe, o valor que aparece na corretora/extrato (deixe em branco as que não quer conferir). O app compara com o valor atual dos ativos; atualize as cotações antes.</p><div class="grid gap-2" style="grid-template-columns:1fr auto">${fpick('date', 'id="ccid"', d0, 'inp !mt-0')}<button data-a="ccinvsave" class="btn btn-p">Conferir</button></div></div>
    <div class="space-y-2">${rows.map(row).join('') || '<p class="text-sm text-neutral-500">Nenhum ativo cadastrado ainda.</p>'}</div>
    <p class="text-[11px] text-neutral-500 mt-3">Aportes e resgates feitos a partir de uma conta aparecem na conciliação daquela conta.</p>`;
 }
@@ -640,7 +640,7 @@ function ccDetail(t0, ib) {
   if (!isC) body += `<div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))">${kpi('Saldo no app', brl(i.app))}${i.ref == null ? kpi(i.noBal ? 'Saldo no banco' : 'Saldo do extrato', i.noBal ? 'indisponível' : '—', 'text-neutral-500') : kpi(i.kind === 'bank' ? 'Saldo no banco' : 'Saldo do extrato', brl(i.ref))}${kpi('Divergência', i.diff == null ? '—' : bad ? brl(Math.abs(i.diff)) : 'R$ 0,00', bad ? 'text-rose-400' : i.diff == null ? 'text-neutral-500' : 'text-emerald-400')}</div>
    ${bad ? `<div class="rounded-lg px-3 py-2 text-sm mb-3" style="background:rgba(244,63,94,.16);color:#fda4af">⚠ O ${i.kind === 'bank' ? 'banco' : 'extrato'} tem ${brl(Math.abs(i.diff))} ${i.diff > 0 ? 'a mais' : 'a menos'} que o app em ${fdate(i.refDate)}. ${esc(i.hint || 'Confira as listas abaixo: falta lançar algo, há lançamento a mais ou o valor está diferente.')}</div>` : i.diff != null ? `<div class="rounded-lg px-3 py-2 text-sm mb-3 text-emerald-400" style="background:rgba(52,211,153,.12)">✓ Saldo conciliado em ${fdate(i.refDate)}.</div>` : ''}`;
   if (!isC && i.noBal && !i.man) body += `<div class="rounded-lg px-3 py-2 text-sm mb-3" style="background:rgba(251,191,36,.14);color:#fcd34d">O banco (Open Finance) não enviou o saldo desta conta: veio R$ 0,00. Isso é comum no Itaú via Meu Pluggy. Os movimentos continuam sendo conciliados normalmente; para conferir o saldo, informe o do extrato abaixo.</div>`;
-  if (!isC && (!bk || i.noBal)) { const m = i.man; body += `<div class="card !p-3 mb-3"><p class="text-sm font-medium mb-2">Saldo do extrato</p><div class="grid gap-2" style="grid-template-columns:1fr 1fr auto"><input id="ccbal" inputmode="decimal" class="inp !mt-0" placeholder="Ex.: 1.234,56" value="${m ? String(m.balance).replace('.', ',') : ''}"><input id="ccbd" type="date" class="inp !mt-0" value="${m ? m.date : hoje}"><button data-a="ccsaldo" data-id="${t0.k}" class="btn btn-p">Conferir</button></div><p class="text-[11px] text-neutral-500 mt-2">Digite o saldo que aparece no extrato/app do banco e a data dele. O app compara com o saldo dele nessa data.</p></div>`; }
+  if (!isC && (!bk || i.noBal)) { const m = i.man; body += `<div class="card !p-3 mb-3"><p class="text-sm font-medium mb-2">Saldo do extrato</p><div class="grid gap-2" style="grid-template-columns:1fr 1fr auto"><input id="ccbal" inputmode="decimal" class="inp !mt-0" placeholder="Ex.: 1.234,56" value="${m ? String(m.balance).replace('.', ',') : ''}">${fpick('date', 'id="ccbd"', m ? m.date : hoje, 'inp !mt-0')}<button data-a="ccsaldo" data-id="${t0.k}" class="btn btn-p">Conferir</button></div><p class="text-[11px] text-neutral-500 mt-2">Digite o saldo que aparece no extrato/app do banco e a data dele. O app compara com o saldo dele nessa data.</p></div>`; }
   if (bk) {
     body += `<h3 class="font-semibold mb-2">Do banco, ainda não conciliados <span class="text-neutral-500 text-sm">(${i.pend.length})</span></h3><div class="space-y-2 mb-5">${pendRows || '<p class="text-sm text-neutral-500">Nada pendente: tudo que veio do banco já foi lançado, vinculado ou ignorado.</p>'}${i.pend.length > N ? `<button data-a="plmore" class="btn">Mostrar mais (${i.pend.length - N})</button>` : ''}</div>
      <h3 class="font-semibold mb-1">Do app, sem correspondência no banco <span class="text-neutral-500 text-sm">(${unm.length})</span></h3><p class="text-[11px] text-neutral-500 mb-2">Lançamentos seus desde ${from ? fdate(from) : 'o início'} que não foram vinculados a nenhum movimento do banco. Podem ser manuais que ainda não compensaram, ou duplicados.</p><div class="space-y-2 mb-5">${unm.map(t => txRow(t, `<button data-a="ccok" data-id="${t.id}" class="btn">Conferido</button>`)).join('') || '<p class="text-sm text-neutral-500">Todos os lançamentos do período têm correspondência.</p>'}</div>
@@ -1019,7 +1019,7 @@ function payForm(id) {
   const c = S.card.find(x => x.id === id), open = Math.max(0, fatura(c, S.month) - faturaPaga(c, S.month));
   openModal('Pagar fatura · ' + esc(c.name), `${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${open.toFixed(2)}">`)}
    ${fld('Conta de pagamento', `<select name="accountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), c.payAccountId)}</select>`)}
-   ${fld('Data', `<input name="date" type="date" required class="inp" value="${nowDate()}">`)}`,
+   ${fld('Data', `${fpick('date', 'name="date"', nowDate())}`)}`,
     d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { id: uid(), type: 'transfer', description: 'Pagamento fatura ' + c.name, amount: parseFloat(d.amount), date: d.date, accountId: d.cardId && d.type === 'expense' ? null : d.accountId, cardId: d.type === 'expense' && d.cardId ? d.cardId : null, toAccountId: null, categoryId: null, cardId: id, ref: S.month, status: 'paid' }).then(() => true));
 }
 
@@ -1056,7 +1056,7 @@ function payments() {
 function bulkForm() {
   const ids = [...S.sel]; if (!ids.length) return alert('Selecione ao menos um lançamento.');
   openModal(`Editar ${ids.length} lançamento(s)`, `<p class="text-xs text-neutral-400">Deixe em branco o que não quiser alterar.</p>
-   ${fld('Nova data de vencimento', `<input name="date" type="date" class="inp">`)}${fld('Ou adiar / antecipar (dias; use − para antecipar)', `<input name="shift" type="number" class="inp" placeholder="ex.: 7 ou -2">`)}
+   ${fld('Nova data de vencimento', `${fpick('date', 'name="date"', '')}`)}${fld('Ou adiar / antecipar (dias; use − para antecipar)', `<input name="shift" type="number" class="inp" placeholder="ex.: 7 ou -2">`)}
    ${fld('Categoria', `<select name="categoryId" class="inp"><option value="">— manter —</option><optgroup label="Despesas">${opts(S.cat.filter(c => c.type === 'expense').map(c => [c.id, c.name]))}</optgroup><optgroup label="Receitas">${opts(S.cat.filter(c => c.type === 'income').map(c => [c.id, c.name]))}</optgroup></select>`)}
    ${fld('Conta', `<select name="accountId" class="inp"><option value="">— manter —</option>${opts(S.acc.map(a => [a.id, a.name]))}</select>`)}
    ${fld('Situação', `<select name="status" class="inp"><option value="">— manter —</option><option value="pending">Pendente</option><option value="paid">Pago / recebido</option></select>`)}`,
@@ -1169,6 +1169,36 @@ function objCard() {
       <p class="text-xs ${ok ? 'text-emerald-400' : 'text-neutral-400'}">${ok ? 'Objetivo alcançado 🎉' : `${brl(o.saved)} guardados (${p}%) · faltam ${brl(falta)}${n ? ` · ${brl(falta / n)}/mês até o prazo` : ''}`}</p></div>`; };
   return `<div class="card max-w-xl mb-3" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="btn btn-p">+ Novo objetivo</button></div><p class="text-xs text-neutral-500 mb-1">Viagem, reserva de emergência, entrada de um bem… defina o valor, o prazo e acompanhe quanto já guardou.</p>${l.map(row).join('') || '<p class="text-sm text-neutral-500 pt-2">Nenhum objetivo ainda.</p>'}</div>`;
 }
+
+/* ---- seletor de data/mês no padrão do app (substitui o calendário nativo do navegador) ---- */
+const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], p2 = n => String(n).padStart(2, '0');
+const fplab = (t, v) => !v ? (t === 'month' ? 'Sem prazo' : 'Selecionar') : t === 'month' ? `${MESF[+v.slice(5) - 1].slice(0, 3)}/${v.slice(0, 4)}` : fdate(v);
+const fpick = (t, idn, v = '', cls = 'inp') => `<div class="fp" data-t="${t}"><input type="hidden" ${idn} value="${v}"><button type="button" data-a="fpo" class="${cls}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>${fplab(t, v)}</span><span class="text-neutral-400">▾</span></button><div class="fppop"></div></div>`;
+function fpDraw(root) {
+  const t = root.dataset.t, pop = $('.fppop', root), v = $('input', root).value, open = root.dataset.open === '1'; if (!open) { pop.innerHTML = ''; return; }
+  const Y = +root.dataset.y, M = +root.dataset.mo, arrow = (d, x) => `<button type="button" data-a="fpy" data-d="${d}" class="flex items-center justify-center rounded-xl" style="width:40px;height:40px;border:1px solid rgb(var(--bd0))">${x}</button>`;
+  const cell = (on, lb, val, extra = '') => `<button type="button" data-a="fps" data-v="${val}" class="rounded-xl text-sm ${on ? 'font-bold text-white' : ''}" style="height:${t === 'month' ? 44 : 38}px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}${extra}">${lb}</button>`;
+  let head, grid, foot;
+  if (t === 'month') {
+    head = `${arrow(-1, '‹')}<b>${Y}</b>${arrow(1, '›')}`;
+    grid = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">${MESF.map((n, i) => cell(v === Y + '-' + p2(i + 1), n.slice(0, 3), Y + '-' + p2(i + 1))).join('')}</div>`;
+    foot = `<button type="button" data-a="fps" data-v="" class="text-sm text-neutral-400" style="min-height:40px">Limpar</button><button type="button" data-a="fpn" class="text-sm font-semibold text-violet-400" style="min-height:40px">Este mês</button>`;
+  } else {
+    const first = new Date(Y, M - 1, 1).getDay(), nd = new Date(Y, M, 0).getDate(), days = [...Array(first).fill('<span></span>'), ...Array.from({ length: nd }, (_, i) => { const d = Y + '-' + p2(M) + '-' + p2(i + 1); return cell(v === d, i + 1, d, d === nowDate() && v !== d ? ';box-shadow:inset 0 0 0 1px rgb(var(--v5))' : ''); })];
+    head = `${arrow(-1, '‹')}<b>${MESF[M - 1]} ${Y}</b>${arrow(1, '›')}`;
+    grid = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem" class="text-center text-[11px] text-neutral-400">${WD.map(x => `<span>${x}</span>`).join('')}${days.join('')}</div>`;
+    foot = `<span></span><button type="button" data-a="fpn" class="text-sm font-semibold text-violet-400" style="min-height:40px">Hoje</button>`;
+  }
+  pop.innerHTML = `<div class="card" style="display:block;margin-top:6px;padding:.8rem"><div class="flex items-center justify-between mb-3">${head}</div>${grid}<div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-200 dark:border-bd0">${foot}</div></div>`;
+}
+function fpAct(b, a) {
+  const root = b.closest('.fp'), inp = $('input', root), t = root.dataset.t;
+  const setv = v => { inp.value = v; $('button span', root).textContent = fplab(t, v); root.dataset.open = '0'; fpDraw(root); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  if (a === 'fpo') { const o = root.dataset.open !== '1', v = inp.value || nowDate(); root.dataset.open = o ? '1' : '0'; root.dataset.y = v.slice(0, 4); root.dataset.mo = +v.slice(5, 7); fpDraw(root); }
+  else if (a === 'fpy') { const d = +b.dataset.d; if (t === 'month') root.dataset.y = +root.dataset.y + d; else { let M = +root.dataset.mo + d, Y = +root.dataset.y; if (M < 1) { M = 12; Y--; } if (M > 12) { M = 1; Y++; } root.dataset.mo = M; root.dataset.y = Y; } fpDraw(root); }
+  else if (a === 'fps') setv(b.dataset.v);
+  else if (a === 'fpn') setv(t === 'month' ? nowDate().slice(0, 7) : nowDate());
+}
 function objHome() {
   const l = objs().filter(o => o.saved < o.target).concat(objs().filter(o => o.saved >= o.target)).slice(0, 4);
   const row = o => { const p = o.target > 0 ? Math.min(100, Math.round(o.saved / o.target * 100)) : 0; return `<div data-a="edit-obj" data-id="${o.id}" class="cursor-pointer" style="padding:.55rem 0"><div class="flex justify-between text-sm gap-2"><span class="truncate">${esc(o.name)}</span><b>${p}%</b></div><div style="height:6px;border-radius:5px;background:rgb(var(--bd0));margin:6px 0 3px;overflow:hidden"><div style="width:${p}%;height:6px;background:${p >= 100 ? '#34d399' : 'rgb(var(--v5))'}"></div></div><p class="text-[11px] text-neutral-400">${brl(o.saved)} de ${brl(o.target)}${o.due ? ' · até ' + ml(o.due) : ''}</p></div>`; };
@@ -1178,7 +1208,7 @@ function objForm(o = {}) {
   const f = openModal(o.id ? 'Editar objetivo' : 'Novo objetivo', `${fld('Nome', `<input name="name" required class="inp" placeholder="Ex.: Viagem, Reserva de emergência" value="${esc(o.name || '')}">`)}
    ${fld('Valor do objetivo (R$)', `<input name="target" type="number" step="0.01" min="1" required class="inp" value="${o.target ?? ''}">`)}
    ${fld('Já guardado (R$)', `<input name="saved" type="number" step="0.01" min="0" class="inp" value="${o.saved ?? 0}">`)}
-   ${fld('Prazo (opcional)', `<input name="due" type="month" class="inp" value="${o.due || ''}">`)}
+   ${fld('Prazo (opcional)', `${fpick('month', 'name="due"', o.due || '')}`)}
    ${o.id ? `<button type="button" data-a="del-obj" data-id="${o.id}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir objetivo</button>` : ''}`,
     d => DB.put('recon', { id: o.id || 'obj:' + uid(), name: d.name.trim(), target: parseFloat(d.target), saved: parseFloat(d.saved) || 0, due: d.due || '' }).then(() => { if (S.sub === 'metas') subMetas(); return true; }));
 }
@@ -1248,7 +1278,7 @@ function assetForm(a = {}) {
 }
 function debtForm(x = {}) {
   openModal(x.id ? 'Editar dívida' : 'Nova dívida', `${fld('Nome', `<input name="name" required class="inp" value="${esc(x.name || '')}">`)}${fld('Valor financiado (R$)', `<input name="principal" type="number" step="0.01" min="1" required class="inp" value="${x.principal ?? ''}">`)}
-   ${fld('Juros ao mês (%)', `<input name="rate" type="number" step="0.01" min="0" required class="inp" value="${x.rate ?? 1}">`)}${fld('Nº de parcelas', `<input name="n" type="number" min="1" max="600" required class="inp" value="${x.n ?? 12}">`)}${fld('Mês da 1ª parcela', `<input name="start" type="month" required class="inp" value="${x.start || nowDate().slice(0, 7)}">`)}`,
+   ${fld('Juros ao mês (%)', `<input name="rate" type="number" step="0.01" min="0" required class="inp" value="${x.rate ?? 1}">`)}${fld('Nº de parcelas', `<input name="n" type="number" min="1" max="600" required class="inp" value="${x.n ?? 12}">`)}${fld('Mês da 1ª parcela', `${fpick('month', 'name="start"', x.start || nowDate().slice(0, 7))}`)}`,
     d => DB.put('debts', { ...x, id: x.id || uid(), name: d.name.trim(), principal: parseFloat(d.principal), rate: parseFloat(d.rate), n: +d.n, start: d.start }).then(() => true));
 }
 function subMenu() {
@@ -1279,9 +1309,9 @@ function txForm(t = {}) {
     <div class="grid grid-cols-3 gap-1">${[['expense', 'Despesa'], ['income', 'Receita'], ['transfer', 'Transferência']].map(([v, l]) =>
       `<label class="text-center"><input type="radio" name="type" value="${v}" class="peer hidden" ${v === type ? 'checked' : ''}><span class="block py-2 rounded-lg border border-slate-300 dark:border-bd1 cursor-pointer text-sm peer-checked:bg-violet-500 peer-checked:text-white">${l}</span></label>`).join('')}</div>
     <div class="${isWide() ? 'grid grid-cols-2 gap-3' : ''}">${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${t.amount ?? ''}">`)}
-    ${isWide() ? fld('Data', `<input name="date" type="date" required class="inp" value="${t.date || nowDate()}">`) : ''}</div>
+    ${isWide() ? fld('Data', `${fpick('date', 'name="date"', t.date || nowDate())}`) : ''}</div>
     ${fld('Descrição', `<input name="description" required class="inp" value="${esc(t.description || '')}">`)}
-    ${isWide() ? '' : fld('Data', `<input name="date" type="date" required class="inp" value="${t.date || nowDate()}">`)}
+    ${isWide() ? '' : fld('Data', `${fpick('date', 'name="date"', t.date || nowDate())}`)}
     <div class="cw">${fld('Categoria', `<select name="categoryId" class="inp"></select>`)}</div>
     ${fld('Conta / carteira', `<select name="accountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), t.accountId)}</select>`)}
     <div class="tw hidden">${fld('Conta de destino', `<select name="toAccountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), t.toAccountId)}</select>`)}</div>
@@ -1369,6 +1399,7 @@ document.addEventListener('click', async e => {
     case 'fcpick': S[e.target.closest('[data-k]').dataset.k] = id; S.fcOpen = ''; render(); break;
     case 'mlock': { const k = 'lock:' + S.month; if (lockedM(S.month)) await DB.put('recon', { ...S.rc.find(r => r.id === k), locked: false }); else await DB.put('recon', { id: k, locked: true }); setTimeout(mpDraw, 50); break; }
     case 'mstep': mpSet(addMonths(S.month + '-01', +b.dataset.d).slice(0, 7)); break;
+    case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
     case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
     case 'mpm': mpSet(id); break;
