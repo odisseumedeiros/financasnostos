@@ -75,8 +75,10 @@ function plApply() { // ativos vindos do banco entram em S.hold como somente lei
 /* ---- Casal: dados do parceiro (somente leitura) e visões Eu / Ela / Casal ---- */
 const PK = { transactions: 'tx', accounts: 'acc', categories: 'cat', cards: 'card', holdings: 'hold', goals: 'goal', assets: 'asset', debts: 'debt' };
 function ptBuild(rows) {
-  const o = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [] };
+  const o = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], rc: [] };
+  o.rc = [];
   for (const r of rows || []) {
+    if (r.store === 'recon' && /^(obj|pub):/.test(r.id) && !r.deleted && !r.data?.deleted) { o.rc.push({ ...r.data, id: r.id, _p: true }); continue; } // objetivos e metas que o parceiro compartilhou
     const k = PK[r.store]; if (!k || r.deleted || r.data?.deleted) continue;
     const d = { ...r.data, _p: true };
     if (k !== 'cat') { d.id = 'p:' + r.id; ['accountId', 'toAccountId', 'payAccountId', 'cardId'].forEach(f => { if (d[f]) d[f] = 'p:' + d[f]; }); }
@@ -91,11 +93,11 @@ function applyView() {
   if (!S.couple?.partner) S.vm = 'eu';
   document.documentElement.dataset.vm = S.vm; 
   // 'recon' (objetivos, saldos manuais, trava de mês, vínculos do banco) é só meu: some na visão dela e volta nas outras
-  if (S.vm === 'ela') { if (!S.rcMine) { S.rcMine = S.rc; S.rc = []; } } else if (S.rcMine) { S.rc = S.rcMine; S.rcMine = null; }
-  if (S.vm === 'ela') return void Object.assign(S, { ...p, snap: [] });
+  if (S.vm !== 'eu') { if (!S.rcMine) S.rcMine = S.rc; S.rc = S.vm === 'ela' ? p.rc : [...S.rcMine, ...p.rc]; } else if (S.rcMine) { S.rc = S.rcMine; S.rcMine = null; }
+  if (S.vm === 'ela') return void Object.assign(S, { ...p, rc: S.rc, snap: [] });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
-    return void Object.assign(S, { tx: [...o.tx, ...p.tx], acc: [...o.acc, ...p.acc], cat: [...m.values()], card: [...o.card, ...p.card], hold: [...o.hold, ...p.hold], goal: [...o.goal, ...p.goal], asset: [...o.asset, ...p.asset], debt: [...o.debt, ...p.debt], snap: o.snap });
+    return void Object.assign(S, { rc: S.rc, tx: [...o.tx, ...p.tx], acc: [...o.acc, ...p.acc], cat: [...m.values()], card: [...o.card, ...p.card], hold: [...o.hold, ...p.hold], goal: [...o.goal, ...p.goal], asset: [...o.asset, ...p.asset], debt: [...o.debt, ...p.debt], snap: o.snap });
   }
   Object.assign(S, { ...o });
 }
@@ -583,8 +585,8 @@ const mkClick = (id, i, lb) => {
 };
 /* ---- poupança do mês e cobertura da reserva (tela inicial) ---- */
 function poupInfo() {
-  const l = inMonthR(S.month), rec = sum(l, 'income'), des = sum(l, 'expense'), saved = rec - des, meta = +(localStorage.metaPoup || 20), rate = rec > 0 ? saved / rec * 100 : 0, alvo = rec * meta / 100;
-  const m3 = MN(3).map(m => sum(inMonthR(m), 'expense')).filter(v => v > 0), avg = m3.length ? m3.reduce((a, b) => a + b, 0) / m3.length : des, contas = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv), guard = contas + inv, rt = +(localStorage.metaRunway || 12);
+  const l = inMonthR(S.month), rec = sum(l, 'income'), des = sum(l, 'expense'), saved = rec - des, meta = +metaV('poup', 20), rate = rec > 0 ? saved / rec * 100 : 0, alvo = rec * meta / 100;
+  const m3 = MN(3).map(m => sum(inMonthR(m), 'expense')).filter(v => v > 0), avg = m3.length ? m3.reduce((a, b) => a + b, 0) / m3.length : des, contas = S.acc.reduce((s, a) => s + balC(a), 0), inv = sumBy(S.hold, hv), guard = contas + inv, rt = +metaV('runway', 12);
   return { rec, des, saved, meta, rate, alvo, hit: rec > 0 && rate >= meta, falta: Math.max(0, alvo - saved), avg, contas, inv, guard, meses: avg ? Math.max(0, guard) / avg : 0, rt, aportes: sumBy(l.filter(t => t.invest), amt) };
 }
 function poupBlocks() {
@@ -1105,6 +1107,8 @@ function dreModal(k, ty, c) {
 }
 
 const isWide = () => matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').matches;
+const pubMetas = () => { const a = (S.rcMine || S.rc).find(r => r.id === 'pub:metas'); if (S.vm === 'eu' && !(a && a.poup === (+localStorage.metaPoup || 20) && a.runway === (+localStorage.metaRunway || 12))) DB.put('recon', { id: 'pub:metas', poup: +localStorage.metaPoup || 20, runway: +localStorage.metaRunway || 12, shared: true, lastModified: Date.now() }); }; // metas de poupança/reserva visíveis ao parceiro
+const metaV = (k, d) => (S.vm === 'ela' ? S.rc.find(r => r.id === 'pub:metas')?.[k] : localStorage[k === 'poup' ? 'metaPoup' : 'metaRunway']) || d;
 const dayStr = off => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 - off * 864e5).toISOString().slice(0, 10);
 function txModal(title, list, head = '') {
   openModal(title, `${head}<div>${[...list].sort(byDesc).map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2 text-left border-b border-slate-200 dark:border-bd0"><span class="flex-1 min-w-0"><span class="block text-sm truncate">${esc(t.description)}</span><span class="block text-[11px] text-neutral-500">${fdate(t.date)} · ${esc(t.type === 'transfer' ? 'Transferência' : cat(t.categoryId).name)}</span></span><b class="text-sm">${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500">Nada por aqui.</p>'}</div>`, null, true);
@@ -1501,8 +1505,8 @@ function subGeral() {
     } catch (er) { console.error('foto', er); alert('Não consegui ler essa imagem. Tente outra (JPG ou PNG).'); }
   };
 }
-const CP_SEC = [['accounts', 'Contas', 'acc'], ['cards', 'Cartões', 'card'], ['goals', 'Limites e metas', 'goal'], ['assets', 'Bens', 'asset'], ['debts', 'Dívidas', 'debt'], ['holdings', 'Investimentos lançados à mão', 'hold']];
-const cpItems = (k, o) => k === 'hold' ? o.hold.filter(h => !h.pl) : o[k];
+const CP_SEC = [['accounts', 'Contas', 'acc'], ['cards', 'Cartões', 'card'], ['goals', 'Limites e metas', 'goal'], ['assets', 'Bens', 'asset'], ['debts', 'Dívidas', 'debt'], ['holdings', 'Investimentos lançados à mão', 'hold'], ['recon', 'Objetivos', 'obj']];
+const cpItems = (k, o) => k === 'hold' ? o.hold.filter(h => !h.pl) : k === 'obj' ? (S.rcMine || S.rc).filter(r => r.id.startsWith('obj:') && !r.deleted) : o[k];
 function subCasal(skip) {
   const el = $('#sub'); if (!Sync.getSession()) { el.innerHTML = '<div class="card max-w-xl"><p class="text-sm text-slate-500">Entre na sua conta para usar o modo Casal.</p></div>'; return; }
   if (!skip) cpRefresh().then(() => { if (['settings', 'casal'].includes(S.view) && $('#cpbox')) { const k = JSON.stringify([S.couple]); if (k !== el.dataset.k) subCasal(); } });
@@ -1554,12 +1558,12 @@ function subInteg() {
      <p class="text-[11px] text-neutral-400 mt-3">Próxima leitura no app: <b>${nx.toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</b> · última: ${at ? new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca'}<br>O servidor confere a cada hora cheia e consulta no horário escolhido (precisão de hora); o app lê o resultado cerca de 12 minutos depois. O Meu Pluggy só renova os dados do banco a cada 24 h, então consultar mais vezes busca o que já estiver disponível.</p></div>`); }
 }
 function subMetas() {
-  const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), mp = +localStorage.metaPoup || 20, real = r > 0 ? Math.round((r - d) / r * 100) : 0, ok = r > 0 && real >= mp;
+  const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), mp = +metaV('poup', 20), real = r > 0 ? Math.round((r - d) / r * 100) : 0, ok = r > 0 && real >= mp;
   $('#sub').innerHTML = `<div class="card max-w-xl mb-3" style="display:block"><h3 class="font-semibold">Meta de poupança</h3><p class="text-xs text-slate-500 mt-1 mb-3">% da renda que você quer guardar por mês</p>
    <div class="flex items-center gap-3"><div class="flex items-center gap-1"><input id="mp" type="number" min="0" max="100" class="inp" style="width:5.5rem" value="${mp}"><span class="text-sm text-neutral-400">%</span></div><div class="flex-1">${ok ? `<div class="h-2 rounded-full bg-neutral-200 dark:bg-bg2"><div class="h-2 rounded-full" style="width:100%;background:#34d399"></div></div>` : bar(Math.min(100, Math.round(Math.max(0, real) / mp * 100)), false)}</div></div>
    <p class="text-xs mt-2 ${ok ? 'text-emerald-400' : 'text-neutral-400'}">${r > 0 ? (ok ? 'Meta batida' : 'Abaixo da meta') + ' · você guardou ' + real + '% em ' + ml(S.month) : 'Registre receitas para medir a meta.'}</p>
    <div class="mt-3 max-w-xs">${fld('Alerta Real × Proj. (% de divergência; 0 desliga)', `<input id="dvp" type="number" min="0" max="100" step="0.5" class="inp" value="${localStorage.devPct ?? 5}">`)}</div>
-   <div class="mt-3 max-w-xs">${fld('Meta de reserva (meses)', `<input id="mr" type="number" min="1" max="60" class="inp" value="${localStorage.metaRunway || 12}">`)}</div></div>
+   <div class="mt-3 max-w-xs">${fld('Meta de reserva (meses)', `<input id="mr" type="number" min="1" max="60" class="inp" value="${metaV('runway', 12)}">`)}</div></div>
    ${objCard()}
    <div class="card max-w-xl" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Limites por categoria</h3><button data-a="new-goal" class="btn btn-p">+ Nova meta</button></div><p class="text-xs text-neutral-500 mb-1">Limite mensal de gastos por categoria. O progresso usa o mês do filtro.</p>
    ${S.goal.map(g => { const sp = l.filter(t => t.type === 'expense' && t.categoryId === g.categoryId).reduce((x, t) => x + t.amount, 0), p = Math.min(100, Math.round(sp / g.limit * 100)) || 0;
@@ -1877,7 +1881,7 @@ document.addEventListener('click', async e => {
     case 'cpsec': S.cpOpen = S.cpOpen || {}; S.cpOpen[id] = !S.cpOpen[id]; subCasal(true); break;
     case 'shr': case 'shrall': {
       if (S.vm !== 'eu') { alert('Volte para a visão "Eu" para alterar o que compartilha.'); break; }
-      const st = b.dataset.st, val = a === 'shr' ? b.checked : b.dataset.v === '1', raw = await DB.raw(st), alvo = raw.filter(x => !x.deleted && (a === 'shr' ? x.id === id : !x.pl));
+      const st = b.dataset.st, val = a === 'shr' ? b.checked : b.dataset.v === '1', raw = await DB.raw(st), alvo = raw.filter(x => !x.deleted && (a === 'shr' ? x.id === id : !x.pl) && (st !== 'recon' || /^(obj|pub):/.test(x.id)));
       for (const o of alvo) { o.shared = val; o.lastModified = Date.now(); await DB.put(st, o, true); }
       await DB.markDirty(); document.dispatchEvent(new Event('db:change')); Sync.sync(); break; }
     case 'insd': insDetail(+b.dataset.i); break;
@@ -2076,7 +2080,7 @@ window.addEventListener('popstate', () => {
   HO = ovl(); HV = S.view; HSB = S.sub;
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); $('#catpk')?.remove(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
-document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
+document.addEventListener('change', e => { if (e.target.id === 'mp') { localStorage.metaPoup = e.target.value; pubMetas(); } if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') { localStorage.metaRunway = e.target.value; pubMetas(); } });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
 matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').addEventListener('change', () => render());
@@ -2093,5 +2097,5 @@ matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').a
   Sync.init(); setTimeout(async () => { await cpRefresh(); render(); invCheck(); }, 2500); setTimeout(() => { if (bkDue() && S.vm === 'eu') bkNow(true); }, 12000); document.addEventListener('visibilitychange', () => { if (!document.hidden && bkDue() && S.vm === 'eu') bkNow(true); }); setInterval(async () => { if (!document.hidden) { await cpRefresh(); render(); } }, 3 * 60 * 1000); setTimeout(() => { plFetch(); plSchedTick(); }, 1500); setInterval(plSchedTick, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { plFetch(); plSchedTick(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { S.view = e.data.go; render(); } });
-  syncNotifCfg(); pushHeal(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+  syncNotifCfg(); pushHeal(); setTimeout(pubMetas, 5000); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
 })();
