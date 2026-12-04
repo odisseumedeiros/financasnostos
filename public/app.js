@@ -1245,14 +1245,18 @@ function subMetas() {
     return `<div class="border-t border-slate-200 dark:border-bd0" style="padding:.75rem 0"><div class="flex items-center justify-between flex-wrap gap-x-2"><span class="flex items-center gap-2">${cat(g.categoryId).icon} ${esc(cat(g.categoryId).name)}</span><span class="text-sm text-neutral-400">${brl(sp)} / ${brl(g.limit)}<button data-a="edit-goal" data-id="${g.id}" class="inline-flex items-center justify-center align-middle" style="width:36px;height:36px">${ic('pencil', 'w-4 h-4')}</button><button data-a="del-goal" data-id="${g.id}" class="inline-flex items-center justify-center align-middle" style="width:36px;height:36px">${ic('trash', 'w-4 h-4')}</button></span></div><div class="mt-2">${bar(p, p >= 100)}</div></div>`; }).join('') || '<p class="text-neutral-500 py-2">Nenhuma meta criada.</p>'}</div>`;
 }
 const objs = () => S.rc.filter(r => r.id.startsWith('obj:') && !r.deleted).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
-function objCard() {
+function objRows() {
   const l = objs(), m0 = nowDate().slice(0, 7), mm = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
   const row = o => { const p = o.target > 0 ? Math.min(100, Math.round(o.saved / o.target * 100)) : 0, falta = Math.max(0, o.target - o.saved), n = o.due ? Math.max(1, mm(m0, o.due)) : 0, ok = falta <= 0;
     return `<div class="border-t border-slate-200 dark:border-bd0" style="padding:.85rem 0"><div class="flex items-center gap-2"><div class="flex-1 min-w-0"><p class="font-semibold truncate">${esc(o.name)}</p><p class="text-[11px] text-neutral-400">${o.due ? 'até ' + ml(o.due) : 'sem prazo'} · meta ${brl(o.target)}</p></div><button data-a="obj-add" data-id="${o.id}" class="btn" style="padding:.35rem .7rem">+ Guardar</button><button data-a="edit-obj" data-id="${o.id}" aria-label="Editar" class="p-1.5">${ic('pencil', 'w-4 h-4')}</button></div>
       <div style="height:8px;border-radius:6px;background:rgb(var(--bd0));margin:10px 0 6px;overflow:hidden"><div style="width:${p}%;height:8px;background:${ok ? '#34d399' : 'rgb(var(--v5))'}"></div></div>
       <p class="text-xs ${ok ? 'text-emerald-400' : 'text-neutral-400'}">${ok ? 'Objetivo alcançado 🎉' : `${brl(o.saved)} guardados (${p}%) · faltam ${brl(falta)}${n ? ` · ${brl(falta / n)}/mês até o prazo` : ''}`}</p></div>`; };
-  return `<div class="card max-w-xl mb-3" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="btn btn-p">+ Novo objetivo</button></div><p class="text-xs text-neutral-500 mb-1">Viagem, reserva de emergência, entrada de um bem… defina o valor, o prazo e acompanhe quanto já guardou.</p>${l.map(row).join('') || '<p class="text-sm text-neutral-500 pt-2">Nenhum objetivo ainda.</p>'}</div>`;
+  return l.map(row).join('') || '<p class="text-sm text-neutral-500 pt-2">Nenhum objetivo ainda.</p>';
 }
+function objCard() {
+  return `<div class="card max-w-xl mb-3" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="btn btn-p">+ Novo objetivo</button></div><p class="text-xs text-neutral-500 mb-1">Viagem, reserva de emergência, entrada de um bem… defina o valor, o prazo e acompanhe quanto já guardou.</p>${objRows()}</div>`;
+}
+const objPop = () => openModal('Objetivos', `<div style="margin-top:.25rem">${objRows()}</div><button type="button" data-a="new-obj" class="btn btn-p w-full">+ Novo objetivo</button>`, null, true);
 
 /* ---- seletor de data/mês no padrão do app (substitui o calendário nativo do navegador) ---- */
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], p2 = n => String(n).padStart(2, '0');
@@ -1285,10 +1289,12 @@ function fpAct(b, a) {
   else if (a === 'fps') setv(b.dataset.v);
   else if (a === 'fpn') setv(t === 'month' ? nowDate().slice(0, 7) : nowDate());
 }
-function objHome() {
-  const l = objs().filter(o => o.saved < o.target).concat(objs().filter(o => o.saved >= o.target)).slice(0, 4);
-  const row = o => { const p = o.target > 0 ? Math.min(100, Math.round(o.saved / o.target * 100)) : 0; return `<div data-a="edit-obj" data-id="${o.id}" class="cursor-pointer" style="padding:.55rem 0"><div class="flex justify-between text-sm gap-2"><span class="truncate">${esc(o.name)}</span><b>${p}%</b></div><div style="height:6px;border-radius:5px;background:rgb(var(--bd0));margin:6px 0 3px;overflow:hidden"><div style="width:${p}%;height:6px;background:${p >= 100 ? '#34d399' : 'rgb(var(--v5))'}"></div></div><p class="text-[11px] text-neutral-400">${brl(o.saved)} de ${brl(o.target)}${o.due ? ' · até ' + ml(o.due) : ''}</p></div>`; };
-  return `<div class="card" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="text-xs text-indigo-300">+ Novo</button></div>${l.map(row).join('') || '<p class="text-sm text-neutral-500 py-2">Defina objetivos como viagem ou reserva de emergência e acompanhe o progresso aqui.</p>'}</div>`;
+function objHome() { // só o objetivo com prazo mais próximo; toque abre o popup com todos
+  const all = objs(), o = all.find(x => x.saved < x.target) || all[0], more = all.length - 1;
+  const p = o && o.target > 0 ? Math.min(100, Math.round(o.saved / o.target * 100)) : 0;
+  const body = !o ? '<p class="text-sm text-neutral-500 py-2">Defina objetivos como viagem ou reserva de emergência e acompanhe o progresso aqui.</p>'
+    : `<div class="cursor-pointer" style="padding:.55rem 0"><div class="flex justify-between text-sm gap-2"><span class="truncate">${esc(o.name)}</span><b>${p}%</b></div><div style="height:6px;border-radius:5px;background:rgb(var(--bd0));margin:6px 0 3px;overflow:hidden"><div style="width:${p}%;height:6px;background:${p >= 100 ? '#34d399' : 'rgb(var(--v5))'}"></div></div><p class="text-[11px] text-neutral-400">${brl(o.saved)} de ${brl(o.target)}${o.due ? ' · até ' + ml(o.due) : ''}${more > 0 ? ` · +${more} objetivo(s)` : ''}</p></div>`;
+  return `<div data-a="obj-pop" class="card cursor-pointer" style="display:block"><div class="flex items-center justify-between mb-1"><h3 class="font-semibold">Objetivos</h3><button data-a="new-obj" class="text-xs text-indigo-300">+ Novo</button></div>${body}</div>`;
 }
 function objForm(o = {}) {
   const f = openModal(o.id ? 'Editar objetivo' : 'Novo objetivo', `${fld('Nome', `<input name="name" required class="inp" placeholder="Ex.: Viagem, Reserva de emergência" value="${esc(o.name || '')}">`)}
@@ -1509,6 +1515,7 @@ document.addEventListener('click', async e => {
     case 'new-hold': holdForm(); break;
     case 'edit-hold': holdForm(S.hold.find(x => x.id === id)); break;
     case 'del-hold': if (confirm('Excluir ativo?')) { await DB.remove('holdings', id); closeModal(); } break;
+    case 'obj-pop': objPop(); break;
     case 'new-obj': objForm(); break;
     case 'edit-obj': objForm(S.rc.find(x => x.id === id)); break;
     case 'obj-add': objAdd(S.rc.find(x => x.id === id)); break;
