@@ -11,7 +11,8 @@ export function ensureLogin() {
   return new Promise(done => {
     const el = document.createElement('div'); el.id = 'login';
     el.style.cssText = `position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;background:${rgb('bg0')};color:${rgb('tx')};font-family:inherit;overflow:auto`;
-    let mode = ret && ret.recovery ? 'new' : 'in', first = ret && ret.error ? (/^Este link/.test(ret.error) ? '' : 'Google: ') + ret.error : '';
+    const conv = !!localStorage.inv_pend && !(ret && (ret.recovery || ret.error));
+    let mode = ret && ret.recovery ? 'new' : conv ? 'up' : 'in', first = ret && ret.error ? (/^Este link/.test(ret.error) ? '' : 'Google: ') + ret.error : conv ? 'Você recebeu um convite! Crie sua conta com o e-mail que preferir (ou entre, se já tem).' : '';
     const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
     const CSS = `<style>
@@ -59,10 +60,10 @@ export function ensureLogin() {
       #login .bg.day .w1 path{fill:#86d3f7} #login .bg.day .w2 path{fill:#3fb2ee} #login .bg.day .w3 path{fill:#1b8fd6}
       #login .bg.night .w1{animation-duration:9s} #login .bg.night .w2{animation-duration:7s} #login .bg.night .w3{animation-duration:5.2s}
       #login .bg.night .w1 path{fill:#0f2547} #login .bg.night .w2 path{fill:#0b1c3a} #login .bg.night .w3 path{fill:#07132b}
-      #login .ship{left:0;bottom:11%;width:170px;height:142px;z-index:1;animation:lsail 80s linear infinite;pointer-events:none}
+      #login .ship{left:0;bottom:11%;width:170px;height:142px;z-index:1;animation:lsail 42s linear infinite;pointer-events:none}
       #login .ship>div{position:relative;width:100%;height:100%;transform-origin:50% 88%;animation:lbob 6s ease-in-out infinite} #login .ship svg{width:100%;height:100%;display:block;overflow:visible}
       #login .ship span{position:absolute;inset:0}
-      #login .bg.night .ship{animation-duration:34s;bottom:12%} #login .bg.night .ship>div{animation:lstorm 3.1s ease-in-out infinite}
+      #login .bg.night .ship{animation-duration:24s;bottom:12%} #login .bg.night .ship>div{animation:lstorm 3.1s ease-in-out infinite}
       #login .sea.front{z-index:2;height:19%;pointer-events:none;overflow:hidden} #login .sea.front .w3{bottom:-12%;height:100%}
       #login .tm{position:fixed;top:max(.8rem,env(safe-area-inset-bottom));right:.8rem;z-index:3;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgb(255 255 255/.28);background:rgb(10 14 30/.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
       #login .tm:hover{background:rgb(10 14 30/.65)} #login .tm svg{width:1.3rem;height:1.3rem}
@@ -73,7 +74,6 @@ export function ensureLogin() {
       @keyframes lstorm{0%{transform:translateY(0) rotate(-8deg)}25%{transform:translateY(14px) rotate(2deg)}50%{transform:translateY(-4px) rotate(8deg)}75%{transform:translateY(12px) rotate(-3deg)}100%{transform:translateY(0) rotate(-8deg)}}
       @keyframes lrain{to{transform:translate3d(-9vw,118vh,0) rotate(13deg)}}
       @keyframes lflash{0%,86%,100%{opacity:0}87%{opacity:.85}88%{opacity:.08}89.5%{opacity:1}92%{opacity:0}96%{opacity:.4}97%{opacity:0}}
-      @media (prefers-reduced-motion:reduce){#login *{animation:none!important} #login .rain,#login .flash,#login .bolt{display:none}}
     </style>`;
     const wave = (amp, base = 50, P = 400, n = 4) => `M0 ${base} ` + Array.from({ length: n }, (_, k) => `Q${k * P + P / 4} ${base - amp} ${k * P + P / 2} ${base} T${(k + 1) * P} ${base}`).join(' ') + ` L${n * P} 200 L0 200Z`;
     const wv = (cls, amp, base) => `<svg class="wv ${cls}" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="${wave(amp, base)}"/></svg>`;

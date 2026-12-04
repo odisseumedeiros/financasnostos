@@ -98,3 +98,5 @@ grant select on public.bank_invs to authenticated;
 -- casal_nomes: shares.owner_name + couple_set_name(); couple_status devolve o nome da parceira.
 
 -- convite_link_e_backups: couple_invites.from_name, couple_invite(email,nome) devolve o id do convite, tabela backups (RLS do dono).
+
+-- convite_link_expira_e_outro_email: couple_invites.expires_at (7 dias), cadastro libera com convite valido (raw_user_meta_data.invite), couple_accept por link, couple_invite_info.

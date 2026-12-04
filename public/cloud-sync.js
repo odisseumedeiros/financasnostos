@@ -61,7 +61,8 @@ export async function signIn(email, password) {
   await adoptUser(j.user.id); saveSession(j); return j;
 }
 export async function signUp(email, password) {
-  const j = await authCall('/signup', { email, password });
+  const inv = localStorage.inv_pend; // link de convite válido libera o cadastro com qualquer e-mail
+  const j = await authCall('/signup', { email, password, ...(inv ? { data: { invite: inv } } : {}) });
   if (j.access_token) { await adoptUser(j.user.id); saveSession(j); return { confirm: false }; }
   return { confirm: true };   // projeto exige confirmar o e-mail antes de entrar
 }
@@ -254,6 +255,7 @@ async function rpc(fn, body) {
 }
 export const coupleStatus = () => rpc('couple_status');
 export const coupleInvite = (email, name) => rpc('couple_invite', { p_email: email, p_name: name || null }); // devolve o id do convite (vai no link)
+export const coupleInfo = id => rpc('couple_invite_info', { p_id: id });
 export const coupleAccept = id => rpc('couple_accept', { p_id: id });
 export const coupleDecline = id => rpc('couple_decline', { p_id: id });
 export const coupleLeave = () => rpc('couple_leave');
