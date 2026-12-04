@@ -431,7 +431,8 @@ const cardUsedAt = (c, e) => cardTx(c).filter(t => t.date <= e).reduce((s, t) =>
 const debtSched = d => { const i = (d.rate || 0) / 100, n = d.n, P = d.principal, pmt = i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n; let B = P;
   return Array.from({ length: n }, (_, k) => { const it = B * i, pr = pmt - it; B = Math.max(0, B - pr); return { m: addMonths(d.start + '-01', k).slice(0, 7), pr, it, bal: B }; }); };
 const debtBal = (d, m) => m < d.start ? d.principal : (debtSched(d).filter(x => x.m <= m).pop()?.bal ?? d.principal);
-const invAt = e => { if (e >= nowDate() && S.hold.some(h => h.pl)) return sumBy(S.hold, hv); const sn = S.snap.filter(x => x.date <= e).sort((a, b) => b.date.localeCompare(a.date))[0]; return sn ? sn.total : S.tx.filter(t => t.invest && t.date <= e).reduce((s, t) => s + t.amount, 0); };
+const invAt = e => { if (e >= nowDate() && S.hold.some(h => h.pl)) return sumBy(S.hold, hv); const sn = S.snap.filter(x => x.date <= e).sort((a, b) => b.date.localeCompare(a.date))[0]; if (sn) return sn.total; const cur = sumBy(S.hold, hv); // sem foto da época: valor atual menos os aportes feitos depois (senão o histórico mostra R$ 0 e a variação "no mês" explode)
+  return cur > 0 ? Math.max(0, cur - S.tx.filter(t => t.invest && t.date > e).reduce((s, t) => s + t.amount, 0)) : S.tx.filter(t => t.invest && t.date <= e).reduce((s, t) => s + t.amount, 0); };
 const hd = (i, t, x = '') => `<div class="flex items-center justify-between mb-3 gap-2"><h3 class="font-semibold text-sm flex items-center gap-2"><span class="text-violet-400">${ic(i, 'w-4 h-4')}</span>${t}</h3>${x}</div>`;
 const mk = (id, cfg, pick) => { const el = $('#' + id); if (!el || !window.Chart) return; cfg.options = cfg.options || {};
   if (cfg.type === 'line' && !cfg.options.interaction) cfg.options.interaction = { mode: 'index', intersect: false };
