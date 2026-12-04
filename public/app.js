@@ -233,6 +233,7 @@ const balance = (a, end) => S.tx.filter(t => t.status === 'paid' && (!end || t.d
   return s;
 }, a.initial || 0);
 const inMonth = m => S.tx.filter(t => t.date.startsWith(m));
+const inMonthR = m => inMonth(m).filter(t => t.status !== 'pending' || t.cardId); // Início: só realizado (pago/recebido e compras no cartão)
 const sum = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
 
 /* ================= Tema ================= */
@@ -1098,7 +1099,7 @@ function more() {
    <div><p class="kick px-1">Conta e app</p><div class="card !p-1 divide-y divide-slate-200 dark:divide-bd0">${row('nav', 'settings', 'sliders', 'Configurações')}${ses ? row('signout', '', 'logout', 'Sair da conta', 'color:#fb7185') : ''}</div></div></div>`;
 }
 function homeTop() { // topo do Início (resultado do mês, atalhos e próximos 7 dias), usado no celular e no computador
-  const l = inMonth(S.month), des = sum(l, 'expense'), r0 = sum(l, 'income'), res0 = r0 - des, pp0 = r0 > 0 ? Math.round(res0 / r0 * 100) : 0, a0 = alerts();
+  const l = inMonthR(S.month), des = sum(l, 'expense'), r0 = sum(l, 'income'), res0 = r0 - des, pp0 = r0 > 0 ? Math.round(res0 / r0 * 100) : 0, a0 = alerts();
   const pi = (k, ico, lb, v) => `<div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:${k}22;color:${k}">${ic(ico, 'w-4 h-4')}</span><div style="min-width:0"><p class="text-xs text-neutral-400">${lb}</p><p style="font-size:15px;font-weight:600;white-space:nowrap">${brl(v)}</p></div></div>`;
   const hero = `<div data-a="kpi" data-id="mes" class="card !p-4 cursor-pointer" style="display:block"><p style="font-size:13px" class="text-neutral-400">Resultado de ${MESF[+S.month.slice(5) - 1]}</p><p style="font-size:34px;line-height:1.15;font-weight:700;white-space:nowrap;letter-spacing:-.5px" class="${res0 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${brl(res0)}</p>${r0 > 0 ? `<div style="display:flex;height:8px;border-radius:6px;overflow:hidden;margin:14px 0 6px;background:#34d399"><div style="width:${Math.min(100, Math.round(des / r0 * 100))}%;background:#fb7185"></div></div><p class="text-xs text-neutral-400">${res0 >= 0 ? 'Você guardou ' + pp0 + '% da renda do mês' : 'Você gastou ' + Math.abs(pp0) + '% a mais do que ganhou'}</p>` : ''}<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">${pi('#34d399', 'down', 'Entradas', r0)}${pi('#fb7185', 'up', 'Saídas', des)}</div></div>`;
   const qk = [['dial', 'income', 'down', 'Receita'], ['dial', 'expense', 'up', 'Despesa'], ['dial', 'transfer', 'swap', 'Transferir'], ['nav', 'cards', 'card', 'Fatura']];
@@ -1108,14 +1109,14 @@ function homeTop() { // topo do Início (resultado do mês, atalhos e próximos 
   return { hero, quick, upc, up, res0, r0, des, pp0 };
 }
 function dashboardM() {
-  const l = inMonth(S.month), des = sum(l, 'expense'), f1 = v => v.toFixed(1).replace('.', ','), pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0, kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'K' : v;
+  const l = inMonthR(S.month), des = sum(l, 'expense'), f1 = v => v.toFixed(1).replace('.', ','), pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0, kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'K' : v;
   const by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
   let top = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ id, n: cat(id).name, v, c: cat(id).color })); if (top.length > 5) top = [...top.slice(0, 4), { id: '', n: 'Outras', v: top.slice(4).reduce((s, x) => s + x.v, 0), c: '#78716c' }];
   const PL = { D: 'hoje', S: 'na semana', M: 'no mês', T: 'no trimestre', SM: 'no semestre', A: 'no ano' }, rg = S.range || 'M', days = { D: 2, S: 7, M: 30, T: 90, SM: 180, A: 365 }[rg] || 30, step = days > 90 ? 3 : 1, off = []; for (let o = days - 1; o > 0; o -= step) off.push(o); off.push(0);
   const hd0 = off.map(dayStr), hv0 = hd0.map(e => S.acc.reduce((s, a) => s + balC(a, e), 0)), cur = hv0[hv0.length - 1], d0 = cur - hv0[0], p0 = hv0[0] ? d0 / Math.abs(hv0[0]) * 100 : 0;
   const invNow = sumBy(S.hold, hv), pt0 = hd0.map((e, i) => hv0[i] + (i === hd0.length - 1 ? invNow : invAt(e))), patNow = pt0[pt0.length - 1], dP = patNow - pt0[0], pP = pt0[0] ? dP / Math.abs(pt0[0]) * 100 : 0;
   const seg = S.seg || 'expense', per = S.per || '12M'; let keys, labs, vals;
-  if (per === '12M') { keys = MN(12); labs = keys.map(ml); vals = keys.map(m => sum(inMonth(m), seg)); } else { const n = per === '7D' ? 7 : 30; keys = Array.from({ length: n }, (_, i) => dayStr(n - 1 - i)); labs = keys.map(fdate); vals = keys.map(d => S.tx.filter(t => t.date === d && t.type === seg).reduce((s, t) => s + t.amount, 0)); }
+  if (per === '12M') { keys = MN(12); labs = keys.map(ml); vals = keys.map(m => sum(inMonthR(m), seg)); } else { const n = per === '7D' ? 7 : 30; keys = Array.from({ length: n }, (_, i) => dayStr(n - 1 - i)); labs = keys.map(fdate); vals = keys.map(d => S.tx.filter(t => t.date === d && t.type === seg && (t.status !== 'pending' || t.cardId)).reduce((s, t) => s + t.amount, 0)); }
   const last = vals.length - 1, hl = i => vals.map((_, k) => k === i ? TH('v5') : 'rgba(148,148,170,.3)');
   const chip = (a, id, lb, on) => `<button data-a="${a}" data-id="${id}" class="chip ${on ? 'on' : ''}">${lb}</button>`, sec = (t, x = '') => `<div class="flex items-center justify-between mb-2"><h3 class="font-semibold">${t}</h3>${x}</div>`, lk = (a, id, t) => `<button data-a="${a}" data-id="${id}" class="text-xs text-indigo-300">${t}</button>`;
   const rt = [...S.tx].sort(byDesc).slice(0, 5).map(t => { const c = t.type === 'transfer' ? { icon: ic('swap', 'w-5 h-5'), color: '#64748b' } : cat(t.categoryId), col = t.type === 'income' ? 'text-emerald-400' : t.type === 'expense' ? 'text-rose-400' : 'text-neutral-400', sg = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
@@ -1174,12 +1175,12 @@ function homeD(top, des) { // Início no computador, igual ao design: resultado,
   return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px">${c1}${c2}${c3}${c4}</div>`;
 }
 function dashboard() {
-  const year = S.month.slice(0, 4), pm = MN(2)[0], l = inMonth(S.month), pl = inMonth(pm), M12 = MN(12), M6 = MN(6), DIA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const year = S.month.slice(0, 4), pm = MN(2)[0], l = inMonthR(S.month), pl = inMonthR(pm), M12 = MN(12), M6 = MN(6), DIA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const rec = sum(l, 'income'), des = sum(l, 'expense'), saldo = S.acc.reduce((s, a) => s + balC(a), 0), prevS = S.acc.reduce((s, a) => s + balC(a, pm + '-31'), 0);
   const f1 = v => v.toFixed(1).replace('.', ','), pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0, kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'K' : v;
   const chg = (c, p, inv) => { if (!p) return '<span class="text-neutral-500">sem mês anterior</span>'; const x = (c - p) / Math.abs(p) * 100, g = (x >= 0) !== inv; return `<span class="${g ? 'text-emerald-400' : 'text-rose-400'}">${x >= 0 ? '▲' : '▼'} ${f1(Math.abs(x))}%</span> <span class="text-neutral-500">vs. mês anterior</span>`; };
   const spark = (v, c) => { const mx = Math.max(...v, 1), mn = Math.min(...v, 0), r = mx - mn || 1, p = v.map((x, i) => `${i / (v.length - 1) * 100},${28 - (x - mn) / r * 26}`).join(' '); return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" class="w-full h-10 mt-2"><polygon points="0,30 ${p} 100,30" fill="${c}" fill-opacity=".18"/><polyline points="${p}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`; };
-  const ser = f => M6.map(m => f(inMonth(m))); let r0 = 0; const cum = ser(x => sum(x, 'income') - sum(x, 'expense')).map(v => r0 += v);
+  const ser = f => M6.map(m => f(inMonthR(m))); let r0 = 0; const cum = ser(x => sum(x, 'income') - sum(x, 'expense')).map(v => r0 += v);
   const stat = (lb, v, d, s, c, go, t) => `<div data-a="kpi" data-id="${go === 'transfers' ? 'saldo' : 'mes'}" class="card k cursor-pointer hover:border-indigo-500"><p class="text-xs text-neutral-400">${lb}</p><p class="text-2xl font-bold mt-1">${brl(v)}</p><p class="text-[11px] mt-1">${d}</p>${spark(s, c)}</div>`;
   const hh = (t, x = '') => `<div class="flex items-center justify-between mb-3 gap-2"><h3 class="font-semibold text-sm">${t}</h3>${x}</div>`;
   const by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
@@ -1193,7 +1194,7 @@ function dashboard() {
     return `<div data-a="edit-tx" data-id="${t.id}" class="flex items-center gap-3 py-2 cursor-pointer"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${c.color}26">${c.icon}</span><div class="flex-1 min-w-0"><p class="text-sm truncate">${esc(t.description)}</p><p class="text-[11px] text-neutral-500">${fdate(t.date)}</p></div><b class="text-sm ${col}">${sg}${brl(t.amount)}</b></div>`; }).join('');
   const al = CLS.map(n => [n, S.hold.filter(h => h.cls === n).reduce((s, h) => s + hv(h), 0)]).filter(x => x[1] > 0), alMax = Math.max(...al.map(x => x[1]), 1);
   const wk = [Array(7).fill(0), Array(7).fill(0)]; l.forEach(t => { const d = new Date(t.date + 'T12:00:00').getDay(); if (t.type === 'income') wk[0][d] += t.amount; else if (t.type === 'expense') wk[1][d] += t.amount; });
-  const ym = M12.map(m => inMonth(m)), dot = (c, n) => `<span class="flex items-center gap-1 text-[11px] text-neutral-400"><span class="w-2 h-2 rounded-full" style="background:${c}"></span>${n}</span>`;
+  const ym = M12.map(m => inMonthR(m)), dot = (c, n) => `<span class="flex items-center gap-1 text-[11px] text-neutral-400"><span class="w-2 h-2 rounded-full" style="background:${c}"></span>${n}</span>`;
   $('#view').innerHTML = homeD(top, des) + devBanner() + `<div class="dash2"><div class="col">
    <div class="g2">${poupWide()}</div>
    ${objHome()}
