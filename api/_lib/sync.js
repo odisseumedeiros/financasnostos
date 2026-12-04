@@ -14,7 +14,7 @@ export async function syncItem(itemId) {
   const accs = (await pluggy('/accounts?itemId=' + itemId)).results || [];
   const accRows = accs.map(a => ({
     user_id: uid, id: a.id, item_id: itemId, type: a.type, subtype: a.subtype || '',
-    name: a.marketingName || a.name || 'Conta', number: a.number || '', balance: (a.balance ?? 0) + (a.type === 'BANK' ? Number(a.bankData?.automaticallyInvestedBalance) || 0 : 0), // Itaú: a conta pode ficar negativa enquanto a aplicação automática cobre; saldo real = conta + aplicação currency: a.currencyCode || 'BRL'
+    name: a.marketingName || a.name || 'Conta', number: a.number || '', balance: a.balance ?? 0, currency: a.currencyCode || 'BRL'
   }));
   if (accRows.length) await upsert('bank_accounts', accRows, 'user_id,id');
 
