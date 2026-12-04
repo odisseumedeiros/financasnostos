@@ -296,6 +296,7 @@ function render() {
   paintCC();
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
   else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, casal: casalView, metas: metasView, settings })[S.view]();
+  if (S.view === 'dashboard' && S.vm === 'eu') { const cc = ccAlerts(); if (cc.n) $('#view').insertAdjacentHTML('afterbegin', `<div data-a="nav" data-id="bancos" class="cursor-pointer rounded-xl px-4 py-3 text-sm mb-3" style="background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.4)"><b>${cc.n} ${cc.n > 1 ? 'contas divergem' : 'conta diverge'} do banco</b><br><span class="text-xs text-neutral-400">${cc.list.slice(0, 3).map(i => esc(i.t0.name) + ' ' + (i.diff > 0 ? '+' : '−') + brl(Math.abs(i.diff))).join(' · ')} · toque para conciliar</span></div>`); }
   if (S.vm !== 'eu' && !['settings', 'casal'].includes(S.view)) $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgb(var(--v4)/.5)">${S.vm === 'casal' ? ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"') + 'Visão <b>Casal</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
   if (S.couple?.partner && S.jn) {
     if (S.view === 'insights') $('#view').insertAdjacentHTML('afterbegin', jnInsights());
@@ -455,6 +456,7 @@ function insights() {
   const hoje = nowDate(), m0 = hoje.slice(0, 7), dd = +hoje.slice(8), ld = new Date(+m0.slice(0, 4), +m0.slice(5), 0).getDate(), eom = `${m0}-${String(ld).padStart(2, '0')}`, left = ld - dd + 1, out = [];
   const pm = k => addMonths(m0 + '-01', -k).slice(0, 7), exp = (m, upto) => S.tx.filter(t => t.type === 'expense' && t.date.slice(0, 7) === m && +t.date.slice(8) <= upto), tot = l => sumBy(l, amt);
   const add = (id, sev, ico, title, text, rows = []) => out.push({ id, sev, ico, title, text, rows });
+  if (S.vm === 'eu') { const cc = ccAlerts(); if (cc.n) add('conc', 'red', 'bank', `${cc.n} ${cc.n > 1 ? 'contas divergem' : 'conta diverge'} do banco`, 'O saldo do app (lançamentos) não bate com o do banco. Abra a Conciliação e lance o que falta.', cc.list.slice(0, 4).map(i => [i.t0.name, (i.diff > 0 ? '+' : '−') + brl(Math.abs(i.diff)), 'text-rose-400'])); }
   (S.couple?.pending_in || []).forEach(i => add('cp' + i.id, 'amber', 'heart', 'Convite de parceria', `${i.email} convidou você para o modo Casal. Aceite em Configurações → Casal.`));
   const a = alerts(), saldo = S.acc.reduce((s, x) => s + balC(x), 0);
   // 1-2) caixa: quanto posso gastar e saldo projetado
@@ -502,8 +504,9 @@ function insightsView() {
 }
 function insDetail(i) { const x = S.ins[i]; if (x) dpop(esc(x.title), x.rows.length ? x.rows : [['Resumo', x.text]], null, [], `<p class="text-xs text-neutral-400 mt-3">${esc(x.text)}</p>`); }
 function insPopup(force) { // resumo ao abrir: no máx. 3 itens que pedem atenção, 1x por dia
-  if (!force && (localStorage.insPop === '0' || localStorage.insDay === nowDate())) return; const l = insights().filter(x => x.sev === 'red' || x.sev === 'amber').slice(0, 3); if (!l.length) return;
-  S.ins = l; localStorage.insDay = nowDate();
+  const ccs = S.vm === 'eu' ? ccAlerts().list.map(i => i.t0.k + ':' + Math.round(i.diff * 100)).join(',') : '', ccNew = !!ccs && localStorage.insCC !== ccs; // divergência nova: avisa mesmo que já tenha mostrado hoje
+  if (!force && !ccNew && (localStorage.insPop === '0' || localStorage.insDay === nowDate())) return; const l = insights().filter(x => x.sev === 'red' || x.sev === 'amber').sort((x, y) => (y.id === 'conc') - (x.id === 'conc')).slice(0, 3); if (!l.length) return;
+  S.ins = l; localStorage.insDay = nowDate(); localStorage.insCC = ccs;
   openModal('Resumo de hoje', `<div style="display:grid;gap:10px">${l.map(insRow).join('')}</div><button type="button" data-a="nav" data-id="insights" class="btn w-full mt-2">Ver todos os insights</button>`, null, true);
 }
 function devInfo() { // divergência Realizado × Projetado: pendências já vencidas (deveriam ter virado realizado) por mês
