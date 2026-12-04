@@ -203,6 +203,9 @@ const ICONS = {
   utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
   gamepad: '<line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
   package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
@@ -1668,24 +1671,35 @@ function openModal(title, body, onSubmit, ro) {
 /* Seletor de categoria com insígnias: troca o <select name=categoryId> nativo por um botão que abre um pop-up com os ícones */
 let CATSEL = null;
 const catBadge = (id, sm) => { const c = S.cat.find(x => x.id === id), z = sm ? 36 : 52, bx = `width:${z}px;height:${z}px;min-width:${z}px;border-radius:9999px;display:flex;align-items:center;justify-content:center`, ik = sm ? 'w-4 h-4' : 'w-6 h-6'; return c ? `<span style="${bx};background:${c.color}2e;box-shadow:inset 0 0 0 1.5px ${c.color}66;color:${c.color}">${ic(catIc(c), ik)}</span>` : `<span style="${bx};background:rgb(var(--bg2));color:#94a3b8">${ic('tag', ik)}</span>`; };
-function selEnhance(root) { // no celular, troca <select> nativo por botão que abre um pop-up (categorias com insígnias)
+function selIconName(sel, v) { // símbolo de cada opção, conforme o campo
+  const n = sel.name, m = { type: { income: 'up', expense: 'down', transfer: 'swap' }, status: { pending: 'calendar', paid: 'check' }, scope: { one: 'pencil', next: 'repeat' }, recurrence: { once: 'calendar', monthly: 'repeat', installment: 'card' } }[n];
+  if (!v && n !== 'cardId') return 'minus';
+  if (m) return m[v] || 'tag';
+  if (n === 'categoryId') return null;
+  if (n === 'icon') return v;
+  if (n === 'cardId') return v ? 'card' : 'wallet';
+  if (n === 'cls') return 'trending';
+  const a = S.acc.find(x => x.id === v); if (a) return ({ 'Carteira': 'wallet', 'Poupança': 'banknote', 'Investimentos': 'trending', 'Cartão de crédito': 'card' })[a.type] || 'bank';
+  if (S.card.some(x => x.id === v)) return 'card';
+  return 'tag';
+}
+const selLead = (sel, v, sm) => { const nm = selIconName(sel, v); return nm === null ? catBadge(v, sm) : `<span style="width:${sm ? 30 : 46}px;height:${sm ? 30 : 46}px;min-width:${sm ? 30 : 46}px;border-radius:9999px;background:${sm ? 'rgb(var(--v5)/.2);color:rgb(var(--v4))' : 'rgb(var(--v5));color:#fff'};display:flex;align-items:center;justify-content:center">${ic(nm, sm ? 'w-4 h-4' : 'w-6 h-6')}</span>`; };
+function selEnhance(root) { // no celular, troca <select> nativo por botão que abre um menu flutuante com símbolos (mesmo estilo do botão +)
   if (isWide()) return;
   root.querySelectorAll('select.inp:not([data-cp]):not([data-native])').forEach(sel => {
     sel.dataset.cp = '1'; sel.style.display = 'none';
     const b = document.createElement('button'); b.type = 'button'; b.className = sel.className + ' flex items-center gap-3 text-left'; b.dataset.a = 'catop'; b.setAttribute('aria-haspopup', 'dialog'); sel.after(b); b._sel = sel;
-    const lead = (o, sm) => !o?.value ? '' : sel.name === 'categoryId' ? catBadge(o.value, sm) : sel.name === 'icon' ? ic(o.value, 'w-5 h-5') : '';
-    const paint = () => { const o = sel.selectedOptions[0]; b.disabled = sel.disabled; b.innerHTML = `${lead(o, true)}<span class="flex-1 truncate">${esc(o?.textContent || 'Selecionar')}</span><svg class="w-4 h-4 shrink-0 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>`; };
+    const paint = () => { const o = sel.selectedOptions[0]; b.disabled = sel.disabled; b.innerHTML = `${selLead(sel, o?.value || '', true)}<span class="flex-1 truncate">${esc(o?.textContent || 'Selecionar')}</span><svg class="w-4 h-4 shrink-0 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>`; };
     sel.addEventListener('change', paint); new MutationObserver(paint).observe(sel, { childList: true }); paint();
   });
 }
 function catOpen(sel) {
-  CATSEL = sel; $('#catpk')?.remove(); const d = document.createElement('div'); d.id = 'catpk'; d.className = 'fpbd'; d.dataset.a = 'catx';
-  const isCat = sel.name === 'categoryId', ttl = sel.closest('label')?.querySelector('span')?.textContent?.trim() || 'Escolher';
-  const tile = (o, bd) => `<button type="button" data-a="catpk" data-v="${esc(o.value)}" class="flex flex-col items-center gap-1 p-2 rounded-xl text-center" style="${o.value === sel.value ? 'background:rgb(var(--v5)/.18);box-shadow:inset 0 0 0 2px rgb(var(--v5))' : ''}">${bd}<span class="text-[11px] leading-tight break-words" style="max-width:5.2rem">${esc(o.textContent)}</span></button>`;
-  const line = o => { const on = o.value === sel.value; return `<button type="button" data-a="catpk" data-v="${esc(o.value)}" class="flex items-center gap-3 w-full text-left rounded-xl px-3" style="min-height:48px;${on ? 'background:rgb(var(--v5)/.18)' : ''}">${sel.name === 'icon' && o.value ? ic(o.value, 'w-5 h-5') : ''}<span class="flex-1">${esc(o.textContent)}</span><span style="width:20px;height:20px;border-radius:9999px;box-shadow:inset 0 0 0 2px ${on ? 'rgb(var(--v5))' : 'rgba(148,148,170,.5)'};display:flex;align-items:center;justify-content:center">${on ? '<span style="width:10px;height:10px;border-radius:9999px;background:rgb(var(--v5))"></span>' : ''}</span></button>`; };
-  const grp = (lb, os) => `${lb ? `<p class="text-xs font-semibold text-neutral-400 mt-3 mb-1 px-1">${esc(lb)}</p>` : ''}${isCat ? `<div class="grid grid-cols-3 gap-1">${os.map(o => tile(o, o.value ? catBadge(o.value) : `<span style="width:52px;height:52px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:rgb(var(--bg2));color:#94a3b8;font-size:1.2rem">—</span>`)).join('')}</div>` : `<div class="space-y-1">${os.map(line).join('')}</div>`}`;
+  CATSEL = sel; $('#catpk')?.remove(); const d = document.createElement('div'); d.id = 'catpk';
+  const ttl = sel.closest('label')?.querySelector('span')?.textContent?.trim() || 'Escolher'; let n = 0;
+  const item = o => { const on = o.value === sel.value; return `<button type="button" role="menuitem" data-a="catpk" data-v="${esc(o.value)}" class="dial-it" style="--i:${Math.min(n++, 9)};width:min(24rem,92vw);${on ? 'border-color:rgb(var(--v5));border-width:2px' : ''}">${selLead(sel, o.value)}<span class="flex-1 text-left leading-tight">${esc(o.textContent)}</span>${on ? `<span style="color:rgb(var(--v4))">${ic('check', 'w-5 h-5')}</span>` : ''}</button>`; };
+  const head = lb => `<p class="selpk-h" style="--i:${Math.min(n++, 9)}">${esc(lb)}</p>`;
   const loose = [...sel.children].filter(x => x.tagName === 'OPTION'), groups = [...sel.children].filter(x => x.tagName === 'OPTGROUP');
-  d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);max-height:calc(100dvh - 2rem);overflow-y:auto;padding:1rem" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="flex items-center justify-between mb-1"><p class="font-semibold">${esc(ttl)}</p><button type="button" data-a="catx" aria-label="Fechar" class="p-2 text-neutral-400" style="min-width:44px;min-height:44px;font-size:1.3rem;line-height:1">✕</button></div>${loose.length ? grp('', loose) : ''}${groups.map(g => grp(g.label, [...g.children])).join('')}<div class="sticky bottom-0 pt-3" style="background:inherit"><button type="button" data-a="catx" class="btn w-full" style="min-height:46px">Fechar</button></div></div>`;
+  d.innerHTML = `<div class="dial-bg" data-a="catx" style="z-index:450"></div><div class="dial-items selpk-items" data-a="catx" role="menu" aria-label="${esc(ttl)}"><p class="selpk-h" style="--i:0">${esc(ttl)}</p>${loose.map(item).join('')}${groups.map(g => head(g.label) + [...g.children].map(item).join('')).join('')}<button type="button" role="menuitem" data-a="catx" class="dial-it" style="--i:${Math.min(n, 9)};width:min(24rem,92vw)"><span style="width:40px;height:40px;border-radius:9999px;background:rgba(148,148,170,.2);display:flex;align-items:center;justify-content:center">${ic('x', 'w-5 h-5')}</span><span class="flex-1 text-left">Fechar</span></button></div>`;
   document.body.appendChild(d);
 }
 let modalT;
@@ -1838,7 +1852,7 @@ document.addEventListener('click', async e => {
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
     case 'mpx': if (e.target === b) { S.mpOpen = false; mpDraw(); } break;
     case 'catop': catOpen(b._sel); break;
-    case 'catx': if (e.target === b || b.tagName === 'BUTTON') $('#catpk')?.remove(); break;
+    case 'catx': if (e.target === b) $('#catpk')?.remove(); break;
     case 'catpk': if (CATSEL) { CATSEL.value = b.dataset.v; CATSEL.dispatchEvent(new Event('change', { bubbles: true })); } $('#catpk')?.remove(); break;
     case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
@@ -1984,7 +1998,7 @@ $('#imp').addEventListener('change', async e => {
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
 document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap') && !e.target.closest('#mpover')) { S.mpOpen = false; mpDraw(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); $('#catpk')?.remove(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
