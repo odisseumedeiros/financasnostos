@@ -1382,12 +1382,20 @@ function bulkForm() {
   const ids = [...S.sel]; if (!ids.length) return alert('Selecione ao menos um lançamento.');
   openModal(`Editar ${ids.length} lançamento(s)`, `<p class="text-xs text-neutral-400">Deixe em branco o que não quiser alterar.</p>
    ${fld('Nova data de vencimento', `${fpick('date', 'name="date"', '')}`)}${fld('Ou adiar / antecipar (dias; use − para antecipar)', `<input name="shift" type="number" class="inp" placeholder="ex.: 7 ou -2">`)}
+   ${fld('Novo valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" class="inp" placeholder="deixe em branco para manter">`)}
+   ${ids.some(i => S.tx.find(x => x.id === i)?.groupId) ? fld('Aplicar a', `<select name="scope" class="inp"><option value="one">Somente este(s) lançamento(s)</option><option value="next">Este(s) e os próximos da série (parcelas/recorrência)</option></select>`) : ''}
    ${fld('Categoria', `<select name="categoryId" class="inp"><option value="">— manter —</option><optgroup label="Despesas">${opts(S.cat.filter(c => c.type === 'expense').map(c => [c.id, c.name]))}</optgroup><optgroup label="Receitas">${opts(S.cat.filter(c => c.type === 'income').map(c => [c.id, c.name]))}</optgroup></select>`)}
    ${fld('Conta', `<select name="accountId" class="inp"><option value="">— manter —</option>${opts(S.acc.map(a => [a.id, a.name]))}</select>`)}
    ${fld('Situação', `<select name="status" class="inp"><option value="">— manter —</option><option value="pending">Pendente</option><option value="paid">Pago / recebido</option></select>`)}`,
     async d => { let skip = 0; const cc = S.cat.find(c => c.id === d.categoryId); if (d.date && isLk(d.date)) { lkWarn(d.date); return false; } if (d.shift && ids.some(i => { const t = S.tx.find(x => x.id === i); return t && isLk(addDays(t.date, parseInt(d.shift))); })) { alert('🔒 Algum lançamento iria para um mês fechado.'); return false; }
-      for (const id of ids) { const t = S.tx.find(x => x.id === id); if (!t) continue; const ch = {};
-        if (d.date) ch.date = d.date; else if (d.shift) ch.date = addDays(t.date, parseInt(d.shift));
+      const amt = parseFloat(d.amount); if (d.amount && !(amt > 0)) { alert('Informe um valor maior que zero.'); return false; }
+      const todo = new Map(); // id -> deslocamento em dias herdado (só para os "próximos" da série)
+      for (const id of ids) { todo.set(id, null); if (d.scope === 'next') { const t = S.tx.find(x => x.id === id); if (t?.groupId) S.tx.filter(x => x.groupId === t.groupId && x.date > t.date && !ids.includes(x.id)).forEach(x => { if (!todo.has(x.id)) todo.set(x.id, { from: t }); }); } }
+      if ([...todo.keys()].some(i => { const t = S.tx.find(x => x.id === i); return t && isLk(t.date) && (amt || d.date || d.shift || d.status); })) { alert('🔒 Algum lançamento está em mês fechado.'); return false; }
+      for (const [id, inh] of todo) { const t = S.tx.find(x => x.id === id); if (!t) continue; const ch = {};
+        const base = inh?.from, days = d.date ? Math.round((new Date(d.date + 'T12:00:00') - new Date((base || t).date + 'T12:00:00')) / 864e5) : d.shift ? parseInt(d.shift) : 0;
+        if (d.date && !inh) ch.date = d.date; else if (days) ch.date = addDays(t.date, days); // próximos mantêm o mesmo deslocamento
+        if (amt) ch.amount = amt;
         if (cc) { if (cc.type === t.type) ch.categoryId = cc.id; else skip++; }
         if (d.accountId && !t.cardId) ch.accountId = d.accountId; if (d.status) ch.status = d.status;
         if (Object.keys(ch).length) await DB.put('transactions', { ...t, ...ch }); }
