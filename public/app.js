@@ -63,7 +63,7 @@ async function load() {
 /* ================= Cálculos ================= */
 /* ---- Contas de investimento + ativos do Open Finance (Pluggy) ---- */
 const isInvAcc = a => a && a.type === 'Investimentos';
-const balC = (a, end) => isInvAcc(a) ? 0 : balance(a, end); // o dinheiro da corretora é contado pelos ativos, não pelo saldo da conta
+const balC = (a, end) => isInvAcc(a) ? 0 : balance(a, end && end >= nowDate() ? undefined : end); // 'hoje' = saldo atual da conta (tudo que está pago), igual à aba Contas // o dinheiro da corretora é contado pelos ativos, não pelo saldo da conta
 const plCls = v => { const t = (v.type || '') + '/' + (v.subtype || ''), c = v.code || ''; return /REAL_ESTATE|FII/i.test(t) ? 'FIIs' : /STOCK|EQUITY/i.test(t) ? (/\d{2}11$/.test(c) ? 'FIIs' : 'Ações') : /CRYPTO/i.test(t) ? 'Cripto' : /FUND|ETF/i.test(t) ? 'Fundos' : /FIXED|TREASURY|COE|SECURITY|CDB|LCI|LCA/i.test(t) ? 'Renda fixa' : 'Outros'; };
 function plApply() { // ativos vindos do banco entram em S.hold como somente leitura; transferência para conta de investimento vira aporte
   const ib = (() => { try { return JSON.parse(localStorage.pl_inbox); } catch { return null; } })();
