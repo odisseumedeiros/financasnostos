@@ -28,6 +28,7 @@ const fld = (label, html) => `<label class="block text-sm"><span class="text-sla
 /* ================= Estado e seeds ================= */
 const S = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], snap: [], ftype: '', fcat: '', sub: '', view: 'dashboard', month: nowDate().slice(0, 7), charts: [], plDone: new Set(), rc: [], cc: null };
 const MORE = ['more', 'cards', 'transfers', 'investments', 'patrimonio', 'bancos', 'dre', 'settings']; // telas que ficam sob o "Mais" no celular
+const DNAV = [['dashboard', 'home', 'Início'], ['transactions', 'list', 'Transações'], ['payments', 'calendar', 'Pagamentos'], ['cards', 'card', 'Cartões'], ['transfers', 'swap', 'Transferências'], ['investments', 'trending', 'Investimentos'], ['patrimonio', 'bank', 'Patrimônio'], ['bancos', 'bank', 'Conciliação'], ['dre', 'activity', 'DRE']];
 const NAV = [['dashboard', 'grid', 'Dashboard', 'MENU PRINCIPAL'], ['cards', 'card', 'Cartões', 'MENU PRINCIPAL'], ['transfers', 'swap', 'Transferências', 'MENU PRINCIPAL'], ['transactions', 'list', 'Transações', 'MENU PRINCIPAL'], ['payments', 'calendar', 'Pagamentos', 'MENU PRINCIPAL'], ['investments', 'trending', 'Investimentos', 'MENU PRINCIPAL'], ['patrimonio', 'bank', 'Patrimônio', 'MENU PRINCIPAL'], ['bancos', 'bank', 'Conciliação', 'MENU PRINCIPAL'], ['dre', 'activity', 'DRE', 'MENU PRINCIPAL'], ['settings', 'sliders', 'Configurações', 'SISTEMA']];
 const bnav = () => { try { const v = JSON.parse(localStorage.bnav); if (Array.isArray(v)) { const f = v.filter(x => NAV.some(n => n[0] === x)); if (f.length >= 2) return f; } } catch {} return ['dashboard', 'investments', 'payments', 'settings']; };
 // IDs fixos nas categorias padrão evitam duplicatas ao sincronizar vários dispositivos.
@@ -138,15 +139,15 @@ function paintStatus(s) {
 /* ================= Navegação / render ================= */
 function buildNav() {
   let sec = '';
-  $('#burger').innerHTML = ic('menu'); $('#sbtn').innerHTML = '<span class="sl">Pesquisar</span>' + ic('search');
+  $('#burger').innerHTML = ic('menu'); $('#sbtn').innerHTML = '<span class="sl">Pesquisar transação</span>' + ic('search');
   $('#side').innerHTML = `<div class="flex items-center gap-2 px-2 py-3 font-bold text-violet-400"><img src="ic-${appIcon()}-192.png" class="app-logo w-8 h-8 rounded-lg" alt=""><span class="lbl">Nostos</span></div>` +
-    NAV.map(([v, i, l, g]) => { const h = g !== sec ? (sec = g, `<p class="lbl text-[10px] tracking-widest text-neutral-500 px-3 pt-3">${g}</p>`) : ''; return h + `<button data-a="nav" data-id="${v}" title="${l}" class="nav text-left">${ic(i, 'w-5 h-5')}<span class="lbl">${l}</span></button>`; }).join('') +
-    `<button id="sprof" data-a="sub" data-id="geral" title="Perfil" class="nav text-left" style="margin-top:auto"></button>` +
-    (Sync.getSession() ? `<button data-a="signout" title="Sair da conta" class="nav text-left" style="margin-top:0;color:#fb7185">${ic('logout', 'w-5 h-5')}<span class="lbl">Sair da conta</span></button>` : '');
+    DNAV.map(([v, i, l]) => `<button data-a="nav" data-id="${v}" title="${l}" class="nav text-left">${ic(i, 'w-5 h-5')}<span class="lbl">${l}</span></button>`).join('') +
+    `<button data-a="nav" data-id="settings" title="Configurações" class="nav text-left" style="margin-top:auto">${ic('sliders', 'w-5 h-5')}<span class="lbl">Configurações</span></button>` +
+    (Sync.getSession() ? `<button data-a="signout" title="Sair da conta" class="nav text-left" style="color:#fb7185">${ic('logout', 'w-5 h-5')}<span class="lbl">Sair da conta</span></button>` : '');
   const bb = ([v, i, l]) => `<button data-a="nav" data-id="${v}" class="nav !flex-col !gap-1 !px-1 !py-2 text-[11px] rounded-none flex-1" style="min-height:56px">${ic(i, 'w-6 h-6')}${l}</button>`;
   $('#bottom').innerHTML = [['dashboard', 'home', 'Início'], ['transactions', 'list', 'Transações']].map(bb).join('') + `<button data-a="new-tx" class="nav-add" aria-label="Novo lançamento">${ic('plus', 'w-6 h-6')}</button>` + [['payments', 'calendar', 'Pagamentos'], ['more', 'grid', 'Mais']].map(bb).join('');
 }
-function paintProfile() { const b = $('#sprof'); if (b) b.innerHTML = (avatar(24) || ic('user', 'w-5 h-5')) + `<span class="lbl truncate">${esc((localStorage.nome || '').trim() || 'Meu perfil')}</span>`; }
+function paintProfile() { const b = $('#hprof'); if (b) b.innerHTML = avatar(36) || `<span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgb(var(--v5));color:#fff;font-weight:700">${ic('user', 'w-4 h-4')}</span>`; }
 function render() {
   paintProfile();
   { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
@@ -162,6 +163,7 @@ function render() {
   if (S.view === 'dashboard') { const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
     const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
     if (r > 0 && d > 0 && top) $('#subtitle').textContent = `${ml(S.month)}: ${r >= d ? 'guardou ' + Math.round((r - d) / r * 100) + '% da renda' : 'gastou ' + Math.round((d - r) / r * 100) + '% a mais do que ganhou'} · maior gasto: ${cat(top[0]).name} (${Math.round(top[1] / d * 100)}%)`; }
+  if (isWide() && S.view === 'dre') $('#title').textContent = 'DRE · Demonstração do resultado';
   $('#fab').classList.toggle('hidden', !['dashboard', 'transactions', 'cards', 'payments'].includes(S.view));
   paintCC();
   ({ dashboard: isWide() ? dashboard : dashboardM, more, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
@@ -725,7 +727,7 @@ function homeTop() { // topo do Início (resultado do mês, atalhos e próximos 
   const quick = `<div class="grid grid-cols-4 gap-2">${qk.map(([a, id, i, lb]) => `<button data-a="${a}" data-id="${id}" class="flex flex-col items-center gap-1.5 text-xs" style="min-height:44px"><span style="width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgb(var(--v5)/.18);color:rgb(var(--v4))">${ic(i, 'w-5 h-5')}</span>${lb}</button>`).join('')}</div>`;
   const up = [...a0.over.map(t => ({ d: t.date, n: t.description, s: 'Atrasado · ' + fdate(t.date).slice(0, 5), v: t.amount, red: 1 })), ...a0.fOver.map(x => ({ d: x.due, n: 'Fatura ' + x.c.name, s: 'Atrasada · cartão', v: x.v, red: 1 })), ...[...a0.soon.map(t => ({ d: t.date, n: t.description, s: 'Vence ' + fdate(t.date).slice(0, 5), v: t.amount })), ...a0.fSoon.map(x => ({ d: x.due, n: 'Fatura ' + x.c.name, s: 'Vence ' + fdate(x.due).slice(0, 5) + ' · cartão', v: x.v }))].sort((x, y) => x.d.localeCompare(y.d))].slice(0, 4);
   const upc = `<div class="card !p-3" style="display:block"><div class="flex items-center justify-between"><h3 class="font-semibold">Próximos 7 dias</h3><button data-a="nav" data-id="payments" class="text-xs font-semibold" style="color:rgb(var(--v4));min-height:44px">Ver todos</button></div>${up.map(u => `<div data-a="nav" data-id="payments" class="flex items-center gap-3 border-t border-slate-200 dark:border-bd0 cursor-pointer" style="min-height:56px;width:100%"><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${esc(u.n)}</p><p class="text-xs ${u.red ? 'text-rose-400' : 'text-neutral-400'}">${esc(u.s)}</p></div><b class="text-sm text-rose-400">${brl(u.v)}</b></div>`).join('') || '<p class="text-sm text-neutral-500 py-2">Nada vencendo nos próximos 7 dias.</p>'}</div>`;
-  return { hero, quick, upc };
+  return { hero, quick, upc, up, res0, r0, des, pp0 };
 }
 function dashboardM() {
   const l = inMonth(S.month), des = sum(l, 'expense'), f1 = v => v.toFixed(1).replace('.', ','), pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0, kf = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'K' : v;
@@ -771,6 +773,27 @@ function dashboardM() {
 }
 
 
+const nwEnd = end => S.acc.reduce((s, a) => s + balance(a, end), 0) + invAt(end) + sumBy(S.asset, x => x.value) - sumBy(S.debt, d => debtBal(d, end.slice(0, 7))) - S.card.reduce((s, c) => s + Math.max(0, cardUsedAt(c, end)), 0);
+function nwSeries(p) { // pontos do gráfico de patrimônio: D = 30 dias, S = 12 semanas, M = 12 meses, A = 5 anos
+  const hoje = nowDate(), pts = [];
+  if (p === 'D') for (let i = 29; i >= 0; i--) pts.push([addDays(hoje, -i), addDays(hoje, -i).slice(8) + '/' + addDays(hoje, -i).slice(5, 7)]);
+  else if (p === 'S') for (let i = 11; i >= 0; i--) pts.push([addDays(hoje, -7 * i), 'sem ' + (12 - i)]);
+  else if (p === 'A') for (let i = 4; i >= 0; i--) { const y = +hoje.slice(0, 4) - i; pts.push([i ? y + '-12-31' : hoje, String(y)]); }
+  else for (let i = 11; i >= 0; i--) { const m = addMonths(hoje.slice(0, 7) + '-01', -i).slice(0, 7); pts.push([i ? addDays(addMonths(m + '-01', 1).slice(0, 10), -1) : hoje, ml(m)]); }
+  return pts.map(([d, l]) => ({ l, v: nwEnd(d) }));
+}
+function homeD(top, des) { // Início no computador, igual ao design: resultado, próximos 7 dias, patrimônio e gastos por categoria
+  const { up, res0, r0, pp0 } = homeTop(), pp = S.pp || 'M', ser = nwSeries(pp), cur = ser[ser.length - 1].v, prev = ser[ser.length - 2]?.v ?? cur, dlt = cur - prev;
+  const bx = (k, ico, lb, v) => `<div class="flex items-center gap-3" style="flex:1;min-width:0;padding:14px 16px;border-radius:14px;border:1px solid rgb(var(--bd0))"><span style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:${k}22;color:${k}">${ic(ico, 'w-4 h-4')}</span><div><p class="text-xs text-neutral-400">${lb}</p><p style="font-size:20px;font-weight:700;white-space:nowrap">${brl(v)}</p></div></div>`;
+  const c1 = `<div data-a="kpi" data-id="mes" class="card cursor-pointer" style="padding:22px 24px;display:block"><p class="text-sm text-neutral-400">Resultado de ${MESF[+S.month.slice(5) - 1]}</p><p style="font-size:40px;line-height:1.2;font-weight:700;letter-spacing:-.5px" class="${res0 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${brl(res0)}</p>${r0 > 0 ? `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;margin:14px 0 8px;background:#34d399"><div style="width:${Math.min(100, Math.round(des / r0 * 100))}%;background:#fb7185"></div></div><p class="text-xs text-neutral-400">${res0 >= 0 ? 'Você guardou ' + pp0 + '% da renda do mês' : 'Você gastou mais do que ganhou neste mês'}</p>` : '<div style="height:10px"></div>'}<div class="flex gap-3" style="margin-top:16px">${bx('#34d399', 'down', 'Entradas', r0)}${bx('#fb7185', 'up', 'Saídas', des)}</div></div>`;
+  const c2 = `<div class="card" style="padding:18px 20px;display:flex;flex-direction:column"><div class="flex items-center justify-between"><h3 class="font-semibold">Próximos 7 dias</h3><button data-a="nav" data-id="payments" class="text-xs font-semibold" style="color:rgb(var(--v4))">Ver todos</button></div><div style="flex:1">${up.slice(0, 3).map(u => `<div data-a="nav" data-id="payments" class="flex items-center gap-3 border-t border-slate-200 dark:border-bd0 cursor-pointer" style="min-height:56px;margin-top:10px"><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${esc(u.n)}</p><p class="text-xs ${u.red ? 'text-rose-400' : 'text-neutral-400'}">${esc(u.s)}</p></div><b class="text-sm text-rose-400">${brl(u.v)}</b></div>`).join('') || '<p class="text-sm text-neutral-500 pt-4">Nada vencendo nos próximos 7 dias.</p>'}</div><div class="flex gap-2" style="margin-top:12px"><button data-a="dial" data-id="expense" class="btn btn-p" style="flex:1.2">+ Pagamento</button><button data-a="dial" data-id="income" class="btn" style="flex:1">+ Receita</button><button data-a="dial" data-id="transfer" class="btn" style="flex:1">Transferir</button></div></div>`;
+  const pch = (k, l) => `<button data-a="pp" data-id="${k}" class="chip" style="width:38px;height:38px;padding:0;${pp === k ? 'background:rgb(var(--v5));border-color:rgb(var(--v5));color:#fff' : ''}">${l}</button>`;
+  const c3 = `<div class="card" style="padding:18px 20px;display:block"><div class="flex justify-between items-start"><div><p class="text-sm text-neutral-400">Patrimônio</p><p style="font-size:30px;font-weight:700;line-height:1.2">${brl(cur)}</p><p class="text-xs ${dlt >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dlt >= 0 ? '▲' : '▼'} ${prev ? Math.abs(dlt / Math.abs(prev) * 100).toFixed(1).replace('.', ',') + '%' : ''} · ${brl(Math.abs(dlt))} ${{ D: 'no dia', S: 'na semana', M: 'no mês', A: 'no ano' }[pp]}</p></div><div class="flex gap-2">${pch('D', 'D')}${pch('S', 'S')}${pch('M', 'M')}${pch('A', 'A')}</div></div><div style="height:128px;margin-top:8px"><canvas id="ptd"></canvas></div></div>`;
+  const tt = top.reduce((s, x) => s + x.v, 0) || 1;
+  const c4 = `<div class="card" style="padding:18px 20px;display:block"><h3 class="font-semibold mb-2">Gastos por categoria</h3>${top.map(x => `<div class="flex items-center gap-3 border-t border-slate-200 dark:border-bd0" style="min-height:44px"><i style="width:10px;height:10px;border-radius:50%;background:${x.c};flex:none"></i><span class="flex-1 truncate">${esc(x.n)}</span><b>R$ ${Math.round(x.v).toLocaleString('pt-BR')}</b><span class="text-xs text-neutral-400" style="width:40px;text-align:right">${Math.round(x.v / tt * 100)}%</span></div>`).join('') || '<p class="text-sm text-neutral-500 pt-2">Sem despesas neste mês.</p>'}</div>`;
+  S.dd = () => mk('ptd', { type: 'line', data: { labels: ser.map(x => x.l), datasets: [{ data: ser.map(x => x.v), borderColor: TH('v5'), backgroundColor: THa('v5', .12), fill: true, tension: .3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2.5 }] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: tip(c => ' ' + brl(c.parsed.y)) }, scales: { x: { display: false }, y: { display: false } } } });
+  return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px">${c1}${c2}${c3}${c4}</div>`;
+}
 function dashboard() {
   const year = S.month.slice(0, 4), pm = MN(2)[0], l = inMonth(S.month), pl = inMonth(pm), M12 = MN(12), M6 = MN(6), DIA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const rec = sum(l, 'income'), des = sum(l, 'expense'), saldo = S.acc.reduce((s, a) => s + balance(a), 0), prevS = S.acc.reduce((s, a) => s + balance(a, pm + '-31'), 0);
@@ -792,10 +815,7 @@ function dashboard() {
   const al = CLS.map(n => [n, S.hold.filter(h => h.cls === n).reduce((s, h) => s + hv(h), 0)]).filter(x => x[1] > 0), alMax = Math.max(...al.map(x => x[1]), 1);
   const wk = [Array(7).fill(0), Array(7).fill(0)]; l.forEach(t => { const d = new Date(t.date + 'T12:00:00').getDay(); if (t.type === 'income') wk[0][d] += t.amount; else if (t.type === 'expense') wk[1][d] += t.amount; });
   const ym = M12.map(m => inMonth(m)), dot = (c, n) => `<span class="flex items-center gap-1 text-[11px] text-neutral-400"><span class="w-2 h-2 rounded-full" style="background:${c}"></span>${n}</span>`;
-  const { hero: hero0, quick: quick0, upc: upc0 } = homeTop();
-  $('#view').innerHTML = `<div class="dash2"><div class="col">
-   <div class="g2" style="align-items:stretch">${hero0}${upc0}</div>
-   <div>${quick0}</div>
+  $('#view').innerHTML = homeD(top, des) + `<div class="dash2"><div class="col">
    <div class="g2">${poupWide()}</div>
    <div class="g2">${stat('Saldo em contas', saldo, chg(saldo, prevS) + `<br><span class="text-neutral-400">Patrimônio:</span> <b>${brl(saldo + sumBy(S.hold, hv))}</b>`, cum, TH('i5'), 'transfers')}${stat('Despesas do mês', des, chg(des, sum(pl, 'expense'), true), ser(x => sum(x, 'expense')), TH('sec'), 'transactions', 'expense')}</div>
    <div>${contasSection()}</div>
@@ -808,7 +828,7 @@ function dashboard() {
    <div class="card">${hh('Transações', `<button data-a="nav" data-id="transactions" class="text-xs text-indigo-400">ver todas</button>`)}${rt || '<p class="text-sm text-neutral-500">Sem transações.</p>'}</div>
    <div class="card">${hh('Investimentos', `<button data-a="nav" data-id="investments" class="text-xs text-indigo-400">abrir</button>`)}${al.map(x => `<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span>${x[0]}</span><b>${brl(x[1])}</b></div><div class="h-1.5 rounded-full bg-slate-200 dark:bg-bg3"><div class="h-1.5 rounded-full bg-indigo-500" style="width:${x[1] / alMax * 100}%"></div></div></div>`).join('') || '<p class="text-sm text-neutral-500">Cadastre ativos em Investimentos.</p>'}</div>
   </div></div>`;
-  periodChart();
+  S.dd?.(); S.dd = null; periodChart();
   if (top.length) mk('ct', { type: 'doughnut', data: { labels: top.map(x => x.n), datasets: [{ data: top.map(x => x.v), backgroundColor: top.map(x => x.c), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.label}: ${brl(c.parsed)}`) }, onClick: (e, el) => { if (el.length) catDetail(top[el[0].index].id); } } });
   mk('ds', { type: 'bar', data: { labels: M12.map(ml), datasets: [{ label: 'Receitas', data: ym.map(x => sum(x, 'income')), backgroundColor: TH('i5'), borderRadius: 4 }, { label: 'Despesas', data: ym.map(x => sum(x, 'expense')), backgroundColor: TH('sec'), borderRadius: 4 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false, callback(v) { return String(this.getLabelForValue(v)).split('/')[0].slice(0, 3); } } }, y: { ticks: { callback: kf } } }, onClick: (e, el) => { if (el.length) monthDetail(M12[el[0].index]); } } });
@@ -834,17 +854,17 @@ function txRow(t, mode) {
     ${mode ? '' : `<button data-a="del-tx" data-id="${t.id}" aria-label="Excluir" class="shrink-0 flex items-center justify-center text-neutral-400" style="width:44px;height:44px;margin-right:-.4rem">${ic('trash', 'w-4 h-4')}</button>`}</div>`;
 }
 function txTable(l, mode) { // computador: lista em tabela
-  const th = (t, a = '') => `<span class="${a}">${t}</span>`, g = '36px 92px minmax(0,1fr) 150px 140px 130px 90px 44px';
+  const th = (t, a = '') => `<span class="${a}">${t}</span>`, g = '44px 84px minmax(0,1fr) 170px 140px 140px 80px';
   const row = t => { const tr = t.type === 'transfer', c = tr ? { name: 'Transferência' } : cat(t.categoryId), paid = t.status === 'paid', col = t.type === 'income' ? 'text-emerald-400' : t.type === 'expense' ? 'text-rose-400' : 'text-neutral-400', sg = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '', on = S.sel?.has(t.id);
-    return `<div class="items-center border-t border-slate-200 dark:border-bd0" style="display:grid;grid-template-columns:${g};min-height:48px;padding:0 12px;${on ? 'background:rgb(var(--v5)/.12)' : ''}"><span>${mode ? `<input type="checkbox" data-a="ptog" data-id="${t.id}" ${on ? 'checked' : ''} class="w-4 h-4 accent-violet-500">` : ''}</span><span class="text-neutral-400 text-xs">${fdate(t.date)}</span><span data-a="${mode ? 'ptog' : 'edit-tx'}" data-id="${t.id}" class="truncate font-medium cursor-pointer self-stretch flex items-center">${esc(t.description)}</span><span class="text-neutral-400 truncate">${esc(c.name)}</span><span class="text-neutral-400 truncate">${esc(t.cardId && !tr ? cardName(t.cardId) : accName(t.accountId))}</span><b class="text-right ${col}">${sg}${brl(t.amount)}</b><span class="text-right">${mode ? '' : `<button data-a="toggle" data-id="${t.id}" style="padding:.2rem .75rem" class="text-xs rounded-full ${paid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${paid ? 'Pago' : 'Pendente'}</button>`}</span><span>${mode ? '' : `<button data-a="del-tx" data-id="${t.id}" aria-label="Excluir" class="text-neutral-400 flex items-center justify-center w-9 h-9">${ic('trash', 'w-4 h-4')}</button>`}</span></div>`; };
-  return `<div class="card !p-0 overflow-hidden"><div class="text-xs text-neutral-400 items-center" style="display:grid;grid-template-columns:${g};height:40px;padding:0 12px"><span></span>${th('Data')}${th('Descrição')}${th('Categoria')}${th('Conta')}${th('Valor', 'text-right')}${th('Status', 'text-right')}<span></span></div>${l.map(row).join('')}</div>`;
+    return `<div class="items-center border-t border-slate-200 dark:border-bd0" style="display:grid;grid-template-columns:${g};min-height:48px;padding:0 12px;${on ? 'background:rgb(var(--v5)/.12)' : ''}"><span>${mode ? `<input type="checkbox" data-a="ptog" data-id="${t.id}" ${on ? 'checked' : ''}>` : ''}</span><span class="text-neutral-400 text-xs">${fdate(t.date).replace(/\/(\d\d)(\d\d)$/, '/$2')}</span><span data-a="${mode ? 'ptog' : 'edit-tx'}" data-id="${t.id}" class="truncate font-medium cursor-pointer self-stretch flex items-center">${esc(t.description)}</span><span class="text-neutral-400 truncate">${esc(c.name)}</span><span class="text-neutral-400 truncate">${esc(t.cardId && !tr ? cardName(t.cardId) : accName(t.accountId))}</span><b class="text-right ${col}">${sg}${brl(t.amount)}</b><span class="text-right"><button ${mode ? '' : `data-a="toggle" data-id="${t.id}"`} class="text-xs ${paid ? 'text-emerald-400' : 'text-amber-400'}">${paid ? 'Pago' : 'Pendente'}</button></span></div>`; };
+  return `<div class="card !p-0 overflow-hidden"><div class="text-xs text-neutral-400 items-center" style="display:grid;grid-template-columns:${g};height:40px;padding:0 12px"><span></span>${th('Data')}${th('Descrição')}${th('Categoria')}${th('Conta')}${th('Valor', 'text-right')}${th('Status', 'text-right')}</div>${l.map(row).join('')}</div>`;
 }
 function transactions() {
   const l = (S.allm ? S.tx : inMonth(S.month)).filter(t => (!S.ftype || t.type === S.ftype) && fok(t, 'q', 'fcat')).sort(byDesc);
   const mode = !!S.selMode, sel = (S.sel ||= new Set()); S.pids = l.map(t => t.id); for (const id of [...sel]) if (!S.pids.includes(id)) sel.delete(id); // lote só atua no que está visível
   const bar = mode ? `<div class="card !p-3 flex flex-wrap items-center gap-2 mb-3 sticky top-14 z-10"><b class="text-sm">${sel.size} selecionado(s)</b><button data-a="pall" class="btn !py-1 text-xs">${sel.size && sel.size === S.pids.length ? 'Limpar' : `Todos (${S.pids.length})`}</button><button data-a="pbulk" class="btn btn-p !py-1 text-xs">Editar</button><button data-a="pdel" class="btn !py-1 text-xs">Excluir</button><button data-a="psel" class="btn !py-1 text-xs">Cancelar</button></div>` : '';
-  const chip = (v, lb) => `<button data-a="ftype" data-id="${v}" class="btn !py-1 text-xs ${S.ftype === v ? 'btn-p' : ''}">${lb}</button>`;
-  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}<button data-a="allm" class="chip ${S.allm ? 'on' : ''}">Todos os meses</button>${isWide() ? `<button data-a="xlsx" data-id="mes" class="chip ml-auto inline-flex items-center gap-1">${ic('download', 'w-3.5 h-3.5')}Excel</button>` : ''}${mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
+  const W = isWide(), chip = (v, lb) => W ? `<button data-a="ftype" data-id="${v}" class="chip ${S.ftype === v ? 'on' : ''}">${lb}</button>` : `<button data-a="ftype" data-id="${v}" class="btn !py-1 text-xs ${S.ftype === v ? 'btn-p' : ''}">${lb}</button>`;
+  $('#view').innerHTML = `<div class="flex gap-2 flex-wrap mb-3 items-center">${chip('', 'Todas')}${chip('income', 'Receitas')}${chip('expense', 'Despesas')}${chip('transfer', 'Transferências')}${W ? '<span style="width:1px;height:24px;background:rgb(var(--bd0));margin:0 4px"></span>' : ''}<button data-a="allm" class="chip ${S.allm ? 'on' : ''}">Todos os meses</button>${W ? `<span style="flex:1"></span>${mode ? '' : `<button data-a="psel" class="btn">Editar em lote</button>`}<button data-a="xlsx" data-id="mes" class="btn">Excel</button><button data-a="new-tx" class="btn btn-p">+ Nova transação</button>` : mode ? '' : `<button data-a="psel" class="chip inline-flex items-center gap-1">${ic('list', 'w-3.5 h-3.5')}Editar em lote</button>`}</div>${fbar('q', 'fcat')}${bar}
   ${l.length && isWide() ? txTable(l, mode) : `<div class="space-y-2">${l.map(t => txRow(t, mode)).join('') || '<p class="text-center text-slate-500 py-10">Nenhuma transação com estes filtros. Toque em + para adicionar.</p>'}</div>`}`;
 }
 
@@ -1141,7 +1161,7 @@ const closeModal = () => { const m = $('#modal'); if (m.classList.contains('hidd
 
 function txForm(t = {}) {
   const isNew = !t.id, type = t.type || 'expense';
-  const f = openModal(isNew ? 'Nova transação' : 'Editar transação', `
+  const f = openModal(isNew ? 'Nova transação' : 'Editar transação', `${isNew ? '' : `<button type="button" data-a="del-tx" data-id="${t.id}" class="text-xs" style="color:#fb7185;float:right;margin-top:-2.1rem">Excluir</button>`}
     <div class="grid grid-cols-3 gap-1">${[['expense', 'Despesa'], ['income', 'Receita'], ['transfer', 'Transferência']].map(([v, l]) =>
       `<label class="text-center"><input type="radio" name="type" value="${v}" class="peer hidden" ${v === type ? 'checked' : ''}><span class="block py-2 rounded-lg border border-slate-300 dark:border-bd1 cursor-pointer text-sm peer-checked:bg-violet-500 peer-checked:text-white">${l}</span></label>`).join('')}</div>
     ${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${t.amount ?? ''}">`)}
@@ -1220,7 +1240,7 @@ document.addEventListener('click', async e => {
     case 'fotodel': delete localStorage.foto; render(); break;
     case 'edit-tx': if (lkTx(tx)) break; txForm(tx); break;
     case 'delgrp': { const ids = S.tx.filter(x => x.groupId === id).map(x => x.id); const lk = S.tx.find(x => x.groupId === id && isLk(x.date)); if (lk) { lkWarn(lk.date); break; } if (ids.length && confirm(`Excluir os ${ids.length} lançamentos desta série? Não dá para desfazer.`)) { for (const x of ids) await DB.remove('transactions', x); closeModal(); } break; }
-    case 'del-tx': if (lkTx(tx)) break; if (confirm('Excluir esta transação?')) await DB.remove('transactions', id); break;
+    case 'del-tx': if (lkTx(tx)) break; if (confirm('Excluir esta transação?')) { await DB.remove('transactions', id); closeModal(); } break;
     case 'toggle': if (lkTx(tx)) break; await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
     case 'new-acc': accForm(); break;
     case 'edit-acc': accForm(S.acc.find(x => x.id === id)); break;
@@ -1286,6 +1306,7 @@ document.addEventListener('click', async e => {
     case 'dxl': dreXlsx(); break;
     case 'dp': S.dp = id; render(); break;
     case 'dm': S.dm = id; render(); break;
+    case 'pp': S.pp = id; render(); break;
     case 'dv': S.dv = id; render(); break;
     case 'dh': S.dh = id === '1'; render(); break;
     case 'plfetch': await plFetch(true); render(); break;

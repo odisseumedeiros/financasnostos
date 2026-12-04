@@ -44,6 +44,26 @@
     input[data-nf]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
     input[data-nf]:checked{background:rgb(var(--v5))} input[data-nf]:checked::after{transform:translateX(18px)}
     .mstep{display:none}
+
+    @media (min-width:768px),(orientation:landscape) and (min-width:560px){
+      header.sticky{height:64px;flex-wrap:nowrap!important;padding:0 28px!important;gap:10px!important;background:rgb(var(--bg0)/.96)!important;align-items:center}
+      #burger,#sync,#syncBtn{display:none!important}
+      header .hdr-t{margin-right:auto} header .hdr-t #title{font-size:18px;font-weight:600} #subtitle{display:none}
+      body[data-v=dashboard] .hdr-t,body[data-v=transactions] .hdr-t{display:none}
+      body[data-v=dashboard] #mwrap,body[data-v=transactions] #mwrap,body[data-v=payments] #mwrap,body[data-v=transfers] #mwrap{order:-1;display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-right:auto}
+      body[data-v=dashboard] .mstep,body[data-v=transactions] .mstep,body[data-v=payments] .mstep,body[data-v=transfers] .mstep{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border:1px solid rgb(var(--bd0));border-radius:10px;background:rgb(var(--bg2))}
+      body[data-v=dashboard] #mbtn,body[data-v=transactions] #mbtn,body[data-v=payments] #mbtn,body[data-v=transfers] #mbtn{background:none;border:0;padding:0 .25rem;font-size:16px;font-weight:600;min-width:130px;justify-content:center}
+      body[data-v=dashboard] #mbtn>span[aria-hidden],body[data-v=transactions] #mbtn>span[aria-hidden],body[data-v=payments] #mbtn>span[aria-hidden],body[data-v=transfers] #mbtn>span[aria-hidden]{display:none}
+      body:not([data-v=dashboard]):not([data-v=transactions]):not([data-v=payments]):not([data-v=transfers]) #mwrap{display:none}
+      #view{max-width:none!important;padding:24px 28px!important} #fab{display:none!important}
+      #sbtn{width:260px!important;justify-content:flex-end!important;height:36px;border-radius:10px;background:rgb(var(--bg1));border:1px solid rgb(var(--bd0));flex-direction:row-reverse;justify-content:flex-end;gap:8px;padding:0 12px;color:rgb(var(--mut));font-size:14px;box-sizing:border-box}
+      #sbtn .sl{display:inline} #sbtn svg{width:16px;height:16px}
+      #bell span{font-size:0!important;min-width:0!important;width:8px;height:8px!important;padding:0!important;top:6px!important;right:7px!important;background:#f59e0b!important}
+      #hprof{display:inline-flex;flex:none;border:0;background:none;padding:0;border-radius:50%;cursor:pointer}
+      #side{background:#0f0c1d;padding:18px 12px;gap:2px} #side .nav{height:40px;border-radius:10px;gap:12px;padding:0 12px;color:rgb(var(--mut));font-size:14px;background:none}
+      #side .nav.bg-violet-500{background:#2a2358!important;color:#fff!important}
+    }
+    @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){
       #burger,#sync,#syncBtn{display:none!important}
       body[data-v=dashboard] .hdr-t,body[data-v=transactions] .hdr-t,body[data-v=payments] .hdr-t{display:none}
@@ -105,6 +125,7 @@
         <button id="bell" data-a="bell" class="ibtn relative" aria-label="Pagamentos vencendo ou atrasados"></button>
         <button id="syncBtn" class="ibtn relative"></button>
         <div id="mwrap" class="basis-full sm:basis-auto relative"><input type="hidden" id="month"><button type="button" data-a="mstep" data-d="-1" class="ibtn mstep" aria-label="Mês anterior"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" id="mbtn" data-a="mpo" class="inp !w-auto !mt-0 flex items-center gap-2" style="min-height:40px;cursor:pointer" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtro de mês"><span id="mlab"></span><span aria-hidden="true" class="text-neutral-400 text-xs">▾</span></button><button type="button" data-a="mstep" data-d="1" class="ibtn mstep" aria-label="Próximo mês"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div id="mpop"></div></div>
+        <button id="hprof" data-a="sub" data-id="geral" aria-label="Perfil" title="Perfil"></button>
       </header>
       <main id="view" class="p-4 max-w-5xl mx-auto"></main>
     </div>
