@@ -540,14 +540,14 @@ const dpop = (title, stats, list, acts, note = '') => openModal(title, `<div cla
 const chipCat = (id, v) => `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-bg2 mr-1 mb-1">${cat(id).icon}${esc(cat(id).name)} ${brl(v)}</span>`;
 const sumBy = (l, f) => l.reduce((s, t) => s + f(t), 0), amt = t => t.amount;
 function monthDetail(m) {
-  const l = inMonth(m), r = sum(l, 'income'), d = sum(l, 'expense'), o = {}, ex = l.filter(t => t.type === 'expense'); ex.forEach(t => o[t.categoryId] = (o[t.categoryId] || 0) + t.amount);
-  const top = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => chipCat(id, v)).join(''), pd = sum(inMonth(addMonths(m + '-01', -1).slice(0, 7)), 'expense');
-  dpop('Resumo de ' + ml(m), [['Receitas', brl(r), 'text-emerald-400'], ['Despesas', brl(d), 'text-rose-400'], ['Resultado', brl(r - d), r - d >= 0 ? 'text-emerald-400' : 'text-rose-400'], ['Taxa de poupança', r > 0 ? f1g((r - d) / r * 100) + '%' : '—'], ['Aportes', brl(sumBy(l.filter(t => t.invest), amt))], ['Despesas pendentes', brl(sumBy(ex.filter(t => t.status === 'pending'), amt))], ['Mês anterior (despesas)', brl(pd)], ['Lançamentos', String(l.length)]], ex,
+  const l = inMonthR(m), r = sum(l, 'income'), d = sum(l, 'expense'), o = {}, ex = l.filter(t => t.type === 'expense'); ex.forEach(t => o[t.categoryId] = (o[t.categoryId] || 0) + t.amount);
+  const top = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => chipCat(id, v)).join(''), pd = sum(inMonthR(addMonths(m + '-01', -1).slice(0, 7)), 'expense');
+  dpop('Resumo de ' + ml(m), [['Receitas', brl(r), 'text-emerald-400'], ['Despesas', brl(d), 'text-rose-400'], ['Resultado', brl(r - d), r - d >= 0 ? 'text-emerald-400' : 'text-rose-400'], ['Taxa de poupança', r > 0 ? f1g((r - d) / r * 100) + '%' : '—'], ['Aportes', brl(sumBy(l.filter(t => t.invest), amt))], ['Despesas pendentes (fora dos totais)', brl(sumBy(inMonth(m).filter(t => t.type === 'expense' && t.status === 'pending' && !t.cardId), amt))], ['Mês anterior (despesas)', brl(pd)], ['Lançamentos', String(l.length)]], ex,
     [gob('Abrir mês no Dashboard', 'dashboard', { m, p: 1 }), gob('Ver transações', 'transactions', { m })], top ? `<p class="text-[11px] text-neutral-400 mt-3">Categorias que mais pesaram</p><div>${top}</div>` : '');
 }
 function catDetail(id, m = S.month) {
   if (!id) return monthDetail(m);
-  const c = cat(id), l = inMonth(m).filter(t => t.type === 'expense' && t.categoryId === id), v = sumBy(l, amt), tot = sum(inMonth(m), 'expense'), pv = sumBy(inMonth(addMonths(m + '-01', -1).slice(0, 7)).filter(t => t.type === 'expense' && t.categoryId === id), amt), g = S.goal.find(x => x.categoryId === id);
+  const c = cat(id), l = inMonthR(m).filter(t => t.type === 'expense' && t.categoryId === id), v = sumBy(l, amt), tot = sum(inMonthR(m), 'expense'), pv = sumBy(inMonthR(addMonths(m + '-01', -1).slice(0, 7)).filter(t => t.type === 'expense' && t.categoryId === id), amt), g = S.goal.find(x => x.categoryId === id);
   dpop(`${esc(c.name)} · ${ml(m)}`, [['Total gasto', brl(v), 'text-rose-400'], ['% das despesas', tot ? f1g(v / tot * 100) + '%' : '—'], ['Lançamentos', String(l.length)], ['Mês anterior', pv ? `${brl(pv)} (${v >= pv ? '+' : '−'}${f1g(Math.abs((v / pv - 1) * 100))}%)` : '—'], ...(g ? [['Meta mensal', brl(g.limit)], ['Meta usada', f1g(v / g.limit * 100) + '%', v > g.limit ? 'text-rose-400' : 'text-emerald-400']] : [])], l,
     [gob('Ver todas as transações', 'transactions', { t: 'expense', c: id, m, p: 1 }), `<button type="button" data-a="nav" data-id="metas" class="btn flex-1">Metas</button>`]);
 }
