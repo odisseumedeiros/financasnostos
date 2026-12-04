@@ -228,6 +228,13 @@ const sankey = (A, B) => {
 
 /* ================= Alertas (sino) e popups de detalhe ================= */
 const DIAF = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], f1g = v => v.toFixed(1).replace('.', ',');
+function cashInv() { // faturas que VENCEM no mês selecionado (regime de caixa), seja qual for a competência
+  return S.card.flatMap(c => [-2, -1, 0, 1].map(k => addMonths(S.month + '-01', k).slice(0, 7)).filter(m => dueOf(c, m).startsWith(S.month)).map(m => ({ c, m, f: fatura(c, m), p: faturaPaga(c, m), due: dueOf(c, m) }))).filter(x => x.f > .005 || x.p > .005);
+}
+function cashCard() {
+  const l = cashInv(), ab = l.reduce((s, x) => s + Math.max(0, x.f - x.p), 0), tot = l.reduce((s, x) => s + x.f, 0);
+  return `<div data-a="cashp" class="card cursor-pointer" style="display:block;padding:14px 16px"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-xs text-neutral-400">Cartões a pagar em ${ml(S.month)} (caixa)</p><p class="text-xl font-bold ${ab > .005 ? 'text-rose-400' : ''}">${brl(ab)}</p></div><div class="text-right text-[11px] text-neutral-400"><p>${l.length} fatura(s) vencendo</p><p>total ${brl(tot)}</p></div></div></div>`;
+}
 function topCard() {
   const cs = S.card.map(c => ({ c, f: fatura(c, S.month), p: faturaPaga(c, S.month) })).filter(x => x.f > .005).sort((a, b) => b.f - a.f); if (!cs.length) return '';
   const { c, f, p } = cs[0], open = Math.max(0, f - p), u = c.limit ? Math.min(100, Math.round(used(c) / c.limit * 100)) : 0;
@@ -812,7 +819,7 @@ function dashboardM() {
     return `<div data-a="edit-tx" data-id="${t.id}" class="card !p-3 flex items-center gap-3 mb-2 cursor-pointer"><span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${c.color}26">${c.icon}</span><div class="flex-1 min-w-0"><p class="text-sm truncate">${esc(t.description)}</p><p class="text-[11px] text-neutral-500">${fdate(t.date)}</p></div><b class="text-sm ${col}">${sg}${brl(t.amount)}</b></div>`; }).join('');
   const { hero, quick, upc } = homeTop();
   $('#view').innerHTML = `<div class="space-y-4">
-   ${hero}${quick}${upc}${devBanner()}
+   ${hero}${quick}${cashCard()}${upc}${devBanner()}
    <div class="card !p-4 text-white" style="background:var(--hero);color:#fff"><div class="flex justify-between items-center"><p class="text-sm text-neutral-300">Patrimônio</p>${lk('nav', 'transfers', 'Contas')}</div>
     <p class="text-4xl font-bold mt-1">${brl(patNow)}</p>
     <p class="text-xs mt-1 ${dP >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dP >= 0 ? '▲' : '▼'} ${f1(Math.abs(pP))}% · ${brl(Math.abs(dP))} ${PL[rg] || ''}</p>
@@ -885,6 +892,7 @@ function dashboard() {
   const wk = [Array(7).fill(0), Array(7).fill(0)]; l.forEach(t => { const d = new Date(t.date + 'T12:00:00').getDay(); if (t.type === 'income') wk[0][d] += t.amount; else if (t.type === 'expense') wk[1][d] += t.amount; });
   const ym = M12.map(m => inMonth(m)), dot = (c, n) => `<span class="flex items-center gap-1 text-[11px] text-neutral-400"><span class="w-2 h-2 rounded-full" style="background:${c}"></span>${n}</span>`;
   $('#view').innerHTML = homeD(top, des) + devBanner() + `<div class="dash2"><div class="col">
+   ${cashCard()}
    <div class="g2">${poupWide()}</div>
    ${objHome()}
    <div class="g2">${stat('Saldo em contas', saldo, chg(saldo, prevS) + `<br><span class="text-neutral-400">Patrimônio:</span> <b>${brl(saldo + sumBy(S.hold, hv))}</b>`, cum, TH('i5'), 'transfers')}${stat('Despesas do mês', des, chg(des, sum(pl, 'expense'), true), ser(x => sum(x, 'expense')), TH('sec'), 'transactions', 'expense')}</div>
@@ -1413,6 +1421,7 @@ document.addEventListener('click', async e => {
     case 'dfull': S.dfull = id === '1'; render(); scrollTo(0, 0); break;
     case 'dxl': dreXlsx(); break;
     case 'dp': S.dp = id; render(); break;
+    case 'cashp': { const l = cashInv(); dpop('Faturas que vencem em ' + ml(S.month), l.length ? l.flatMap(x => [[`${x.c.name} · vence ${fdate(x.due).slice(0, 5)}`, brl(Math.max(0, x.f - x.p)), x.f - x.p > .005 ? 'text-rose-400' : 'text-emerald-400'], [`competência ${ml(x.m)} · fatura ${brl(x.f)}`, x.p > .005 ? 'pago ' + brl(x.p) : 'em aberto']]) : [['Faturas', 'nenhuma vence neste mês']], null, []); break; }
     case 'ctop': { const c = S.card.find(x => x.id === id), f = fatura(c, S.month), p = faturaPaga(c, S.month); dpop(esc(c.name) + ' · fatura de ' + ml(S.month), [['Fatura', brl(f), 'text-rose-400'], ['Pago', brl(p)], ['Em aberto', brl(Math.max(0, f - p))], ['Limite usado', (c.limit ? Math.round(used(c) / c.limit * 100) : 0) + '%'], ['Fecha dia', String(c.closing || '—')], ['Vence dia', String(c.due)]], null, []); break; }
     case 'rpgo': closeModal(); S.dm = 'rp'; S.dp = 'm'; S.view = 'dre'; render(); scrollTo(0, 0); break;
     case 'dm': S.dm = S.dm === id && id !== 'v' ? 'v' : id; render(); break;
