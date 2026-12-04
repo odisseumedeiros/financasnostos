@@ -244,9 +244,11 @@ function devBanner() {
   const x = out[0];
   return `<div data-a="rpgo" class="cursor-pointer rounded-xl px-4 py-3 text-sm" style="background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;margin-bottom:16px"><b>Realizado × Projetado:</b> ${out.length} mês(es) com divergência acima de ${String(thr).replace('.', ',')}% — maior em ${ml(x.m)} (${brl(x.tot)} em ${x.n} lançamento(s) vencido(s) ainda pendente(s)). <u>Ver na DRE</u></div>`;
 }
+const dueOf = (c, m) => { const mm = c.closing && c.due <= c.closing ? addMonths(m + '-01', 1).slice(0, 7) : m; return `${mm}-${String(Math.min(c.due, 28)).padStart(2, '0')}`; };
 function alerts() {
   const hoje = nowDate(), d7 = dayStr(-7), m0 = hoje.slice(0, 7), pend = S.tx.filter(t => t.type === 'expense' && t.status === 'pending' && !t.cardId);
-  const fat = S.card.map(c => ({ c, v: fatura(c, m0) - faturaPaga(c, m0), due: `${m0}-${String(Math.min(c.due, 28)).padStart(2, '0')}` })).filter(x => x.v > .005);
+  const fat = S.card.flatMap(c => [-1, 0, 1].map(k => { const m = addMonths(m0 + '-01', k).slice(0, 7); return { c, m, v: fatura(c, m) - faturaPaga(c, m), due: dueOf(c, m) }; })) // vencimento pode cair no mês seguinte ao do fechamento
+    .filter(x => x.v > .005 && (x.m <= m0 || x.due <= d7)); // faturas em aberto do mês anterior e do atual (mesmo vencendo mês que vem); a seguinte só perto do vencimento
   const rec = S.tx.filter(t => t.type === 'income' && t.status === 'pending');
   return { hoje, d7, over: pend.filter(t => t.date < hoje), soon: pend.filter(t => t.date >= hoje && t.date <= d7), later: pend.filter(t => t.date > d7), fat, fOver: fat.filter(x => x.due < hoje), fSoon: fat.filter(x => x.due >= hoje && x.due <= d7), rOver: rec.filter(t => t.date < hoje), rSoon: rec.filter(t => t.date >= hoje && t.date <= d7), rLater: rec.filter(t => t.date > d7) };
 }
@@ -968,7 +970,7 @@ function transfers() {
 
 function cardPanel(c) {
   const m = S.month, f = fatura(c, m), pg = faturaPaga(c, m), it = cardTx(c).filter(t => t.type === 'expense' && fMonth(t, c) === m).sort(byDesc), pm = addMonths(m + '-01', -1).slice(0, 7), nm = addMonths(m + '-01', 1).slice(0, 7);
-  return `<div class="card" style="display:block"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-lg font-bold">${esc(c.name)} · fatura de ${MESF[+m.slice(5) - 1]}</p><p class="text-xs text-neutral-400">Fecha dia ${c.closing} · vence dia ${c.due} · limite ${brl(c.limit)}</p></div><div class="flex gap-2"><button data-a="card-pay" data-id="${c.id}" class="btn btn-p">Pagar fatura</button><button data-a="edit-card" data-id="${c.id}" class="btn">Editar</button></div></div>
+  return `<div class="card" style="display:block"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-lg font-bold">${esc(c.name)} · fatura de ${MESF[+m.slice(5) - 1]}</p><p class="text-xs text-neutral-400">Fecha dia ${c.closing} · vence ${fdate(dueOf(c, m)).slice(0, 5)} · limite ${brl(c.limit)}</p></div><div class="flex gap-2"><button data-a="card-pay" data-id="${c.id}" class="btn btn-p">Pagar fatura</button><button data-a="edit-card" data-id="${c.id}" class="btn">Editar</button></div></div>
    <div class="flex gap-1.5 my-3"><button data-a="mstep" data-d="-1" class="chip">${ml(pm).slice(0, 3)}</button><button class="chip on">${ml(m).slice(0, 3)}</button><button data-a="mstep" data-d="1" class="chip">${ml(nm).slice(0, 3)}</button><span style="flex:1"></span><button data-a="card-buy" data-id="${c.id}" class="chip">+ Compra</button></div>
    ${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between items-center text-left border-t border-slate-200 dark:border-bd0" style="min-height:52px"><span><span class="block text-sm">${esc(t.description)}</span><span class="block text-xs text-neutral-400">${fdate(t.date).slice(0, 5)}</span></span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}
    <div class="flex justify-between items-center border-t border-slate-200 dark:border-bd0 pt-3"><b>Total da fatura</b><b>${brl(f)}</b></div><p class="text-xs text-neutral-400 mt-1">Pago ${brl(pg)}</p><button data-a="del-card" data-id="${c.id}" class="text-xs mt-2" style="color:#fb7185;min-height:44px">Excluir cartão</button></div>`;
@@ -984,7 +986,7 @@ function cards() {
 function cardDetail(id) {
   const c = S.card.find(x => x.id === id), m = S.month, f = fatura(c, m), pg = faturaPaga(c, m);
   const it = cardTx(c).filter(t => t.type === 'expense' && fMonth(t, c) === m).sort(byDesc);
-  openModal(esc(c.name), `<p class="text-sm text-neutral-400">Fatura ${m.split('-').reverse().join('/')} · vence dia ${c.due} (muda com o filtro de mês)</p>
+  openModal(esc(c.name), `<p class="text-sm text-neutral-400">Fatura ${m.split('-').reverse().join('/')} · vence ${fdate(dueOf(c, m)).slice(0, 5)} (muda com o filtro de mês)</p>
    <p class="text-2xl font-bold">${brl(f)} <span class="text-xs font-normal text-neutral-400">pago ${brl(pg)}</span></p>
    <div class="flex gap-2 flex-wrap"><button type="button" data-a="card-buy" data-id="${id}" class="btn btn-p">+ Compra</button><button type="button" data-a="card-pay" data-id="${id}" class="btn">Pagar fatura</button><button type="button" data-a="edit-card" data-id="${id}" class="btn">Editar</button><button type="button" data-a="del-card" data-id="${id}" class="btn">Excluir</button></div>
    <div>${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between py-2 text-sm text-left border-b border-neutral-200 dark:border-bd0"><span>${fdate(t.date)} · ${esc(t.description)}</span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}</div>`, null, true);
@@ -1023,7 +1025,7 @@ function payments() {
   rows.forEach(r => (groups[grpOf(r.d)] ||= []).push(r));
   const pill = (txt, inc) => `<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full ${inc ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${txt}</span>`;
   const row = r => {
-    if (r.x) return `<div data-a="card" data-id="${r.x.c.id}" class="card !p-3 flex items-center gap-3 cursor-pointer hover:border-violet-500"><span class="text-violet-400">${ic('card', 'w-6 h-6')}</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><p class="font-medium truncate">Fatura ${esc(r.x.c.name)}</p>${pill('A pagar')}</div><p class="text-xs ${r.x.due < hoje ? 'text-rose-400' : 'text-neutral-500'}">${r.x.due < hoje ? 'Vencida · ' : 'Vence '}${fdate(r.x.due)}</p></div><b>${brl(r.x.v)}</b></div>`;
+    if (r.x) return `<div data-a="card" data-id="${r.x.c.id}" data-m="${r.x.m}" class="card !p-3 flex items-center gap-3 cursor-pointer hover:border-violet-500"><span class="text-violet-400">${ic('card', 'w-6 h-6')}</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><p class="font-medium truncate">Fatura ${esc(r.x.c.name)}</p>${pill('A pagar')}</div><p class="text-xs ${r.x.due < hoje ? 'text-rose-400' : 'text-neutral-500'}">${r.x.due < hoje ? 'Vencida · ' : 'Vence '}${fdate(r.x.due)}</p></div><b>${brl(r.x.v)}</b></div>`;
     const t = r.t;
     if (r.fpay) return `<div data-a="card" data-id="${t.cardId}" class="card !p-3 flex items-center gap-3 cursor-pointer"><span class="text-violet-400">${ic('card', 'w-6 h-6')}</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><p class="font-medium truncate">Fatura ${esc(cardName(t.cardId))}</p>${pill('Pago')}</div><p class="text-xs text-neutral-500">${fdate(t.date)}</p></div><b>${brl(t.amount)}</b></div>`;
     const inc = t.type === 'income', done = t.status === 'paid', late = !done && t.date < hoje;
@@ -1357,7 +1359,7 @@ document.addEventListener('click', async e => {
     case 'ftype': S.ftype = id; render(); break;
     case 'fcat': S.fcat = id; render(); break;
     case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
-    case 'card': cardDetail(id); break;
+    case 'card': if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } cardDetail(id); break;
     case 'csel': S.cardSel = id; render(); break;
     case 'new-card': cardForm(); break;
     case 'edit-card': cardForm(S.card.find(x => x.id === id)); break;
