@@ -89,7 +89,7 @@ function ptBuild(rows) {
 function applyView() {
   const o = S.own, p = S.pt || ptBuild([]);
   if (!S.couple?.partner) S.vm = 'eu';
-  document.documentElement.dataset.vm = S.vm; document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.vm === 'casal' ? '#1f0f1c' : '#0b0a16');
+  document.documentElement.dataset.vm = S.vm; document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.vm === 'casal' ? '#1f0f1c' : S.vm === 'ela' ? '#1e1210' : '#0b0a16');
   if (S.vm === 'ela') return void Object.assign(S, { ...p, snap: [] });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
