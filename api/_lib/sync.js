@@ -53,5 +53,5 @@ export async function syncItem(itemId) {
     item_id: itemId, user_id: uid, connector: item.connector?.name || row.connector || '', status: item.status || '',
     consent_expires_at: item.consentExpiresAt || null, last_sync_at: new Date().toISOString()
   }], 'item_id');
-  return { accounts: accRows.length, transactions: n, investments: ni };
+  return { accounts: accRows.length, contas: accRows.map(a => a.name), transactions: n, investments: ni };
 }

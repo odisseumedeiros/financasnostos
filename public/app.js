@@ -645,7 +645,7 @@ function plSchedTick() {
 }
 async function bankSyncAll() { // pede ao banco (via servidor) dados novos e devolve um resumo em texto
   if (!Sync.syncBanks || !navigator.onLine) return '';
-  try { const n = (await Sync.syncBanks()).itens || []; return n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s)'}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : ''; }
+  try { const n = (await Sync.syncBanks()).itens || []; return n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s) · contas: ' + ((x.contas || []).join(', ') || 'nenhuma')}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : ''; }
   catch (e) { return 'Banco: não consegui sincronizar agora (' + (e.message || e) + ')'; }
 }
 let plBusy = false;
