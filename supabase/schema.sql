@@ -89,3 +89,8 @@ drop policy if exists bank_invs_read on public.bank_invs;
 create policy bank_invs_read on public.bank_invs for select to authenticated using (user_id = auth.uid());
 revoke all on public.bank_invs from anon;
 grant select on public.bank_invs to authenticated;
+
+-- ===== Modo Casal (convite, parceria e leitura do que foi compartilhado) =====
+-- Aplicado em produção pela migration "modo_casal": coluna records.shared, tabelas couple_invites e shares,
+-- política records_partner (parceiro só lê linhas shared; recon/snaps/pluggyx nunca) e funções couple_*.
+-- Cadastros novos só com e-mail em public.allowed_emails (gatilho only_allowed_signups em auth.users).

@@ -49,7 +49,7 @@ async function token() {
 // Ao entrar: se for OUTRO usuário neste aparelho, apaga os dados locais do anterior (não misturar contas).
 async function adoptUser(uid) {
   const prev = localStorage.cl_uid;
-  const limpa = async () => { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); };
+  const limpa = async () => { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|cl_sh1_|cl_cp|cl_pt|cl_vm|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); };
   if (prev && prev !== uid) await limpa();
   // Dados locais sem dono conhecido (sobras de antes do login): nunca vão para a nuvem sem a pessoa confirmar.
   else if (!prev && await DB.hasData() && !confirm('Este aparelho tem dados salvos de antes do login (de outra pessoa ou de um teste).\n\nOK = importar esses dados para a SUA conta\nCancelar = descartar daqui (escolha isto se não forem seus)')) await limpa();
@@ -144,11 +144,11 @@ export async function sync() {
   try {
     const t0 = Date.now(), uid = s.uid;
     // Trava de segurança: os dados deste aparelho precisam ser da conta logada; se não forem, apaga em vez de enviar para a conta errada.
-    if (localStorage.cl_uid && localStorage.cl_uid !== uid) { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); }
+    if (localStorage.cl_uid && localStorage.cl_uid !== uid) { await DB.wipe(); Object.keys(localStorage).filter(k => /^(pl_|cl_cur_|cl_seed_|cl_sh1_|cl_cp|cl_pt|cl_vm|foto$|nome$)/.test(k)).forEach(k => localStorage.removeItem(k)); }
     localStorage.cl_uid = uid;
     // 1) PULL: traz o que mudou desde o último ciclo (mais recente vence)
     const curK = 'cl_cur_' + uid; let cursor = +localStorage[curK] || 0, pulled = 0, maxLm = cursor;
-    const rows = await all(`records?select=store,id,data,last_modified&last_modified=gte.${cursor}&order=last_modified.asc,store.asc,id.asc`);
+    const rows = await all(`records?select=store,id,data,last_modified&user_id=eq.${uid}&last_modified=gte.${cursor}&order=last_modified.asc,store.asc,id.asc`);
     const local = {};
     for (const st of DB.stores) local[st] = new Map((await DB.raw(st)).map(x => [x.id, x]));
     for (const r of rows) {
@@ -158,20 +158,22 @@ export async function sync() {
       if (!l || r.last_modified > (l.lastModified || 0)) { await DB.put(r.store, { ...r.data, id: r.id, lastModified: r.last_modified }, true); pulled++; }
     }
     // 2) PUSH: só o que está na fila (ou tudo, na 1ª vez deste usuário / importação)
-    const q = await DB.queue(), seedK = 'cl_seed_' + uid;
-    const full = q.some(x => x.store === '*') || localStorage[seedK] !== '1';
+    const q = await DB.queue(), seedK = 'cl_seed_' + uid, shK = 'cl_sh1_' + uid;
+    const full = q.some(x => x.store === '*') || localStorage[seedK] !== '1' || localStorage[shK] !== '1';
+    const shA = new Map((await DB.raw('accounts')).map(x => [x.id, !!x.shared])), shC = new Map((await DB.raw('cards')).map(x => [x.id, !!x.shared]));
+    const sharedOf = (st, o) => st === 'categories' ? true : /^(recon|snaps|pluggyx)$/.test(st) ? false : st === 'transactions' ? !!(shA.get(o.accountId) || shA.get(o.toAccountId) || shC.get(o.cardId)) : !!o.shared;
     let out = [];
     if (full) { for (const st of DB.stores) for (const o of await DB.raw(st)) out.push([st, o]); }
     else for (const x of q) { const o = (await DB.raw(x.store)).find(y => y.id === x.rid); if (o) out.push([x.store, o]); }
     for (let i = 0; i < out.length; i += 500) {
       await rest('records?on_conflict=user_id,store,id', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(out.slice(i, i + 500).map(([st, o]) => ({ user_id: uid, store: st, id: o.id, data: o, last_modified: o.lastModified || 0, deleted: !!o.deleted })))
+        body: JSON.stringify(out.slice(i, i + 500).map(([st, o]) => ({ user_id: uid, store: st, id: o.id, data: o, last_modified: o.lastModified || 0, deleted: !!o.deleted, shared: sharedOf(st, o) })))
       });
       for (const [, o] of out.slice(i, i + 500)) maxLm = Math.max(maxLm, o.lastModified || 0);
     }
     await DB.clearQueue(t0);
-    localStorage[seedK] = '1'; localStorage[curK] = Math.max(0, maxLm - 1);   // -1 ms: nunca perde registros com o mesmo carimbo
+    localStorage[seedK] = '1'; localStorage[shK] = '1'; localStorage[curK] = Math.max(0, maxLm - 1);   // -1 ms: nunca perde registros com o mesmo carimbo
     if (pulled) document.dispatchEvent(new Event('db:change'));
     lastErr = ''; set('synced');
   } catch (e) {
@@ -242,3 +244,19 @@ export const syncBanks = () => api('pluggy-sync');
 export const disconnectBank = itemId => api('pluggy-delete', { itemId });
 export const linkItem = itemId => api('pluggy-item', { itemId });
 export const deleteAccount = async () => { await api('account-delete', { confirm: 'EXCLUIR' }); localStorage.clear(); await DB.wipe(); };
+
+/* ---------- Casal: convite, parceria e leitura do que o parceiro compartilhou (somente leitura) ---------- */
+async function rpc(fn, body) {
+  const r = await fetch(C().SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { ...keyHdr(), Authorization: 'Bearer ' + await token() }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Falha (HTTP ' + r.status + ')');
+  return j;
+}
+export const coupleStatus = () => rpc('couple_status');
+export const coupleInvite = email => rpc('couple_invite', { p_email: email });
+export const coupleAccept = id => rpc('couple_accept', { p_id: id });
+export const coupleDecline = id => rpc('couple_decline', { p_id: id });
+export const coupleLeave = () => rpc('couple_leave');
+export const coupleSetAll = v => rpc('couple_set_all', { p_all: !!v });
+// Registros do parceiro que ele compartilhou (o banco já filtra; nunca vêm recon/snaps/pluggyx)
+export const fetchPartner = pid => all(`records?select=store,id,data,deleted&user_id=eq.${pid}`);
