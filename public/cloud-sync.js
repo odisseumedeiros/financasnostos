@@ -258,11 +258,11 @@ export const coupleInvite = (email, name) => rpc('couple_invite', { p_email: ema
 export const coupleInfo = id => rpc('couple_invite_info', { p_id: id });
 export const jointList = () => rpc('joint_list', {});
 export const jointPropose = (k, t, tg, sp) => rpc('joint_propose', { p_kind: k, p_title: t, p_target: tg, p_split: sp });
-export const jointRespond = (id, ok) => rpc('joint_respond', { p_item: id, p_ok: ok });
+export const jointAnswer = (id, ok, why) => rpc('joint_answer', { p_item: id, p_ok: ok, p_reason: why || null });
+export const jointDismiss = id => rpc('joint_dismiss', { p_item: id });
 export const jointRequestChange = (id, t, tg, sp, arq) => rpc('joint_request_change', { p_item: id, p_title: t, p_target: tg, p_split: sp, p_archive: !!arq });
 export const jointWithdraw = id => rpc('joint_withdraw', { p_item: id });
 export const jointAddEntry = (id, v, dir, d, n) => rpc('joint_add_entry', { p_item: id, p_amount: v, p_dir: dir, p_date: d, p_note: n });
-export const jointRespondEntry = (id, ok) => rpc('joint_respond_entry', { p_entry: id, p_ok: ok });
 export const coupleAccept = id => rpc('couple_accept', { p_id: id });
 export const coupleDecline = id => rpc('couple_decline', { p_id: id });
 export const coupleLeave = () => rpc('couple_leave');

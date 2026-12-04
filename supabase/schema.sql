@@ -102,3 +102,5 @@ grant select on public.bank_invs to authenticated;
 -- convite_link_expira_e_outro_email: couple_invites.expires_at (7 dias), cadastro libera com convite valido (raw_user_meta_data.invite), couple_accept por link, couple_invite_info.
 
 -- casal_juntos_com_aprovacao / casal_juntos_acerto_despesa: joint_items, joint_entries (leitura so pelos dois; escrita so por RPC: joint_propose/respond/request_change/withdraw/add_entry/respond_entry/list).
+
+-- casal_objetivos_respostas: joint_propose (so objetivos), joint_answer (aprova/recusa com motivo e aviso), joint_dismiss, joint_list (inclui recusados para quem pediu).

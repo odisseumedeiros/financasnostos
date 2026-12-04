@@ -161,7 +161,7 @@ const closeVsw = () => { $('#vswp')?.remove(); };
 function openVsw() {
   closeVsw(); const d = document.createElement('div'); d.id = 'vswp';
   const sub = { eu: 'Suas finanças', ela: 'O que foi compartilhado com você', casal: myName() + ' + ' + ptName() };
-  d.innerHTML = `<div class="dial-bg" data-a="vswx"></div><div class="dial-items vsw-items" role="menu">${['eu', 'ela', 'casal'].map((k, n) => `<button role="menuitem" data-a="vm" data-id="${k}" class="dial-it" style="--i:${n};${S.vm === k ? 'border-color:rgb(var(--v5));border-width:2px' : ''}"><span class="dial-ic">${k === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(k).slice(0, 1).toUpperCase())}</b>`}</span><span class="text-left leading-tight"><span class="block">${esc(vsLabel(k))}</span><span class="block text-[11px] font-normal text-neutral-400">${esc(sub[k])}</span></span></button>`).join('')}</div>`;
+  d.innerHTML = `<div class="dial-bg" data-a="vswx"></div><div class="dial-items vsw-items" role="menu">${['eu', 'ela', 'casal'].map((k, n) => `<button role="menuitem" data-a="vm" data-id="${k}" class="dial-it" style="--i:${n};${S.vm === k ? 'border-color:rgb(var(--v5));border-width:2px' : ''}"><span class="dial-ic">${k === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(k).slice(0, 1).toUpperCase())}</b>`}</span><span class="text-left leading-tight"><span class="block">${esc(vsLabel(k))}</span><span class="block text-[11px] font-normal text-neutral-400">${esc(sub[k])}</span></span></button>`).join('')}<button role="menuitem" data-a="jgo" class="dial-it" style="--i:3"><span class="dial-ic">${ic('target', 'w-5 h-5')}</span><span class="text-left leading-tight"><span class="block">Objetivos em conjunto</span><span class="block text-[11px] font-normal text-neutral-400">${(S.jn?.list || []).filter(i => i.status === 'active').length} ativo(s)${jnTodo().length ? ' · ' + jnTodo().length + ' aguardando você' : ''}</span></span></button></div>`;
   document.body.appendChild(d);
 }
 
@@ -275,7 +275,7 @@ function render() {
   });
   const hi = () => { const h = new Date().getHours(); return `<button data-a="sub" data-id="geral" class="inline-flex items-center gap-2 text-left" aria-label="Perfil">${avatar(32)}<span>` + 'Olá, ' + (localStorage.nome ? esc(localStorage.nome) + ', ' : '') + 'bem-vindo de volta' + '</span></button>'; };
   $('#title').innerHTML = S.view === 'dashboard' ? hi() : S.view === 'more' ? 'Mais' : NAV.find(n => n[0] === S.view)[2];
-  $('#subtitle').textContent = { casal: 'Convite, compartilhamento e metas a dois', metas: 'Limites de gastos por categoria', dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', insights: 'O que merece sua atenção hoje', settings: 'Preferências e cadastros' }[S.view];
+  $('#subtitle').textContent = { casal: 'Objetivos a dois, convite e compartilhamento', metas: 'Limites de gastos por categoria', dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', insights: 'O que merece sua atenção hoje', settings: 'Preferências e cadastros' }[S.view];
   if (S.view === 'dashboard') { const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
     const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
     if (r > 0 && d > 0 && top) $('#subtitle').textContent = `${ml(S.month)}: ${r >= d ? 'guardou ' + Math.round((r - d) / r * 100) + '% da renda' : 'gastou ' + Math.round((d - r) / r * 100) + '% a mais do que ganhou'} · maior gasto: ${cat(top[0]).name} (${Math.round(top[1] / d * 100)}%)`; }
@@ -286,105 +286,105 @@ function render() {
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
   else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, casal: casalView, metas: metasView, settings })[S.view]();
   if (S.vm !== 'eu' && !['settings', 'casal'].includes(S.view)) $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgb(var(--v4)/.5)">${S.vm === 'casal' ? ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"') + 'Visão <b>Casal</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
+  if (S.couple?.partner && S.jn) {
+    if (S.view === 'insights') $('#view').insertAdjacentHTML('afterbegin', jnInsights());
+    if (S.view === 'dashboard' && S.vm === 'casal') { const r = jnResumo(); if (r) { const f = $('#view').firstElementChild; if (f) f.insertAdjacentHTML('afterend', r); else $('#view').innerHTML = r; } }
+  }
   jnBanner();
 }
 
-/* ================= Juntos: metas, contas e despesas do casal (tudo novo precisa do OK do outro) ================= */
-const JK = { meta: ['Meta', 'trending'], conta: ['Conta', 'bank'], despesa: ['Despesa', 'swap'] };
+/* ================= Objetivos em conjunto (criar, editar ou arquivar precisa do OK do outro) ================= */
 const jnWho = u => u === S.jn?.me ? myName() : ptName();
 async function jnLoad() {
   if (!S.couple?.partner || !Sync.jointList) { S.jn = null; return; }
   const me = Sync.getSession()?.uid || Sync.getSession()?.user?.id;
-  try { S.jn = { list: await Sync.jointList(), me }; } catch (e) { console.warn('juntos', e); S.jn = S.jn || { list: [], me, err: true }; }
+  try { S.jn = { list: await Sync.jointList(), me }; } catch (e) { console.warn('objetivos', e); S.jn = S.jn || { list: [], me, err: true }; }
+  jnNotify();
 }
-const jnTodo = () => {
-  const me = S.jn?.me, r = [];
-  for (const i of S.jn?.list || []) {
-    if (i.status === 'pending' && i.created_by !== me) r.push({ t: 'item', i });
-    if (i.status === 'active' && i.change && i.change.by !== me) r.push({ t: 'chg', i });
-    for (const e of i.entries) if (e.status === 'pending' && e.user !== me) r.push({ t: 'ent', i, e });
-  }
-  return r;
-};
-function jnCalc(i) {
-  const ok = i.entries.filter(e => e.status === 'ok'), s = (f) => ok.filter(f).reduce((a, e) => a + +e.amount, 0);
-  if (i.kind === 'despesa') {
-    const c = i.created_by, paidC = s(e => e.dir === 'in' && e.user === c), paidO = s(e => e.dir === 'in' && e.user !== c), total = paidC + paidO;
-    const outC = s(e => e.dir === 'out' && e.user === c), outO = s(e => e.dir === 'out' && e.user !== c);
-    const owedToC = paidC - total * i.split / 100 + outC - outO; // >0: o outro deve ao criador
-    return { total, paidC, paidO, owedToC };
-  }
-  return { total: s(e => e.dir === 'in') - s(e => e.dir === 'out') };
+const jnTodo = () => { const me = S.jn?.me, r = []; for (const i of S.jn?.list || []) { if (i.status === 'pending' && i.created_by !== me) r.push({ t: 'item', i }); if (i.status === 'active' && i.change && i.change.by !== me) r.push({ t: 'chg', i }); } return r; };
+const jnNotes = () => (S.jn?.list || []).filter(i => i.notice && i.notice.to === S.jn.me);
+const jnNoteTx = i => { const n = i.notice, w = `<b>${esc(jnWho(n.by))}</b>`, t = `“${esc(i.title)}”`;
+  return { item_ok: `${w} aprovou o objetivo ${t}`, item_no: `${w} recusou o objetivo ${t}`, chg_ok: `${w} aprovou a alteração em ${t}`, chg_no: `${w} recusou ${n.archive ? 'arquivar' : 'alterar'} ${t}`, arq_ok: `${w} aprovou arquivar ${t}` }[n.type] || ''; };
+function jnNotify() { // avisa uma vez (notificação do aparelho, se os lembretes estiverem ligados)
+  if (!S.jn) return; let seen; try { seen = JSON.parse(localStorage.cl_jn_seen || '[]'); } catch { seen = []; }
+  const ids = [...jnTodo().map(x => 'p' + x.i.id + (x.i.change?.by ? 'c' : '')), ...jnNotes().map(i => 'n' + i.id + i.notice.type)], novos = ids.filter(x => !seen.includes(x));
+  if (!novos.length) return; localStorage.cl_jn_seen = JSON.stringify(ids);
+  if (!seen.length && !localStorage.cl_jn_init) { localStorage.cl_jn_init = '1'; return; }
+  const n = jnNotes().filter(i => novos.includes('n' + i.id + i.notice.type))[0], p = jnTodo()[0];
+  try { notify(n ? jnNoteTx(n).replace(/<[^>]+>/g, '') : `${novos.length} pedido(s) de objetivo aguardando o seu OK`, 'casal'); } catch { }
 }
-const jnTxt = (i, e) => {
-  const v = brl(e.amount), n = e.note ? ` (${esc(e.note)})` : '';
-  return i.kind === 'conta' ? `retirar ${v} de “${esc(i.title)}”${n}` : e.dir === 'out' ? `acertar ${v} com você em “${esc(i.title)}”${n}` : `registrou ${v} pagos em “${esc(i.title)}”${n}`;
-};
-function jnForm(o, cb) { // pop-up simples de formulário
+const jnAge = i => Math.floor((Date.now() - new Date(i.created_at)) / 864e5);
+function jnForm(o, cb) {
   $('#jnf')?.remove(); const d = document.createElement('div'); d.id = 'jnf'; d.className = 'fpbd'; d.dataset.a = 'jnfx';
   d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);padding:1.2rem" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><p class="text-lg font-semibold mb-1">${esc(o.title)}</p>${o.hint ? `<p class="text-xs text-neutral-400 mb-3">${o.hint}</p>` : ''}<div class="flex flex-col gap-2.5 mb-3">${o.fields.map(f => `<label class="text-xs text-neutral-400 flex flex-col gap-1">${esc(f.l)}<input class="inp" data-k="${f.k}" type="${f.t || 'text'}" ${f.m ? 'inputmode="decimal"' : ''} placeholder="${esc(f.p || '')}" value="${esc(f.v || '')}" maxlength="60"></label>`).join('')}</div><div class="flex gap-2"><button class="btn btn-p flex-1" data-a="jnfok">${esc(o.ok || 'Salvar')}</button><button class="btn flex-1" data-a="jnfx">Cancelar</button></div></div>`;
   d._cb = cb; document.body.appendChild(d); d.querySelector('input')?.focus();
 }
 async function jnRun(fn) { try { await fn(); await jnLoad(); render(); return true; } catch (x) { alert((x.message || x) + ''); return false; } }
-const jnNew = k => {
-  const f = [{ k: 't', l: k === 'meta' ? 'Nome da meta' : k === 'conta' ? 'Nome da conta' : 'Nome da despesa', p: k === 'meta' ? 'Ex.: Viagem de aniversário' : k === 'conta' ? 'Ex.: Reserva de emergência' : 'Ex.: Aluguel' }];
-  if (k === 'meta') f.push({ k: 'v', l: 'Valor da meta (R$)', p: '0,00', m: 1 });
-  if (k === 'despesa') f.push({ k: 'p', l: 'Sua parte nessa despesa (%)', v: '50', t: 'number' });
-  jnForm({ title: k === 'meta' ? 'Nova meta a dois' : k === 'conta' ? 'Nova conta do casal' : 'Nova despesa do casal', hint: `${esc(ptName())} precisa aprovar antes de valer.`, fields: f, ok: 'Enviar para aprovação' }, v => {
-    if (!v.t.trim()) throw 'Dê um nome.'; const tg = k === 'meta' ? numBR(v.v) : null; if (k === 'meta' && !(tg > 0)) throw 'Informe o valor da meta.';
-    const sp = k === 'despesa' ? Math.round(+v.p) : 50; if (!(sp >= 0 && sp <= 100)) throw 'A parte deve ficar entre 0 e 100.';
-    return jnRun(() => Sync.jointPropose(k, v.t.trim(), tg, sp));
-  });
-};
-const jnEnt = (i, dir) => {
-  const des = i.kind === 'despesa', acerto = des && dir === 'out';
-  jnForm({ title: dir === 'out' ? (acerto ? 'Acerto entre vocês' : 'Retirar da conta') : (des ? 'Registrar pagamento' : 'Guardar dinheiro'), hint: dir === 'in' && !des ? 'Aportes valem na hora.' : `${esc(ptName())} precisa aprovar.`,
-    fields: [{ k: 'v', l: acerto ? 'Quanto você passou para ' + esc(ptName()) + ' (R$)' : 'Valor (R$)', p: '0,00', m: 1 }, { k: 'd', l: 'Data', t: 'date', v: new Date().toISOString().slice(0, 10) }, { k: 'n', l: 'Observação (opcional)' }], ok: 'Salvar' }, v => {
-      const n = numBR(v.v); if (!(n > 0)) throw 'Informe o valor.'; return jnRun(() => Sync.jointAddEntry(i.id, n, dir, v.d || null, v.n || null));
-    });
-};
+const jnNew = (pre = {}) => jnForm({ title: 'Novo objetivo em conjunto', hint: `${esc(ptName())} precisa aprovar antes de valer.`, ok: 'Enviar para aprovação',
+  fields: [{ k: 't', l: 'Nome do objetivo', p: 'Ex.: Viagem de aniversário', v: pre.t }, { k: 'v', l: 'Quanto vocês querem juntar (R$)', p: '0,00', m: 1, v: pre.v }] }, v => {
+  if (!v.t.trim()) throw 'Dê um nome ao objetivo.'; const tg = numBR(v.v); if (!(tg > 0)) throw 'Informe o valor do objetivo.';
+  return jnRun(() => Sync.jointPropose('meta', v.t.trim(), tg, 50)); });
+const jnAporte = i => jnForm({ title: 'Guardar em “' + i.title + '”', hint: 'O aporte vale na hora e aparece para os dois.', ok: 'Guardar',
+  fields: [{ k: 'v', l: 'Valor (R$)', p: '0,00', m: 1 }, { k: 'd', l: 'Data', t: 'date', v: new Date().toISOString().slice(0, 10) }, { k: 'n', l: 'Observação (opcional)' }] }, v => {
+  const n = numBR(v.v); if (!(n > 0)) throw 'Informe o valor.'; return jnRun(() => Sync.jointAddEntry(i.id, n, 'in', v.d || null, v.n || null)); });
+const jnNo = id => jnForm({ title: 'Recusar', hint: `${esc(ptName())} vai receber um aviso.`, ok: 'Recusar', fields: [{ k: 'r', l: 'Motivo (opcional)', p: 'Ex.: vamos deixar para depois da reforma' }] }, v => jnRun(() => Sync.jointAnswer(id, false, v.r.trim() || null)));
+const jnSum = i => i.entries.reduce((s, e) => s + +e.amount, 0);
+function jnForecast(i) { // média dos aportes dos últimos 90 dias
+  const lim = Date.now() - 90 * 864e5, m = i.entries.filter(e => new Date(e.date) >= lim).reduce((s, e) => s + +e.amount, 0) / 3, falta = Math.max(0, i.target - jnSum(i));
+  if (falta <= 0) return 'Objetivo alcançado 🎉'; if (m <= 0) return 'Sem aportes recentes para prever o prazo';
+  const mm = Math.ceil(falta / m); return `No ritmo atual: ${mm >= 24 ? Math.round(mm / 12 * 10) / 10 + ' anos' : mm + (mm === 1 ? ' mês' : ' meses')}`;
+}
+function jnCardAtivo(i, full) {
+  const me = S.jn.me, s = jnSum(i), pc = Math.max(0, Math.min(100, s / i.target * 100)), por = [me, S.couple.partner.id].map(u => [u, i.entries.filter(e => e.user === u).reduce((a, e) => a + +e.amount, 0)]);
+  const es = i.entries.slice(0, 4).map(e => `<li class="flex justify-between gap-2 text-xs"><span class="truncate">${esc(jnWho(e.user))} · ${String(e.date).slice(8, 10)}/${String(e.date).slice(5, 7)}${e.note ? ' · ' + esc(e.note) : ''}</span><span>+${brl(e.amount)}</span></li>`).join('');
+  return `<div class="card"><div class="flex items-center gap-2 mb-2"><span class="dial-ic" style="width:2rem;height:2rem">${ic('heart', 'w-4 h-4')}</span><p class="font-semibold flex-1 truncate">${esc(i.title)}</p></div>
+  <p class="text-2xl font-bold">${brl(s)} <span class="text-sm font-normal text-neutral-400">de ${brl(i.target)}</span></p><div class="h-2 rounded-full bg-bg3 my-2 overflow-hidden"><div style="width:${pc}%;height:100%;background:rgb(var(--v5))"></div></div>
+  <p class="text-xs text-neutral-400">${Math.round(pc)}% · faltam ${brl(Math.max(0, i.target - s))} · ${jnForecast(i)}</p>
+  <p class="text-xs mt-1">${por.map(([u, v]) => `${esc(jnWho(u))}: <b>${brl(v)}</b>`).join(' · ')}</p>
+  ${i.change ? '<p class="text-[11px] mt-1" style="color:rgb(var(--v4))">Alteração aguardando resposta</p>' : ''}
+  ${full ? `<div class="flex gap-2 my-3"><button class="btn btn-p !py-1.5 !px-3 text-sm" data-a="jent" data-id="${i.id}">Guardar</button></div>${es ? `<ul class="flex flex-col gap-1 mb-2">${es}</ul>` : ''}${i.change ? '' : `<div class="flex gap-3 text-xs text-neutral-400"><button data-a="jedit" data-id="${i.id}" class="underline">Editar (pede OK)</button><button data-a="jarq" data-id="${i.id}" class="underline">Arquivar (pede OK)</button></div>`}` : ''}</div>`;
+}
+const jnNoteCard = i => `<div class="card !p-3" style="border-color:rgb(var(--v4)/.6)"><p class="text-sm mb-1">${/_no$/.test(i.notice.type) ? '💔 ' : '✅ '}${jnNoteTx(i)}</p>${i.notice.reason ? `<p class="text-xs text-neutral-400 mb-2">Motivo: “${esc(i.notice.reason)}”</p>` : ''}<div class="flex gap-2">${i.notice.type === 'item_no' ? `<button class="btn btn-p !py-1.5 !px-3 text-sm" data-a="jre" data-id="${i.id}">Ajustar e reenviar</button>` : ''}<button class="btn !py-1.5 !px-3 text-sm" data-a="jdis" data-id="${i.id}">Ok</button></div></div>`;
 function juntos() {
   const el = $('#cbody') || $('#view'), p = S.couple?.partner;
-  if (!p) { el.innerHTML = `<div class="card text-center"><span class="dial-ic" style="width:3.5rem;height:3.5rem;margin:0 auto .6rem">${ic('heart', 'w-6 h-6')}</span><p class="font-semibold mb-1">Metas e contas a dois</p><p class="text-sm text-neutral-400 mb-3">Convide a pessoa para criar metas, contas e despesas juntos.</p><button class="btn btn-p" data-a="cptab" data-id="share">Convidar</button></div>`; return; }
+  if (!p) { el.innerHTML = `<div class="card text-center"><span class="dial-ic" style="width:3.5rem;height:3.5rem;margin:0 auto .6rem">${ic('heart', 'w-6 h-6')}</span><p class="font-semibold mb-1">Objetivos em conjunto</p><p class="text-sm text-neutral-400 mb-3">Convide a pessoa para juntar dinheiro por objetivos, como uma viagem ou a casa própria.</p><button class="btn btn-p" data-a="cptab" data-id="share">Convidar</button></div>`; return; }
   if (!S.jn) { el.innerHTML = '<div class="card text-sm text-neutral-400">Carregando…</div>'; jnLoad().then(() => { if (S.view === 'casal') casalView(); }); return; }
-  const me = S.jn.me, L = S.jn.list, td = jnTodo(), btn = (a, id, l, c = 'btn', x = '') => `<button class="${c} !py-1.5 !px-3 text-sm" data-a="${a}" data-id="${id}" ${x}>${l}</button>`;
-  const todo = td.map(x => {
-    const i = x.i, who = esc(jnWho(x.t === 'item' ? i.created_by : x.t === 'chg' ? i.change.by : x.e.user));
-    let tx, a, b;
-    if (x.t === 'item') { tx = `<b>${who}</b> propõe ${JK[i.kind][0].toLowerCase()} “${esc(i.title)}”${i.kind === 'meta' ? ' de ' + brl(i.target) : ''}${i.kind === 'despesa' ? ` — parte de ${esc(jnWho(i.created_by))}: ${i.split}%` : ''}`; a = 'jok'; b = 'jno'; }
-    else if (x.t === 'chg') { const c = i.change; tx = `<b>${who}</b> quer ${c.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”${c.title ? ' → ' + esc(c.title) : ''}${c.target ? ' · meta ' + brl(c.target) : ''}${c.split != null ? ' · parte ' + c.split + '%' : ''}`; a = 'jok'; b = 'jno'; }
-    else { tx = `<b>${who}</b> quer ${jnTxt(i, x.e)}`; a = 'jeok'; b = 'jeno'; }
-    const id = x.t === 'ent' ? x.e.id : i.id;
-    return `<div class="card !p-3" style="border-color:rgb(var(--v4)/.6)"><p class="text-sm mb-2">${tx}</p><div class="flex gap-2">${btn(a, id, 'Aprovar', 'btn btn-p')}${btn(b, id, 'Recusar')}</div></div>`;
-  }).join('');
-  const wait = L.filter(i => (i.status === 'pending' && i.created_by === me) || (i.status === 'active' && i.change?.by === me)).map(i => `<div class="card !p-3 flex items-center gap-2 text-sm"><span class="flex-1 min-w-0">Aguardando <b>${esc(ptName())}</b>: ${i.status === 'pending' ? 'nova ' + JK[i.kind][0].toLowerCase() : i.change.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”</span>${btn('jwd', i.id, 'Retirar')}</div>`).join('');
-  const act = L.filter(i => i.status === 'active').map(i => {
-    const c = jnCalc(i), pend = i.change ? `<p class="text-[11px] mt-1" style="color:rgb(var(--v4))">Alteração aguardando resposta</p>` : '';
-    let body = '', acts = '';
-    if (i.kind === 'meta') { const pc = Math.max(0, Math.min(100, c.total / i.target * 100)); body = `<p class="text-2xl font-bold">${brl(c.total)} <span class="text-sm font-normal text-neutral-400">de ${brl(i.target)}</span></p><div class="h-2 rounded-full bg-bg3 my-2 overflow-hidden"><div style="width:${pc}%;height:100%;background:rgb(var(--v5))"></div></div><p class="text-xs text-neutral-400">${Math.round(pc)}% · faltam ${brl(Math.max(0, i.target - c.total))}</p>`; acts = btn('jent', i.id, 'Guardar', 'btn btn-p', 'data-dir="in"'); }
-    else if (i.kind === 'conta') { body = `<p class="text-2xl font-bold">${brl(c.total)}</p><p class="text-xs text-neutral-400">saldo da conta dos dois</p>`; acts = btn('jent', i.id, 'Guardar', 'btn btn-p', 'data-dir="in"') + btn('jent', i.id, 'Retirar', 'btn', 'data-dir="out"'); }
-    else { const cr = jnWho(i.created_by), ot = jnWho(i.created_by === me ? S.couple.partner.id : me), d = c.owedToC, tx = Math.abs(d) < .005 ? 'Tudo certo entre vocês' : d > 0 ? `${esc(ot)} deve <b>${brl(d)}</b> a ${esc(cr)}` : `${esc(cr)} deve <b>${brl(-d)}</b> a ${esc(ot)}`;
-      body = `<p class="text-2xl font-bold">${brl(c.total)} <span class="text-sm font-normal text-neutral-400">pagos</span></p><p class="text-xs text-neutral-400">${esc(cr)} ${i.split}% · ${esc(ot)} ${100 - i.split}%</p><p class="text-sm mt-1" style="color:rgb(var(--v4))">${tx}</p>`; acts = btn('jent', i.id, 'Paguei', 'btn btn-p', 'data-dir="in"') + btn('jent', i.id, 'Acertamos', 'btn', 'data-dir="out"'); }
-    const es = i.entries.slice(0, 4).map(e => `<li class="flex justify-between gap-2 text-xs"><span class="truncate">${esc(jnWho(e.user))} · ${String(e.date).slice(8, 10)}/${String(e.date).slice(5, 7)}${e.note ? ' · ' + esc(e.note) : ''}${e.status === 'pending' ? ' <i style="color:rgb(var(--v4))">(aguardando OK)</i>' : ''}</span><span class="${e.dir === 'out' ? 'text-rose-300' : ''}">${e.dir === 'out' ? '−' : '+'}${brl(e.amount)}</span></li>`).join('');
-    return `<div class="card"><div class="flex items-center gap-2 mb-2"><span class="dial-ic" style="width:2rem;height:2rem">${ic(JK[i.kind][1], 'w-4 h-4')}</span><p class="font-semibold flex-1 truncate">${esc(i.title)}</p><span class="text-[11px] text-neutral-400">${JK[i.kind][0]}</span></div>${body}${pend}<div class="flex flex-wrap gap-2 my-3">${acts}</div>${es ? `<ul class="flex flex-col gap-1 mb-2">${es}</ul>` : ''}${i.change ? '' : `<div class="flex gap-3 text-xs text-neutral-400"><button data-a="jedit" data-id="${i.id}" class="underline">Editar (pede OK)</button><button data-a="jarq" data-id="${i.id}" class="underline">Arquivar (pede OK)</button></div>`}</div>`;
-  }).join('');
-  el.innerHTML = `<div class="card !p-3 text-xs text-neutral-400">${ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"')}Metas, contas e despesas dos dois. Tudo novo, alteração ou retirada precisa do OK de <b>${esc(ptName())}</b>.</div>
-  <div class="flex gap-2 my-3"><button class="btn btn-p flex-1" data-a="jnew" data-id="meta">+ Meta</button><button class="btn flex-1" data-a="jnew" data-id="conta">+ Conta</button><button class="btn flex-1" data-a="jnew" data-id="despesa">+ Despesa</button></div>
-  ${S.jn.err ? '<div class="card text-sm text-neutral-400 mb-3">Não consegui atualizar agora. Mostrando o que já estava salvo.</div>' : ''}
-  ${todo ? `<p class="kick px-1">Aguardando você (${td.length})</p><div class="flex flex-col gap-2 mb-3">${todo}</div>` : ''}${wait ? `<p class="kick px-1">Aguardando ${esc(ptName())}</p><div class="flex flex-col gap-2 mb-3">${wait}</div>` : ''}
-  <div class="flex flex-col gap-3">${act || (!todo && !wait ? '<div class="card text-sm text-neutral-400 text-center">Nada por aqui ainda. Comece criando uma meta, como uma viagem, ou uma conta para a reserva dos dois.</div>' : '')}</div>`;
+  const me = S.jn.me, L = S.jn.list, td = jnTodo(), nt = jnNotes(), btn = (a, id, l, c = 'btn') => `<button class="${c} !py-1.5 !px-3 text-sm" data-a="${a}" data-id="${id}">${l}</button>`;
+  const todo = td.map(x => { const i = x.i, c = i.change, idade = jnAge(i), tx = x.t === 'item' ? `<b>${esc(jnWho(i.created_by))}</b> propõe o objetivo “${esc(i.title)}” de ${brl(i.target)}` : `<b>${esc(jnWho(c.by))}</b> quer ${c.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”${c.title ? ' → ' + esc(c.title) : ''}${c.target ? ' · meta ' + brl(c.target) : ''}`;
+    return `<div class="card !p-3" style="border-color:rgb(var(--v4)/.6)"><p class="text-sm mb-2">${tx}${idade >= 3 ? ` <span class="text-[11px]" style="color:rgb(var(--v4))">· aguardando há ${idade} dias</span>` : ''}</p><div class="flex gap-2">${btn('jok', i.id, 'Aprovar', 'btn btn-p')}${btn('jno', i.id, 'Recusar')}</div></div>`; }).join('');
+  const wait = L.filter(i => (i.status === 'pending' && i.created_by === me) || (i.status === 'active' && i.change?.by === me)).map(i => `<div class="card !p-3 flex items-center gap-2 text-sm"><span class="flex-1 min-w-0">Aguardando <b>${esc(ptName())}</b>: ${i.status === 'pending' ? 'novo objetivo' : i.change.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”</span>${btn('jwd', i.id, 'Retirar')}</div>`).join('');
+  const act = L.filter(i => i.status === 'active').map(i => jnCardAtivo(i, true)).join('');
+  el.innerHTML = `<div class="card !p-3 text-xs text-neutral-400">${ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"')}Objetivos que vocês juntam a dois. Criar, alterar ou arquivar precisa do OK de <b>${esc(ptName())}</b>; os aportes valem na hora.</div>
+  <button class="btn btn-p w-full my-3" data-a="jnew">+ Novo objetivo</button>${S.jn.err ? '<div class="card text-sm text-neutral-400 mb-3">Não consegui atualizar agora. Mostrando o que já estava salvo.</div>' : ''}
+  ${nt.length ? `<p class="kick px-1">Respostas</p><div class="flex flex-col gap-2 mb-3">${nt.map(jnNoteCard).join('')}</div>` : ''}${todo ? `<p class="kick px-1">Aguardando você (${td.length})</p><div class="flex flex-col gap-2 mb-3">${todo}</div>` : ''}${wait ? `<p class="kick px-1">Aguardando ${esc(ptName())}</p><div class="flex flex-col gap-2 mb-3">${wait}</div>` : ''}
+  <div class="flex flex-col gap-3">${act || (!todo && !wait && !nt.length ? '<div class="card text-sm text-neutral-400 text-center">Nada por aqui ainda. Que tal começar por um objetivo, como a viagem dos sonhos ou a reserva dos dois?</div>' : '')}</div>`;
+}
+function jnResumo() { // Início e Insights na visão Casal
+  const act = (S.jn?.list || []).filter(i => i.status === 'active'); if (!act.length) return '';
+  const tot = act.reduce((s, i) => s + jnSum(i), 0), alvo = act.reduce((s, i) => s + i.target, 0);
+  return `<p class="kick px-1">Objetivos em conjunto</p><div class="card"><div class="flex items-baseline gap-2"><span class="text-xl font-bold">${brl(tot)}</span><span class="text-xs text-neutral-400">de ${brl(alvo)} · ${act.length} objetivo(s)</span></div>${act.map(i => { const s = jnSum(i), pc = Math.min(100, s / i.target * 100); return `<div class="mt-3"><div class="flex justify-between text-xs"><span>${esc(i.title)}</span><span class="text-neutral-400">${brl(s)} / ${brl(i.target)}</span></div><div class="h-2 rounded-full bg-bg3 my-1 overflow-hidden"><div style="width:${pc}%;height:100%;background:rgb(var(--v5))"></div></div><p class="text-[11px] text-neutral-400">${jnForecast(i)}</p></div>`; }).join('')}<button data-a="jgo" class="btn w-full mt-3 !py-1.5 text-sm">Abrir objetivos</button></div>`;
+}
+function jnInsights() { // "Respostas do casal" + relatório na visão Casal
+  if (!S.couple?.partner || !S.jn) return '';
+  const me = S.jn.me, L = S.jn.list, nt = jnNotes(), td = jnTodo(), wait = L.filter(i => (i.status === 'pending' && i.created_by === me) || (i.status === 'active' && i.change?.by === me));
+  let h = '';
+  if (nt.length || td.length || wait.length) h += `<p class="kick px-1">Respostas do casal</p><div class="flex flex-col gap-2">${nt.map(jnNoteCard).join('')}${td.length ? `<button data-a="jgo" class="card !p-3 text-sm text-left">${td.length} pedido(s) aguardando o seu OK ›</button>` : ''}${wait.map(i => `<div class="card !p-3 text-sm">⏳ Aguardando <b>${esc(ptName())}</b>: “${esc(i.title)}”</div>`).join('')}</div>`;
+  if (S.vm === 'casal') { const act = L.filter(i => i.status === 'active'); if (act.length) { const por = [me, S.couple.partner.id].map(u => [u, act.reduce((a, i) => a + i.entries.filter(e => e.user === u).reduce((s, e) => s + +e.amount, 0), 0)]), tt = por[0][1] + por[1][1];
+    h += `<p class="kick px-1 mt-3">Quem coloca nos objetivos</p><div class="card"><div class="flex h-3 rounded-full overflow-hidden bg-bg3 mb-2"><div style="width:${tt ? por[0][1] / tt * 100 : 50}%;background:rgb(var(--v5))"></div><div style="width:${tt ? por[1][1] / tt * 100 : 50}%;background:rgb(251 191 160)"></div></div>${por.map(([u, v]) => `<div class="flex justify-between text-sm"><span>${esc(jnWho(u))}</span><b>${brl(v)}${tt ? ' · ' + (u === me ? Math.round(v / tt * 100) : 100 - Math.round(por[0][1] / tt * 100)) + '%' : ''}</b></div>`).join('')}</div>`; } }
+  return h ? `<div class="flex flex-col gap-2 mb-3">${h}</div>` : '';
 }
 function casalView() {
   const p = S.couple?.partner, tab = p ? (S.cpTab || 'juntos') : 'share', tb = (k, l) => `<button data-a="cptab" data-id="${k}" class="btn flex-1 ${tab === k ? 'btn-p' : ''}">${l}</button>`;
-  $('#view').innerHTML = (p ? `<div class="flex gap-2 mb-3">${tb('juntos', 'Juntos')}${tb('share', 'Convite e compartilhamento')}</div>` : '') + '<div id="cbody"></div>';
+  $('#view').innerHTML = (p ? `<div class="flex gap-2 mb-3">${tb('juntos', 'Objetivos')}${tb('share', 'Convite e compartilhamento')}</div>` : '') + '<div id="cbody"></div>';
   if (tab === 'juntos') return juntos();
   $('#cbody').innerHTML = '<div id="sub"></div>'; subCasal();
 }
 function metasView() { $('#view').innerHTML = '<div id="sub"></div>'; subMetas(); }
-function jnBanner() { // aviso no topo de qualquer tela: pedidos de aprovação e boas-novas do convite
-  const td = jnTodo(), note = localStorage.cl_note, el = $('#view'); document.querySelector('#bottom [data-id=more]')?.classList.toggle('jn-dot', td.length > 0 && !(S.view === 'casal' && S.cpTab !== 'share'));
+function jnBanner() { // aviso no topo de qualquer tela
+  const td = jnTodo(), nt = jnNotes(), note = localStorage.cl_note, el = $('#view'), fora = S.view === 'casal' && S.cpTab !== 'share'; document.querySelector('#bottom [data-id=more]')?.classList.toggle('jn-dot', (td.length + nt.length) > 0 && !fora);
   if (note) el.insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-sm flex items-center gap-2" style="border-color:rgb(var(--v4)/.6)">${ic('heart', 'w-4 h-4')}<span class="flex-1">${esc(note)}</span><button class="btn !py-1 !px-3 text-xs" data-a="notex">Ok</button></div>`);
-  if (td.length && !(S.view === 'casal' && S.cpTab !== 'share')) el.insertAdjacentHTML('afterbegin', `<button data-a="jgo" class="card !p-3 mb-3 text-sm w-full text-left flex items-center gap-2" style="border-color:rgb(var(--v4)/.6)">${ic('heart', 'w-4 h-4')}<span class="flex-1"><b>${td.length}</b> ${td.length > 1 ? 'pedidos aguardando' : 'pedido aguardando'} o seu OK em Casal</span><span>›</span></button>`);
+  if (!fora && S.view !== 'insights') { if (nt.length) el.insertAdjacentHTML('afterbegin', `<div class="flex flex-col gap-2 mb-3">${nt.slice(0, 2).map(jnNoteCard).join('')}</div>`);
+    if (td.length) el.insertAdjacentHTML('afterbegin', `<button data-a="jgo" class="card !p-3 mb-3 text-sm w-full text-left flex items-center gap-2" style="border-color:rgb(var(--v4)/.6)">${ic('heart', 'w-4 h-4')}<span class="flex-1"><b>${td.length}</b> ${td.length > 1 ? 'pedidos aguardando' : 'pedido aguardando'} o seu OK em objetivos</span><span>›</span></button>`); }
 }
 
 /* ================= Views ================= */
@@ -1758,16 +1758,18 @@ document.addEventListener('click', async e => {
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); try { const iid = await Sync.coupleInvite(em, localStorage.nome || ''); await cpRefresh(); render(); await invShare(iid); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cplink': { const o = (S.couple?.pending_out || []).find(x => x.id === id); try { const iid = o ? await Sync.coupleInvite(o.email, localStorage.nome || '') : id; await invShare(iid); } catch (e) { alert(e.message || e); } break; }
     case 'cptab': S.cpTab = id; casalView(); break;
-    case 'jgo': S.cpTab = 'juntos'; S.view = 'casal'; render(); scrollTo(0, 0); break;
+    case 'jgo': closeVsw(); S.cpTab = 'juntos'; S.view = 'casal'; render(); scrollTo(0, 0); break;
     case 'notex': localStorage.removeItem('cl_note'); render(); break;
-    case 'jnew': jnNew(id); break;
-    case 'jok': case 'jno': jnRun(() => Sync.jointRespond(id, a === 'jok')); break;
-    case 'jeok': case 'jeno': jnRun(() => Sync.jointRespondEntry(id, a === 'jeok')); break;
+    case 'jnew': jnNew(); break;
+    case 'jok': jnRun(() => Sync.jointAnswer(id, true)); break;
+    case 'jno': jnNo(id); break;
+    case 'jdis': jnRun(() => Sync.jointDismiss(id)); break;
+    case 'jre': { const i = S.jn?.list.find(x => x.id === id); if (i) { await Sync.jointDismiss(id).catch(() => { }); jnNew({ t: i.title, v: String(i.target).replace('.', ',') }); } break; }
     case 'jwd': jnRun(() => Sync.jointWithdraw(id)); break;
-    case 'jent': { const i = S.jn?.list.find(x => x.id === id); if (i) jnEnt(i, b.dataset.dir); break; }
+    case 'jent': { const i = S.jn?.list.find(x => x.id === id); if (i) jnAporte(i); break; }
     case 'jarq': if (confirm('Pedir para arquivar? ' + ptName() + ' precisa aprovar.')) jnRun(() => Sync.jointRequestChange(id, null, null, null, true)); break;
-    case 'jedit': { const i = S.jn?.list.find(x => x.id === id); if (!i) break; const f = [{ k: 't', l: 'Nome', v: i.title }]; if (i.kind === 'meta') f.push({ k: 'v', l: 'Valor da meta (R$)', v: String(i.target).replace('.', ','), m: 1 }); if (i.kind === 'despesa') f.push({ k: 'p', l: 'Parte de ' + jnWho(i.created_by) + ' (%)', v: String(i.split), t: 'number' });
-      jnForm({ title: 'Propor alteração', hint: esc(ptName()) + ' precisa aprovar.', fields: f, ok: 'Enviar para aprovação' }, v => { const tg = i.kind === 'meta' ? numBR(v.v) : null; if (i.kind === 'meta' && !(tg > 0)) throw 'Informe o valor da meta.'; const sp = i.kind === 'despesa' ? Math.round(+v.p) : null; if (sp != null && !(sp >= 0 && sp <= 100)) throw 'A parte deve ficar entre 0 e 100.'; return jnRun(() => Sync.jointRequestChange(id, v.t.trim() !== i.title ? v.t.trim() : null, tg !== i.target ? tg : null, sp !== i.split ? sp : null, false)); }); break; }
+    case 'jedit': { const i = S.jn?.list.find(x => x.id === id); if (!i) break;
+      jnForm({ title: 'Propor alteração', hint: esc(ptName()) + ' precisa aprovar.', fields: [{ k: 't', l: 'Nome', v: i.title }, { k: 'v', l: 'Valor do objetivo (R$)', v: String(i.target).replace('.', ','), m: 1 }], ok: 'Enviar para aprovação' }, v => { const tg = numBR(v.v); if (!(tg > 0)) throw 'Informe o valor.'; return jnRun(() => Sync.jointRequestChange(id, v.t.trim() !== i.title ? v.t.trim() : null, tg !== +i.target ? tg : null, null, false)); }); break; }
     case 'jnfx': if (e.target === b || b.tagName === 'BUTTON') $('#jnf')?.remove(); break;
     case 'jnfok': { const d = $('#jnf'), v = {}; d.querySelectorAll('[data-k]').forEach(x => v[x.dataset.k] = x.value); try { const r = await d._cb(v); if (r !== false) d.remove(); } catch (x) { alert((x.message || x) + ''); } break; }
     case 'invshx': if (e.target === b || b.tagName === 'BUTTON') $('#invsh')?.remove(); break;
