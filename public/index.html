@@ -18,6 +18,7 @@
     html[data-pal=gbs]{--v3:247 181 138;--v4:240 138 75;--v5:232 104 30;--i3:207 217 238;--i4:164 178 212;--i5:143 161 201;--sec:232 104 30;--bg0:13 21 41;--bg1:26 41 73;--bg2:35 55 95;--bg3:46 69 114;--bd0:44 63 103;--bd1:64 88 135;--mut:150 160 182;--glow:232 104 30;--tx:236 238 243;--hero:linear-gradient(160deg,#26396a,#1A2949 78%);--cardg:linear-gradient(135deg,#1A2949,#002884 58%,#E8681E)}
     html[data-vm=casal]{--v3:253 205 222;--v4:244 150 182;--v5:226 104 150;--i3:251 207 232;--i4:240 150 190;--i5:214 112 160;--sec:253 186 160;--bg0:26 14 24;--bg1:37 21 34;--bg2:52 30 48;--bg3:65 39 60;--bd0:68 42 62;--bd1:90 57 83;--mut:208 172 195;--glow:236 110 160;--tx:255 241 246;--hero:linear-gradient(160deg,#6b2146,#2a1224 78%);--cardg:linear-gradient(135deg,#9d2a62,#e8639a 55%,#f7b3c2)}
     html[data-vm=ela]{--v3:253 214 196;--v4:246 166 134;--v5:232 128 96;--i3:253 224 200;--i4:244 170 130;--i5:220 130 96;--sec:250 204 160;--bg0:25 15 13;--bg1:36 23 20;--bg2:51 33 28;--bg3:64 43 36;--bd0:67 45 38;--bd1:89 62 52;--mut:208 180 165;--glow:240 140 100;--tx:255 245 240;--hero:linear-gradient(160deg,#6b3320,#2a1812 78%);--cardg:linear-gradient(135deg,#a8452a,#e8806a 55%,#f7c0a0)}
+    .jn-dot{position:relative}.jn-dot::after{content:'';position:absolute;top:6px;right:24%;width:9px;height:9px;border-radius:50%;background:rgb(var(--v5))}
     body,header.sticky,#bottom{transition:background-color .6s ease,border-color .6s ease}
     /* Retrato: menu hambúrguer (gaveta) + barra inferior. Tablet, desktop e CELULAR NA HORIZONTAL: barra lateral + grade de 12 colunas. */
     body{background:#f8fafc} .dark body{background:radial-gradient(900px 420px at 50% -8%,rgb(var(--glow)/.24),transparent 70%),rgb(var(--bg0));background-attachment:fixed;color:rgb(var(--tx))!important}
@@ -57,7 +58,7 @@
       body[data-v=dashboard] .mstep,body[data-v=transactions] .mstep,body[data-v=payments] .mstep,body[data-v=transfers] .mstep,body[data-v=cards] .mstep,body[data-v=insights] .mstep,body[data-v=investments] .mstep,body[data-v=patrimonio] .mstep,body[data-v=bancos] .mstep{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border:1px solid rgb(var(--bd0));border-radius:10px;background:rgb(var(--bg2))}
       body[data-v=dashboard] #mbtn,body[data-v=transactions] #mbtn,body[data-v=payments] #mbtn,body[data-v=transfers] #mbtn,body[data-v=cards] #mbtn,body[data-v=insights] #mbtn,body[data-v=investments] #mbtn,body[data-v=patrimonio] #mbtn,body[data-v=bancos] #mbtn{background:none;border:0;padding:0 .25rem;font-size:16px;font-weight:600;min-width:130px;justify-content:center}
       body[data-v=dashboard] #mbtn>span[aria-hidden],body[data-v=transactions] #mbtn>span[aria-hidden],body[data-v=payments] #mbtn>span[aria-hidden],body[data-v=transfers] #mbtn>span[aria-hidden],body[data-v=cards] #mbtn>span[aria-hidden],body[data-v=insights] #mbtn>span[aria-hidden],body[data-v=investments] #mbtn>span[aria-hidden],body[data-v=patrimonio] #mbtn>span[aria-hidden],body[data-v=bancos] #mbtn>span[aria-hidden]{display:none}
-      body[data-v=more] #mwrap,body[data-v=settings] #mwrap,body[data-v=dre] #mwrap{display:none}
+      body[data-v=more] #mwrap,body[data-v=settings] #mwrap,body[data-v=dre] #mwrap,body[data-v=casal] #mwrap,body[data-v=metas] #mwrap{display:none}
       #view{max-width:none!important;padding:24px 28px!important} #fab{display:none!important}
       #sbtn{width:260px!important;justify-content:flex-end!important;height:36px;border-radius:10px;background:rgb(var(--bg1));border:1px solid rgb(var(--bd0));flex-direction:row-reverse;justify-content:flex-end;gap:8px;padding:0 12px;color:rgb(var(--mut));font-size:14px;box-sizing:border-box}
       #sbtn .sl{display:inline} #sbtn svg{width:16px;height:16px}
@@ -81,7 +82,7 @@
       body[data-v=transfers] #mwrap,body[data-v=cards] #mwrap,body[data-v=insights] #mwrap,body[data-v=investments] #mwrap,body[data-v=patrimonio] #mwrap,body[data-v=bancos] #mwrap{display:flex;align-items:center}
       body[data-v=transfers] .mstep,body[data-v=cards] .mstep,body[data-v=insights] .mstep,body[data-v=investments] .mstep,body[data-v=patrimonio] .mstep,body[data-v=bancos] .mstep{display:flex}
       body[data-v=transfers] #mbtn,body[data-v=cards] #mbtn,body[data-v=insights] #mbtn,body[data-v=investments] #mbtn,body[data-v=patrimonio] #mbtn,body[data-v=bancos] #mbtn{background:none;border:0;padding:0 .25rem;font-size:1.05rem;font-weight:600;width:auto}
-      body[data-v=more] #mwrap,body[data-v=settings] #mwrap,body[data-v=dre] #mwrap{display:none}
+      body[data-v=more] #mwrap,body[data-v=settings] #mwrap,body[data-v=dre] #mwrap,body[data-v=casal] #mwrap,body[data-v=metas] #mwrap{display:none}
     }
     .dial-bg{position:fixed;inset:0;z-index:29;background:rgba(5,5,15,.55);backdrop-filter:blur(4px);animation:dfade .2s ease-out}
     .dial-items{position:fixed;z-index:29;left:0;right:0;bottom:calc(7.4rem + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:.65rem;pointer-events:none}

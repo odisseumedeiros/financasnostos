@@ -30,9 +30,9 @@ const fld = (label, html) => `<label class="block text-sm"><span class="text-sla
 const S = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], snap: [], ftype: '', fcat: '', sub: '', view: 'dashboard', month: nowDate().slice(0, 7), charts: [], plDone: new Set(), rc: [], cc: null, own: {}, pt: null, vm: localStorage.cl_vm || 'eu', couple: (() => { try { return JSON.parse(localStorage.cl_cp); } catch { return null; } })() };
 // Visões Casal (Ela/Casal) são somente leitura: qualquer gravação feita por engano é ignorada.
 { const _put = DB.put.bind(DB); let w = 0; DB.put = (st, o, silent) => { if (S.vm !== 'eu' && !silent) { if (Date.now() - w > 4000) { w = Date.now(); alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); } return Promise.resolve(o); } return _put(st, o, silent); }; }
-const MORE = ['more', 'insights', 'cards', 'transfers', 'investments', 'patrimonio', 'bancos', 'dre', 'settings']; // telas que ficam sob o "Mais" no celular
-const DNAV = [['dashboard', 'home', 'Início'], ['insights', 'bulb', 'Insights'], ['transactions', 'list', 'Transações'], ['payments', 'calendar', 'Pagamentos'], ['cards', 'card', 'Cartões'], ['transfers', 'swap', 'Transferências'], ['investments', 'trending', 'Investimentos'], ['patrimonio', 'bank', 'Patrimônio'], ['bancos', 'bank', 'Conciliação'], ['dre', 'activity', 'DRE']];
-const NAV = [['dashboard', 'grid', 'Dashboard', 'MENU PRINCIPAL'], ['insights', 'bulb', 'Insights', 'MENU PRINCIPAL'], ['cards', 'card', 'Cartões', 'MENU PRINCIPAL'], ['transfers', 'swap', 'Transferências', 'MENU PRINCIPAL'], ['transactions', 'list', 'Transações', 'MENU PRINCIPAL'], ['payments', 'calendar', 'Pagamentos', 'MENU PRINCIPAL'], ['investments', 'trending', 'Investimentos', 'MENU PRINCIPAL'], ['patrimonio', 'bank', 'Patrimônio', 'MENU PRINCIPAL'], ['bancos', 'bank', 'Conciliação', 'MENU PRINCIPAL'], ['dre', 'activity', 'DRE', 'MENU PRINCIPAL'], ['settings', 'sliders', 'Configurações', 'SISTEMA']];
+const MORE = ['more', 'insights', 'cards', 'transfers', 'investments', 'patrimonio', 'bancos', 'dre', 'casal', 'metas', 'settings']; // telas que ficam sob o "Mais" no celular
+const DNAV = [['dashboard', 'home', 'Início'], ['insights', 'bulb', 'Insights'], ['transactions', 'list', 'Transações'], ['payments', 'calendar', 'Pagamentos'], ['cards', 'card', 'Cartões'], ['transfers', 'swap', 'Transferências'], ['investments', 'trending', 'Investimentos'], ['patrimonio', 'bank', 'Patrimônio'], ['bancos', 'bank', 'Conciliação'], ['casal', 'heart', 'Casal'], ['metas', 'target', 'Metas'], ['dre', 'activity', 'DRE']];
+const NAV = [['dashboard', 'grid', 'Dashboard', 'MENU PRINCIPAL'], ['insights', 'bulb', 'Insights', 'MENU PRINCIPAL'], ['cards', 'card', 'Cartões', 'MENU PRINCIPAL'], ['transfers', 'swap', 'Transferências', 'MENU PRINCIPAL'], ['transactions', 'list', 'Transações', 'MENU PRINCIPAL'], ['payments', 'calendar', 'Pagamentos', 'MENU PRINCIPAL'], ['investments', 'trending', 'Investimentos', 'MENU PRINCIPAL'], ['patrimonio', 'bank', 'Patrimônio', 'MENU PRINCIPAL'], ['bancos', 'bank', 'Conciliação', 'MENU PRINCIPAL'], ['dre', 'activity', 'DRE', 'MENU PRINCIPAL'], ['casal', 'heart', 'Casal', 'MENU PRINCIPAL'], ['metas', 'target', 'Metas', 'MENU PRINCIPAL'], ['settings', 'sliders', 'Configurações', 'SISTEMA']];
 const bnav = () => { try { const v = JSON.parse(localStorage.bnav); if (Array.isArray(v)) { const f = v.filter(x => NAV.some(n => n[0] === x)); if (f.length >= 2) return f; } } catch {} return ['dashboard', 'investments', 'payments', 'settings']; };
 // IDs fixos nas categorias padrão evitam duplicatas ao sincronizar vários dispositivos.
 const CATS = [
@@ -109,7 +109,8 @@ async function cpRefresh() {
   if (!Sync.getSession() || !navigator.onLine || !Sync.coupleStatus) return;
   try { S.couple = await Sync.coupleStatus(); localStorage.cl_cp = JSON.stringify(S.couple); } catch (e) { console.warn('casal', e); return; }
   { const n = (localStorage.nome || '').trim(); if (S.couple?.partner && n !== (S.couple.partner.my_name || '')) Sync.coupleSetName(n).then(() => { S.couple.partner.my_name = n; }).catch(() => { }); }
-  await ptLoad(); applyView();
+  { const had = (JSON.parse(localStorage.cl_cp_prev || 'null')?.pending_out || []).length > 0; if (had && S.couple?.partner) localStorage.cl_note = ptName() + ' aceitou o seu convite 💜'; localStorage.cl_cp_prev = JSON.stringify(S.couple); }
+  await ptLoad(); await jnLoad(); applyView();
 }
 const vsLabel = k => k === 'eu' ? myName() : k === 'ela' ? ptName() : 'Nós';
 function paintVsw() { // botão flutuante e arrastável: mostra a visão atual; toque abre o pop-up Eu / Ela / Nós
@@ -274,7 +275,7 @@ function render() {
   });
   const hi = () => { const h = new Date().getHours(); return `<button data-a="sub" data-id="geral" class="inline-flex items-center gap-2 text-left" aria-label="Perfil">${avatar(32)}<span>` + 'Olá, ' + (localStorage.nome ? esc(localStorage.nome) + ', ' : '') + 'bem-vindo de volta' + '</span></button>'; };
   $('#title').innerHTML = S.view === 'dashboard' ? hi() : S.view === 'more' ? 'Mais' : NAV.find(n => n[0] === S.view)[2];
-  $('#subtitle').textContent = { dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', insights: 'O que merece sua atenção hoje', settings: 'Preferências e cadastros' }[S.view];
+  $('#subtitle').textContent = { casal: 'Convite, compartilhamento e metas a dois', metas: 'Limites de gastos por categoria', dashboard: 'Veja o que está acontecendo nas suas finanças', cards: 'Gestão dos cartões de crédito', transfers: 'Entre as suas contas', transactions: 'Todos os lançamentos', payments: 'A pagar e a receber', bancos: 'Cruze o banco com os seus lançamentos', investments: 'Carteira e alocação', patrimonio: 'Bens, dívidas e patrimônio líquido', dre: 'Demonstração do resultado', insights: 'O que merece sua atenção hoje', settings: 'Preferências e cadastros' }[S.view];
   if (S.view === 'dashboard') { const l = inMonth(S.month), r = sum(l, 'income'), d = sum(l, 'expense'), by = {}; l.filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount);
     const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
     if (r > 0 && d > 0 && top) $('#subtitle').textContent = `${ml(S.month)}: ${r >= d ? 'guardou ' + Math.round((r - d) / r * 100) + '% da renda' : 'gastou ' + Math.round((d - r) / r * 100) + '% a mais do que ganhou'} · maior gasto: ${cat(top[0]).name} (${Math.round(top[1] / d * 100)}%)`; }
@@ -283,8 +284,107 @@ function render() {
   document.querySelectorAll('.nav-add').forEach(b => { b.style.visibility = S.vm === 'eu' ? '' : 'hidden'; });
   paintCC();
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
-  else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
-  if (S.vm !== 'eu' && S.view !== 'settings') $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgb(var(--v4)/.5)">${S.vm === 'casal' ? ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"') + 'Visão <b>Nós</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
+  else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, casal: casalView, metas: metasView, settings })[S.view]();
+  if (S.vm !== 'eu' && !['settings', 'casal'].includes(S.view)) $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgb(var(--v4)/.5)">${S.vm === 'casal' ? ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"') + 'Visão <b>Nós</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
+  jnBanner();
+}
+
+/* ================= Juntos: metas, contas e despesas do casal (tudo novo precisa do OK do outro) ================= */
+const JK = { meta: ['Meta', 'trending'], conta: ['Conta', 'bank'], despesa: ['Despesa', 'swap'] };
+const jnWho = u => u === S.jn?.me ? myName() : ptName();
+async function jnLoad() {
+  if (!S.couple?.partner || !Sync.jointList) { S.jn = null; return; }
+  const me = Sync.getSession()?.uid || Sync.getSession()?.user?.id;
+  try { S.jn = { list: await Sync.jointList(), me }; } catch (e) { console.warn('juntos', e); S.jn = S.jn || { list: [], me, err: true }; }
+}
+const jnTodo = () => {
+  const me = S.jn?.me, r = [];
+  for (const i of S.jn?.list || []) {
+    if (i.status === 'pending' && i.created_by !== me) r.push({ t: 'item', i });
+    if (i.status === 'active' && i.change && i.change.by !== me) r.push({ t: 'chg', i });
+    for (const e of i.entries) if (e.status === 'pending' && e.user !== me) r.push({ t: 'ent', i, e });
+  }
+  return r;
+};
+function jnCalc(i) {
+  const ok = i.entries.filter(e => e.status === 'ok'), s = (f) => ok.filter(f).reduce((a, e) => a + +e.amount, 0);
+  if (i.kind === 'despesa') {
+    const c = i.created_by, paidC = s(e => e.dir === 'in' && e.user === c), paidO = s(e => e.dir === 'in' && e.user !== c), total = paidC + paidO;
+    const outC = s(e => e.dir === 'out' && e.user === c), outO = s(e => e.dir === 'out' && e.user !== c);
+    const owedToC = paidC - total * i.split / 100 + outC - outO; // >0: o outro deve ao criador
+    return { total, paidC, paidO, owedToC };
+  }
+  return { total: s(e => e.dir === 'in') - s(e => e.dir === 'out') };
+}
+const jnTxt = (i, e) => {
+  const v = brl(e.amount), n = e.note ? ` (${esc(e.note)})` : '';
+  return i.kind === 'conta' ? `retirar ${v} de “${esc(i.title)}”${n}` : e.dir === 'out' ? `acertar ${v} com você em “${esc(i.title)}”${n}` : `registrou ${v} pagos em “${esc(i.title)}”${n}`;
+};
+function jnForm(o, cb) { // pop-up simples de formulário
+  $('#jnf')?.remove(); const d = document.createElement('div'); d.id = 'jnf'; d.className = 'fpbd'; d.dataset.a = 'jnfx';
+  d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);padding:1.2rem" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><p class="text-lg font-semibold mb-1">${esc(o.title)}</p>${o.hint ? `<p class="text-xs text-neutral-400 mb-3">${o.hint}</p>` : ''}<div class="flex flex-col gap-2.5 mb-3">${o.fields.map(f => `<label class="text-xs text-neutral-400 flex flex-col gap-1">${esc(f.l)}<input class="inp" data-k="${f.k}" type="${f.t || 'text'}" ${f.m ? 'inputmode="decimal"' : ''} placeholder="${esc(f.p || '')}" value="${esc(f.v || '')}" maxlength="60"></label>`).join('')}</div><div class="flex gap-2"><button class="btn btn-p flex-1" data-a="jnfok">${esc(o.ok || 'Salvar')}</button><button class="btn flex-1" data-a="jnfx">Cancelar</button></div></div>`;
+  d._cb = cb; document.body.appendChild(d); d.querySelector('input')?.focus();
+}
+async function jnRun(fn) { try { await fn(); await jnLoad(); render(); return true; } catch (x) { alert((x.message || x) + ''); return false; } }
+const jnNew = k => {
+  const f = [{ k: 't', l: k === 'meta' ? 'Nome da meta' : k === 'conta' ? 'Nome da conta' : 'Nome da despesa', p: k === 'meta' ? 'Ex.: Viagem de aniversário' : k === 'conta' ? 'Ex.: Reserva de emergência' : 'Ex.: Aluguel' }];
+  if (k === 'meta') f.push({ k: 'v', l: 'Valor da meta (R$)', p: '0,00', m: 1 });
+  if (k === 'despesa') f.push({ k: 'p', l: 'Sua parte nessa despesa (%)', v: '50', t: 'number' });
+  jnForm({ title: k === 'meta' ? 'Nova meta a dois' : k === 'conta' ? 'Nova conta do casal' : 'Nova despesa do casal', hint: `${esc(ptName())} precisa aprovar antes de valer.`, fields: f, ok: 'Enviar para aprovação' }, v => {
+    if (!v.t.trim()) throw 'Dê um nome.'; const tg = k === 'meta' ? numBR(v.v) : null; if (k === 'meta' && !(tg > 0)) throw 'Informe o valor da meta.';
+    const sp = k === 'despesa' ? Math.round(+v.p) : 50; if (!(sp >= 0 && sp <= 100)) throw 'A parte deve ficar entre 0 e 100.';
+    return jnRun(() => Sync.jointPropose(k, v.t.trim(), tg, sp));
+  });
+};
+const jnEnt = (i, dir) => {
+  const des = i.kind === 'despesa', acerto = des && dir === 'out';
+  jnForm({ title: dir === 'out' ? (acerto ? 'Acerto entre vocês' : 'Retirar da conta') : (des ? 'Registrar pagamento' : 'Guardar dinheiro'), hint: dir === 'in' && !des ? 'Aportes valem na hora.' : `${esc(ptName())} precisa aprovar.`,
+    fields: [{ k: 'v', l: acerto ? 'Quanto você passou para ' + esc(ptName()) + ' (R$)' : 'Valor (R$)', p: '0,00', m: 1 }, { k: 'd', l: 'Data', t: 'date', v: new Date().toISOString().slice(0, 10) }, { k: 'n', l: 'Observação (opcional)' }], ok: 'Salvar' }, v => {
+      const n = numBR(v.v); if (!(n > 0)) throw 'Informe o valor.'; return jnRun(() => Sync.jointAddEntry(i.id, n, dir, v.d || null, v.n || null));
+    });
+};
+function juntos() {
+  const el = $('#cbody') || $('#view'), p = S.couple?.partner;
+  if (!p) { el.innerHTML = `<div class="card text-center"><span class="dial-ic" style="width:3.5rem;height:3.5rem;margin:0 auto .6rem">${ic('heart', 'w-6 h-6')}</span><p class="font-semibold mb-1">Metas e contas a dois</p><p class="text-sm text-neutral-400 mb-3">Convide a pessoa para criar metas, contas e despesas juntos.</p><button class="btn btn-p" data-a="cptab" data-id="share">Convidar</button></div>`; return; }
+  if (!S.jn) { el.innerHTML = '<div class="card text-sm text-neutral-400">Carregando…</div>'; jnLoad().then(() => { if (S.view === 'casal') casalView(); }); return; }
+  const me = S.jn.me, L = S.jn.list, td = jnTodo(), btn = (a, id, l, c = 'btn', x = '') => `<button class="${c} !py-1.5 !px-3 text-sm" data-a="${a}" data-id="${id}" ${x}>${l}</button>`;
+  const todo = td.map(x => {
+    const i = x.i, who = esc(jnWho(x.t === 'item' ? i.created_by : x.t === 'chg' ? i.change.by : x.e.user));
+    let tx, a, b;
+    if (x.t === 'item') { tx = `<b>${who}</b> propõe ${JK[i.kind][0].toLowerCase()} “${esc(i.title)}”${i.kind === 'meta' ? ' de ' + brl(i.target) : ''}${i.kind === 'despesa' ? ` — parte de ${esc(jnWho(i.created_by))}: ${i.split}%` : ''}`; a = 'jok'; b = 'jno'; }
+    else if (x.t === 'chg') { const c = i.change; tx = `<b>${who}</b> quer ${c.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”${c.title ? ' → ' + esc(c.title) : ''}${c.target ? ' · meta ' + brl(c.target) : ''}${c.split != null ? ' · parte ' + c.split + '%' : ''}`; a = 'jok'; b = 'jno'; }
+    else { tx = `<b>${who}</b> quer ${jnTxt(i, x.e)}`; a = 'jeok'; b = 'jeno'; }
+    const id = x.t === 'ent' ? x.e.id : i.id;
+    return `<div class="card !p-3" style="border-color:rgb(var(--v4)/.6)"><p class="text-sm mb-2">${tx}</p><div class="flex gap-2">${btn(a, id, 'Aprovar', 'btn btn-p')}${btn(b, id, 'Recusar')}</div></div>`;
+  }).join('');
+  const wait = L.filter(i => (i.status === 'pending' && i.created_by === me) || (i.status === 'active' && i.change?.by === me)).map(i => `<div class="card !p-3 flex items-center gap-2 text-sm"><span class="flex-1 min-w-0">Aguardando <b>${esc(ptName())}</b>: ${i.status === 'pending' ? 'nova ' + JK[i.kind][0].toLowerCase() : i.change.archive ? 'arquivar' : 'alterar'} “${esc(i.title)}”</span>${btn('jwd', i.id, 'Retirar')}</div>`).join('');
+  const act = L.filter(i => i.status === 'active').map(i => {
+    const c = jnCalc(i), pend = i.change ? `<p class="text-[11px] mt-1" style="color:rgb(var(--v4))">Alteração aguardando resposta</p>` : '';
+    let body = '', acts = '';
+    if (i.kind === 'meta') { const pc = Math.max(0, Math.min(100, c.total / i.target * 100)); body = `<p class="text-2xl font-bold">${brl(c.total)} <span class="text-sm font-normal text-neutral-400">de ${brl(i.target)}</span></p><div class="h-2 rounded-full bg-bg3 my-2 overflow-hidden"><div style="width:${pc}%;height:100%;background:rgb(var(--v5))"></div></div><p class="text-xs text-neutral-400">${Math.round(pc)}% · faltam ${brl(Math.max(0, i.target - c.total))}</p>`; acts = btn('jent', i.id, 'Guardar', 'btn btn-p', 'data-dir="in"'); }
+    else if (i.kind === 'conta') { body = `<p class="text-2xl font-bold">${brl(c.total)}</p><p class="text-xs text-neutral-400">saldo da conta dos dois</p>`; acts = btn('jent', i.id, 'Guardar', 'btn btn-p', 'data-dir="in"') + btn('jent', i.id, 'Retirar', 'btn', 'data-dir="out"'); }
+    else { const cr = jnWho(i.created_by), ot = jnWho(i.created_by === me ? S.couple.partner.id : me), d = c.owedToC, tx = Math.abs(d) < .005 ? 'Tudo certo entre vocês' : d > 0 ? `${esc(ot)} deve <b>${brl(d)}</b> a ${esc(cr)}` : `${esc(cr)} deve <b>${brl(-d)}</b> a ${esc(ot)}`;
+      body = `<p class="text-2xl font-bold">${brl(c.total)} <span class="text-sm font-normal text-neutral-400">pagos</span></p><p class="text-xs text-neutral-400">${esc(cr)} ${i.split}% · ${esc(ot)} ${100 - i.split}%</p><p class="text-sm mt-1" style="color:rgb(var(--v4))">${tx}</p>`; acts = btn('jent', i.id, 'Paguei', 'btn btn-p', 'data-dir="in"') + btn('jent', i.id, 'Acertamos', 'btn', 'data-dir="out"'); }
+    const es = i.entries.slice(0, 4).map(e => `<li class="flex justify-between gap-2 text-xs"><span class="truncate">${esc(jnWho(e.user))} · ${String(e.date).slice(8, 10)}/${String(e.date).slice(5, 7)}${e.note ? ' · ' + esc(e.note) : ''}${e.status === 'pending' ? ' <i style="color:rgb(var(--v4))">(aguardando OK)</i>' : ''}</span><span class="${e.dir === 'out' ? 'text-rose-300' : ''}">${e.dir === 'out' ? '−' : '+'}${brl(e.amount)}</span></li>`).join('');
+    return `<div class="card"><div class="flex items-center gap-2 mb-2"><span class="dial-ic" style="width:2rem;height:2rem">${ic(JK[i.kind][1], 'w-4 h-4')}</span><p class="font-semibold flex-1 truncate">${esc(i.title)}</p><span class="text-[11px] text-neutral-400">${JK[i.kind][0]}</span></div>${body}${pend}<div class="flex flex-wrap gap-2 my-3">${acts}</div>${es ? `<ul class="flex flex-col gap-1 mb-2">${es}</ul>` : ''}${i.change ? '' : `<div class="flex gap-3 text-xs text-neutral-400"><button data-a="jedit" data-id="${i.id}" class="underline">Editar (pede OK)</button><button data-a="jarq" data-id="${i.id}" class="underline">Arquivar (pede OK)</button></div>`}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="card !p-3 text-xs text-neutral-400">${ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"')}Metas, contas e despesas dos dois. Tudo novo, alteração ou retirada precisa do OK de <b>${esc(ptName())}</b>.</div>
+  <div class="flex gap-2 my-3"><button class="btn btn-p flex-1" data-a="jnew" data-id="meta">+ Meta</button><button class="btn flex-1" data-a="jnew" data-id="conta">+ Conta</button><button class="btn flex-1" data-a="jnew" data-id="despesa">+ Despesa</button></div>
+  ${S.jn.err ? '<div class="card text-sm text-neutral-400 mb-3">Não consegui atualizar agora. Mostrando o que já estava salvo.</div>' : ''}
+  ${todo ? `<p class="kick px-1">Aguardando você (${td.length})</p><div class="flex flex-col gap-2 mb-3">${todo}</div>` : ''}${wait ? `<p class="kick px-1">Aguardando ${esc(ptName())}</p><div class="flex flex-col gap-2 mb-3">${wait}</div>` : ''}
+  <div class="flex flex-col gap-3">${act || (!todo && !wait ? '<div class="card text-sm text-neutral-400 text-center">Nada por aqui ainda. Comece criando uma meta, como uma viagem, ou uma conta para a reserva dos dois.</div>' : '')}</div>`;
+}
+function casalView() {
+  const p = S.couple?.partner, tab = p ? (S.cpTab || 'juntos') : 'share', tb = (k, l) => `<button data-a="cptab" data-id="${k}" class="btn flex-1 ${tab === k ? 'btn-p' : ''}">${l}</button>`;
+  $('#view').innerHTML = (p ? `<div class="flex gap-2 mb-3">${tb('juntos', 'Juntos')}${tb('share', 'Convite e compartilhamento')}</div>` : '') + '<div id="cbody"></div>';
+  if (tab === 'juntos') return juntos();
+  $('#cbody').innerHTML = '<div id="sub"></div>'; subCasal();
+}
+function metasView() { $('#view').innerHTML = '<div id="sub"></div>'; subMetas(); }
+function jnBanner() { // aviso no topo de qualquer tela: pedidos de aprovação e boas-novas do convite
+  const td = jnTodo(), note = localStorage.cl_note, el = $('#view'); document.querySelector('#bottom [data-id=more]')?.classList.toggle('jn-dot', td.length > 0 && !(S.view === 'casal' && S.cpTab !== 'share'));
+  if (note) el.insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-sm flex items-center gap-2" style="border-color:rgb(var(--v4)/.6)">${ic('heart', 'w-4 h-4')}<span class="flex-1">${esc(note)}</span><button class="btn !py-1 !px-3 text-xs" data-a="notex">Ok</button></div>`);
+  if (td.length && !(S.view === 'casal' && S.cpTab !== 'share')) el.insertAdjacentHTML('afterbegin', `<button data-a="jgo" class="card !p-3 mb-3 text-sm w-full text-left flex items-center gap-2" style="border-color:rgb(var(--v4)/.6)">${ic('heart', 'w-4 h-4')}<span class="flex-1"><b>${td.length}</b> ${td.length > 1 ? 'pedidos aguardando' : 'pedido aguardando'} o seu OK em Casal</span><span>›</span></button>`);
 }
 
 /* ================= Views ================= */
@@ -443,7 +543,7 @@ function catDetail(id, m = S.month) {
   if (!id) return monthDetail(m);
   const c = cat(id), l = inMonth(m).filter(t => t.type === 'expense' && t.categoryId === id), v = sumBy(l, amt), tot = sum(inMonth(m), 'expense'), pv = sumBy(inMonth(addMonths(m + '-01', -1).slice(0, 7)).filter(t => t.type === 'expense' && t.categoryId === id), amt), g = S.goal.find(x => x.categoryId === id);
   dpop(`${esc(c.name)} · ${ml(m)}`, [['Total gasto', brl(v), 'text-rose-400'], ['% das despesas', tot ? f1g(v / tot * 100) + '%' : '—'], ['Lançamentos', String(l.length)], ['Mês anterior', pv ? `${brl(pv)} (${v >= pv ? '+' : '−'}${f1g(Math.abs((v / pv - 1) * 100))}%)` : '—'], ...(g ? [['Meta mensal', brl(g.limit)], ['Meta usada', f1g(v / g.limit * 100) + '%', v > g.limit ? 'text-rose-400' : 'text-emerald-400']] : [])], l,
-    [gob('Ver todas as transações', 'transactions', { t: 'expense', c: id, m, p: 1 }), `<button type="button" data-a="sub" data-id="metas" class="btn flex-1">Metas</button>`]);
+    [gob('Ver todas as transações', 'transactions', { t: 'expense', c: id, m, p: 1 }), `<button type="button" data-a="nav" data-id="metas" class="btn flex-1">Metas</button>`]);
 }
 function saldoDetail() {
   const a = alerts(), cont = S.acc.reduce((t, x) => t + balC(x), 0), inv = sumBy(S.hold, hv);
@@ -499,7 +599,7 @@ const poupMobile = () => { const [a, b] = poupBlocks(); return `<div class="card
 function poupPop() {
   const p = poupInfo();
   dpop('Poupança e reserva', [['Receitas', brl(p.rec), 'text-emerald-400'], ['Despesas', brl(p.des), 'text-rose-400'], ['Guardado no mês', brl(p.saved), p.saved >= 0 ? 'text-emerald-400' : 'text-rose-400'], ['Taxa de poupança', p.rec > 0 ? f1g(p.rate) + '%' : '—'], ['Meta de poupança', p.meta + '%'], ['Aportes no mês', brl(p.aportes)], ['Contas', brl(p.contas)], ['Investimentos', brl(p.inv)], ['Despesa média (3 meses)', brl(p.avg)], ['Cobertura do guardado', f1g(p.meses) + ' meses'], ['Meta de reserva', p.rt + ' meses']], null,
-    [`<button type="button" data-a="sub" data-id="metas" class="btn btn-p flex-1">Ajustar metas</button>`, gob('Ver investimentos', 'investments')]);
+    [`<button type="button" data-a="nav" data-id="metas" class="btn btn-p flex-1">Ajustar metas</button>`, gob('Ver investimentos', 'investments')]);
 }
 
 /* ---- KPIs de contas e investimentos (topo da tela inicial) ---- */
@@ -994,7 +1094,7 @@ function more() {
   const row = (a, id, i, l, col = '') => `<button data-a="${a}" data-id="${id}" class="w-full flex items-center gap-3 px-3 text-left" style="min-height:56px;${col}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 shrink-0" style="${col || 'color:rgb(var(--v4))'}">${ic(i)}</span><span class="flex-1 font-medium">${l}</span>${a === 'nav' ? '<span class="text-neutral-500 text-lg">›</span>' : ''}</button>`;
   $('#view').innerHTML = `<div class="space-y-4">
    <div class="card !p-3 flex items-center gap-3">${avatar(44) || `<span class="w-11 h-11 rounded-full bg-bg2 flex items-center justify-center text-neutral-500">${ic('user', 'w-5 h-5')}</span>`}<div class="flex-1 min-w-0"><p class="font-semibold truncate">${esc(nm)}</p><p class="text-xs text-neutral-400 flex items-center gap-1.5"><i class="inline-block w-2 h-2 rounded-full ${st === 'synced' ? 'bg-emerald-400' : st === 'syncing' ? 'bg-amber-400' : 'bg-neutral-500'}"></i>${(ST[st] || ST.offline)[0]}</p></div><button data-a="sync" class="btn">Sincronizar</button></div>
-   <div><p class="kick px-1">Seu dinheiro</p><div class="card !p-1 divide-y divide-slate-200 dark:divide-bd0">${[['insights', 'bulb', 'Insights'], ['cards', 'card', 'Cartões'], ['transfers', 'swap', 'Transferências'], ['investments', 'trending', 'Investimentos'], ['patrimonio', 'bank', 'Patrimônio'], ['bancos', 'bank', 'Conciliação'], ['dre', 'activity', 'DRE']].map(([v, i, l]) => row('nav', v, i, l)).join('')}</div></div>
+   <div><p class="kick px-1">Seu dinheiro</p><div class="card !p-1 divide-y divide-slate-200 dark:divide-bd0">${[['insights', 'bulb', 'Insights'], ['cards', 'card', 'Cartões'], ['transfers', 'swap', 'Transferências'], ['investments', 'trending', 'Investimentos'], ['patrimonio', 'bank', 'Patrimônio'], ['bancos', 'bank', 'Conciliação'], ['casal', 'heart', 'Casal'], ['metas', 'target', 'Metas'], ['dre', 'activity', 'DRE']].map(([v, i, l]) => row('nav', v, i, l)).join('')}</div></div>
    <div><p class="kick px-1">Conta e app</p><div class="card !p-1 divide-y divide-slate-200 dark:divide-bd0">${row('nav', 'settings', 'sliders', 'Configurações')}${ses ? row('signout', '', 'logout', 'Sair da conta', 'color:#fb7185') : ''}</div></div></div>`;
 }
 function homeTop() { // topo do Início (resultado do mês, atalhos e próximos 7 dias), usado no celular e no computador
@@ -1037,7 +1137,7 @@ function dashboardM() {
    <div class="card">${periodCard()}</div>
    <div>${sec('Cartões', lk('new-card', '', '+ Novo'))}<div class="flex gap-3 overflow-x-auto snap-x pb-1 -mx-4 px-4">${[...S.card].sort((a, b) => cv(b).f - cv(a).f).map((c, i) => `<div data-a="card" data-id="${c.id}" class="snap-start shrink-0 w-64 rounded-2xl p-4 text-white cursor-pointer" style="background:${cardBg(c)};${i === 0 && cv(c).f > .005 ? 'box-shadow:0 0 0 2px rgba(255,255,255,.75)' : ''}"><div class="flex justify-between items-center text-sm"><b>${esc(c.name)}</b>${i === 0 && cv(c).f > .005 ? '<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(255,255,255,.25)">Maior fatura</span>' : ic('card', 'w-5 h-5')}</div><p class="text-[11px] opacity-70 mt-5">Fatura ${ml(cv(c).m)}</p><p class="text-2xl font-bold">${brl(cv(c).f)}</p><div class="h-1.5 rounded-full bg-white/25 mt-3"><div class="h-1.5 rounded-full bg-white" style="width:${pct(used(c), c.limit)}%"></div></div><div class="flex justify-between text-[11px] opacity-80 mt-1"><span>Limite usado ${pct(used(c), c.limit)}%</span><span>vence ${fdate(cv(c).due).slice(0, 5)}</span></div></div>`).join('') || '<p class="text-sm text-neutral-500">Nenhum cartão cadastrado.</p>'}</div></div>
    ${contasSection()}
-   <div>${sec('Metas do mês', lk('sub', 'metas', 'Gerenciar'))}<div class="flex gap-3 overflow-x-auto snap-x pb-1 -mx-4 px-4">${S.goal.map(g => { const sp = by[g.categoryId] || 0, p = pct(sp, g.limit), c = cat(g.categoryId); return `<div data-a="cat" data-c="${g.categoryId}" class="card snap-start shrink-0 w-40 cursor-pointer"><span class="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style="background:${c.color}26">${c.icon}</span><p class="text-sm font-medium truncate">${esc(c.name)}</p><p class="text-[11px] text-neutral-400">${brl(sp)} / ${brl(g.limit)}</p><div class="h-1.5 rounded-full bg-slate-200 dark:bg-bg3 mt-2"><div class="h-1.5 rounded-full" style="width:${p}%;background:${p >= 100 ? '#fb7185' : TH('v5')}"></div></div></div>`; }).join('')}<button data-a="new-goal" class="card snap-start shrink-0 w-40 flex flex-col items-center justify-center gap-1 text-neutral-400 border-dashed">${ic('plus', 'w-6 h-6')}<span class="text-xs">Nova meta</span></button></div></div>
+   <div>${sec('Metas do mês', lk('nav', 'metas', 'Gerenciar'))}<div class="flex gap-3 overflow-x-auto snap-x pb-1 -mx-4 px-4">${S.goal.map(g => { const sp = by[g.categoryId] || 0, p = pct(sp, g.limit), c = cat(g.categoryId); return `<div data-a="cat" data-c="${g.categoryId}" class="card snap-start shrink-0 w-40 cursor-pointer"><span class="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style="background:${c.color}26">${c.icon}</span><p class="text-sm font-medium truncate">${esc(c.name)}</p><p class="text-[11px] text-neutral-400">${brl(sp)} / ${brl(g.limit)}</p><div class="h-1.5 rounded-full bg-slate-200 dark:bg-bg3 mt-2"><div class="h-1.5 rounded-full" style="width:${p}%;background:${p >= 100 ? '#fb7185' : TH('v5')}"></div></div></div>`; }).join('')}<button data-a="new-goal" class="card snap-start shrink-0 w-40 flex flex-col items-center justify-center gap-1 text-neutral-400 border-dashed">${ic('plus', 'w-6 h-6')}<span class="text-xs">Nova meta</span></button></div></div>
    <div class="card">${sec('Gastos por categoria', `<span class="text-xs text-neutral-400">${ml(S.month)}</span>`)}${top.length ? `<div class="relative h-44"><canvas id="mc"></canvas><div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><span class="text-[11px] text-neutral-400">Total gasto</span><b class="text-lg">${brl(des)}</b></div></div><div class="mt-3">${top.map(x => `<div data-a="cat" data-c="${x.id}" class="flex items-center gap-3 py-2 cursor-pointer border-t border-slate-200 dark:border-bd0"><span class="w-2.5 h-2.5 rounded-full" style="background:${x.c}"></span><span class="flex-1 text-sm truncate">${esc(x.n)}</span><b class="text-sm">${brl(x.v)}</b><span class="w-10 text-right text-xs text-neutral-400">${pct(x.v, des)}%</span></div>`).join('')}</div>` : '<p class="text-sm text-neutral-500">Sem despesas neste mês.</p>'}</div>
    <div class="card">${sec('Mapa de calor de gastos', `<span class="text-xs text-neutral-400">${ml(S.month)}</span>`)}${heatTile()}</div>
    <div>${sec('Últimas transações', lk('nav', 'transactions', 'Ver todas'))}${rt || '<p class="text-sm text-neutral-500">Sem transações.</p>'}</div></div>`;
@@ -1327,7 +1427,7 @@ function holdForm(h = {}) {
 
 /* ---- Configurações com sub-abas ---- */
 function settings() {
-  const T = [['geral', 'Geral', 'sliders', 'Aparência, nome e foto'], ['integracoes', 'Integrações', 'swap', 'Nuvem e bancos'], ['casal', 'Casal', 'heart', 'Convite e compartilhamento'], ['metas', 'Metas', 'target', 'Limites de gastos'], ['notificacoes', 'Notificações', 'bell', 'Lembretes e avisos'], ['categorias', 'Categorias', 'tag', 'Dos lançamentos'], ['contas', 'Contas', 'wallet', 'Contas e cartões'], ['backup', 'Backup', 'download', 'Exportar e importar']];
+  const T = [['geral', 'Geral', 'sliders', 'Aparência, nome e foto'], ['integracoes', 'Integrações', 'swap', 'Nuvem e bancos'], ['notificacoes', 'Notificações', 'bell', 'Lembretes e avisos'], ['categorias', 'Categorias', 'tag', 'Dos lançamentos'], ['contas', 'Contas', 'wallet', 'Contas e cartões'], ['backup', 'Backup', 'download', 'Exportar e importar']];
   const wide = isWide(), cur = T.find(x => x[0] === S.sub) ? S.sub : (wide ? 'geral' : ''), fn = { geral: subGeral, integracoes: subInteg, casal: subCasal, metas: subMetas, notificacoes: subNotif, menu: subMenu, categorias: categories, contas: accounts, backup: subBackup };
   const row = ([k, l, i, d], on) => `<button data-a="sub" data-id="${k}" class="w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl ${on ? 'bg-bg2' : ''}" style="${on ? 'box-shadow:inset 3px 0 0 var(--v5)' : ''}"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300 shrink-0">${ic(i)}</span><span class="flex-1 min-w-0"><span class="block font-medium">${l}</span><span class="block text-[11px] text-neutral-400 truncate">${d}</span></span><span class="text-neutral-500 text-lg">›</span></button>`;
   if (wide) { $('#view').innerHTML = `<div style="display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1.5rem;align-items:start"><div class="card" style="position:sticky;top:1rem;padding:.5rem;display:flex;flex-direction:column;gap:2px">${T.map(x => row(x, x[0] === cur)).join('')}</div><div style="max-width:46rem"><p class="kick">Configurações</p><h2 class="text-xl font-bold mb-1">${T.find(x => x[0] === cur)[1]}</h2><p class="text-xs text-neutral-400 mb-4">${T.find(x => x[0] === cur)[3]}</p><div id="sub"></div></div></div>`; fn[cur](); return; }
@@ -1356,7 +1456,7 @@ const CP_SEC = [['accounts', 'Contas', 'acc'], ['cards', 'Cartões', 'card'], ['
 const cpItems = (k, o) => k === 'hold' ? o.hold.filter(h => !h.pl) : o[k];
 function subCasal(skip) {
   const el = $('#sub'); if (!Sync.getSession()) { el.innerHTML = '<div class="card max-w-xl"><p class="text-sm text-slate-500">Entre na sua conta para usar o modo Casal.</p></div>'; return; }
-  if (!skip) cpRefresh().then(() => { if (S.view === 'settings' && $('#cpbox')) { const k = JSON.stringify([S.couple]); if (k !== el.dataset.k) subCasal(); } });
+  if (!skip) cpRefresh().then(() => { if (['settings', 'casal'].includes(S.view) && $('#cpbox')) { const k = JSON.stringify([S.couple]); if (k !== el.dataset.k) subCasal(); } });
   const c = S.couple || {}, p = c.partner, pin = c.pending_in || [], pout = c.pending_out || [], o = S.own, ro = S.vm !== 'eu', all = !!p?.i_share_all;
   el.dataset.k = JSON.stringify([S.couple]); S.cpOpen = S.cpOpen || { accounts: true };
   const nm = (x) => esc(x.name || x.ticker || (x.categoryId ? 'Limite: ' + (o.cat.find(k => k.id === x.categoryId)?.name || 'categoria') : 'Item'));
@@ -1474,11 +1574,11 @@ function objForm(o = {}) {
    ${fld('Já guardado (R$)', `<input name="saved" type="number" step="0.01" min="0" class="inp" value="${o.saved ?? 0}">`)}
    ${fld('Prazo (opcional)', `${fpick('month', 'name="due"', o.due || '')}`)}
    ${o.id ? `<button type="button" data-a="del-obj" data-id="${o.id}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir objetivo</button>` : ''}`,
-    d => DB.put('recon', { id: o.id || 'obj:' + uid(), name: d.name.trim(), target: parseFloat(d.target), saved: parseFloat(d.saved) || 0, due: d.due || '' }).then(() => { if (S.sub === 'metas') subMetas(); return true; }));
+    d => DB.put('recon', { id: o.id || 'obj:' + uid(), name: d.name.trim(), target: parseFloat(d.target), saved: parseFloat(d.saved) || 0, due: d.due || '' }).then(() => { if (S.view === 'metas') subMetas(); return true; }));
 }
 function objAdd(o) {
   openModal('Guardar em ' + esc(o.name), `<p class="text-xs text-neutral-400">Faltam ${brl(Math.max(0, o.target - o.saved))}. Use valor negativo para retirar.</p>${fld('Valor (R$)', `<input name="v" type="number" step="0.01" required class="inp">`)}`,
-    d => DB.put('recon', { ...o, saved: Math.max(0, o.saved + parseFloat(d.v)) }).then(() => { if (S.sub === 'metas') subMetas(); return true; }));
+    d => DB.put('recon', { ...o, saved: Math.max(0, o.saved + parseFloat(d.v)) }).then(() => { if (S.view === 'metas') subMetas(); return true; }));
 }
 function goalForm(g = {}) {
   openModal(g.id ? 'Editar meta' : 'Nova meta', `${fld('Categoria', `<select name="categoryId" class="inp">${opts(S.cat.filter(c => c.type === 'expense').map(c => [c.id, c.name]), g.categoryId)}</select>`)}
@@ -1657,6 +1757,19 @@ document.addEventListener('click', async e => {
     case 'vm': closeVsw(); S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); try { const iid = await Sync.coupleInvite(em, localStorage.nome || ''); await cpRefresh(); render(); await invShare(iid); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cplink': { const o = (S.couple?.pending_out || []).find(x => x.id === id); try { const iid = o ? await Sync.coupleInvite(o.email, localStorage.nome || '') : id; await invShare(iid); } catch (e) { alert(e.message || e); } break; }
+    case 'cptab': S.cpTab = id; casalView(); break;
+    case 'jgo': S.cpTab = 'juntos'; S.view = 'casal'; render(); scrollTo(0, 0); break;
+    case 'notex': localStorage.removeItem('cl_note'); render(); break;
+    case 'jnew': jnNew(id); break;
+    case 'jok': case 'jno': jnRun(() => Sync.jointRespond(id, a === 'jok')); break;
+    case 'jeok': case 'jeno': jnRun(() => Sync.jointRespondEntry(id, a === 'jeok')); break;
+    case 'jwd': jnRun(() => Sync.jointWithdraw(id)); break;
+    case 'jent': { const i = S.jn?.list.find(x => x.id === id); if (i) jnEnt(i, b.dataset.dir); break; }
+    case 'jarq': if (confirm('Pedir para arquivar? ' + ptName() + ' precisa aprovar.')) jnRun(() => Sync.jointRequestChange(id, null, null, null, true)); break;
+    case 'jedit': { const i = S.jn?.list.find(x => x.id === id); if (!i) break; const f = [{ k: 't', l: 'Nome', v: i.title }]; if (i.kind === 'meta') f.push({ k: 'v', l: 'Valor da meta (R$)', v: String(i.target).replace('.', ','), m: 1 }); if (i.kind === 'despesa') f.push({ k: 'p', l: 'Parte de ' + jnWho(i.created_by) + ' (%)', v: String(i.split), t: 'number' });
+      jnForm({ title: 'Propor alteração', hint: esc(ptName()) + ' precisa aprovar.', fields: f, ok: 'Enviar para aprovação' }, v => { const tg = i.kind === 'meta' ? numBR(v.v) : null; if (i.kind === 'meta' && !(tg > 0)) throw 'Informe o valor da meta.'; const sp = i.kind === 'despesa' ? Math.round(+v.p) : null; if (sp != null && !(sp >= 0 && sp <= 100)) throw 'A parte deve ficar entre 0 e 100.'; return jnRun(() => Sync.jointRequestChange(id, v.t.trim() !== i.title ? v.t.trim() : null, tg !== i.target ? tg : null, sp !== i.split ? sp : null, false)); }); break; }
+    case 'jnfx': if (e.target === b || b.tagName === 'BUTTON') $('#jnf')?.remove(); break;
+    case 'jnfok': { const d = $('#jnf'), v = {}; d.querySelectorAll('[data-k]').forEach(x => v[x.dataset.k] = x.value); try { const r = await d._cb(v); if (r !== false) d.remove(); } catch (x) { alert((x.message || x) + ''); } break; }
     case 'invshx': if (e.target === b || b.tagName === 'BUTTON') $('#invsh')?.remove(); break;
     case 'invsend': { const link = $('#invsh')?.dataset.link; try { if (navigator.share) await navigator.share({ title: 'Convite do Nostos', text: invText(link) }); else throw 0; } catch (x) { if (x?.name !== 'AbortError') { try { await navigator.clipboard.writeText(invText(link)); alert('Link copiado. Cole numa conversa e envie.'); } catch { prompt('Copie o link do convite:', link); } } } break; }
     case 'invcopy': { const link = $('#invsh')?.dataset.link; try { await navigator.clipboard.writeText(link); b.textContent = 'Copiado ✓'; } catch { prompt('Copie o link do convite:', link); } break; }
@@ -1707,7 +1820,7 @@ document.addEventListener('click', async e => {
     case 'mpc': S.mpOpen = false; mpDraw(); break;
     case 'ftype': S.ftype = id; render(); break;
     case 'fcat': S.fcat = id; render(); break;
-    case 'sub': closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
+    case 'sub': if (id === 'casal' || id === 'metas') { closeModal(); S.view = id; render(); scrollTo(0, 0); break; } closeModal(); S.view = 'settings'; S.sub = id; render(); scrollTo(0, 0); break;
     case 'card': if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } cardDetail(id); break;
     case 'csel': S.cardSel = id; render(); break;
     case 'new-card': cardForm(); break;
