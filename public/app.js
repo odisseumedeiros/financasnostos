@@ -716,7 +716,7 @@ function dre() {
   const Y = +S.month.slice(0, 4), per = S.dp || 'm', mode = S.dm || 'v', vw = S.dv || 'r', f1 = v => v.toFixed(1).replace('.', ',');
   const cols = per === 'm' ? Array.from({ length: 12 }, (_, i) => ({ lb: MES[i], ok: d => d.startsWith(`${Y}-${String(i + 1).padStart(2, '0')}`) }))
     : per === 't' ? [0, 1, 2, 3].map(q => ({ lb: `${q + 1}º tri`, ok: d => d.startsWith(String(Y)) && Math.floor((+d.slice(5, 7) - 1) / 3) === q }))
-    : [Y - 2, Y - 1, Y].map(y => ({ lb: String(y), ok: d => d.startsWith(String(y)) }));
+    : [yrEnd(Y) - 2, yrEnd(Y) - 1, yrEnd(Y)].map(y => ({ lb: String(y), ok: d => d.startsWith(String(y)) }));
   S.dreCols = cols;
   const tx = S.tx.filter(t => (t.type === 'income' || t.type === 'expense') && dreOk(t)), sums = cols.map(c => { const o = { income: {}, expense: {} }; tx.filter(t => c.ok(t.date)).forEach(t => o[t.type][t.categoryId] = (o[t.type][t.categoryId] || 0) + t.amount); return o; });
   const aport = cols.map(c => sumBy(S.tx.filter(t => t.invest && dreOk(t) && c.ok(t.date)), amt)), pend = ty => cols.map(c => sumBy(S.tx.filter(t => t.type === ty && t.status === 'pending' && !t.cardId && c.ok(t.date)), amt)), tot = (i, ty) => Object.values(sums[i][ty]).reduce((a, b) => a + b, 0);
@@ -753,10 +753,11 @@ function dre() {
     options: { maintainAspectRatio: false, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, font: { size: 10 } } }, tooltip: tip(c => ` ${c.dataset.label}: ${brl(c.parsed.y)}`) }, scales: { y: { ticks: { callback: v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'K' : v, font: { size: 9 } } } } } },
     i => dpop(`DRE ${vw === 'p' ? 'projetada' : 'realizada'} · ${cols[i].lb}${per === 'a' ? '' : ' de ' + Y}`, [['Receitas', brl(rec[i]), 'text-emerald-400'], ['Despesas', brl(des[i]), 'text-rose-400'], ['Resultado', brl(res[i]), res[i] >= 0 ? 'text-emerald-400' : 'text-rose-400'], ['Margem', marg[i]], ['Aportes (memo)', brl(aport[i])]], null, []));
 }
+const yrEnd = Y => { const e = S.dya; return e && Y >= e - 2 && Y <= e ? e : (S.dya = Y); }; // janela de 3 anos fica parada ao tocar numa barra
 function dreM({ Y, per, vw, cols, sums, rec, des, res, ids }) {
-  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : 2, f1 = v => v.toFixed(1).replace('.', ','), tg = S.dsec || {};
+  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : Y - (yrEnd(Y) - 2), f1 = v => v.toFixed(1).replace('.', ','), tg = S.dsec || {};
   const chip = (a, id, lb, on) => `<button data-a="${a}" data-id="${id}" class="chip ${on ? 'on' : ''}">${lb}</button>`;
-  const mx = Math.max(1, ...rec, ...des), lbl = per === 'm' ? `${MESF[mi]} ${Y}` : per === 't' ? `${k + 1}º trimestre ${Y}` : cols[2].lb;
+  const mx = Math.max(1, ...rec, ...des), lbl = per === 'm' ? `${MESF[mi]} ${Y}` : per === 't' ? `${k + 1}º trimestre ${Y}` : cols[k].lb;
   const bars = cols.map((c, i) => `<button data-a="dcol" data-i="${i}" class="flex-1 flex flex-col items-center gap-1" style="min-width:0;min-height:44px"><span class="flex items-end gap-0.5" style="height:64px"><i style="display:block;width:${per === 'm' ? 6 : 14}px;height:${Math.max(2, rec[i] / mx * 64)}px;border-radius:2px;background:${i === k ? '#34d399' : '#2a6b58'}"></i><i style="display:block;width:${per === 'm' ? 6 : 14}px;height:${Math.max(2, des[i] / mx * 64)}px;border-radius:2px;background:${i === k ? '#fb7185' : '#7a3446'}"></i></span><span style="font-size:10px;${i === k ? 'font-weight:700' : 'color:rgb(var(--mut))'}">${c.lb}</span></button>`).join('');
   const sec = (ty, ttl, col, tot) => { const ls = ids(ty).map(id => [id, sums[k][ty][id] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), open = tg[ty] !== false;
     return `<div><button data-a="dtog" data-id="${ty}" class="w-full flex justify-between items-center" style="min-height:48px"><b style="color:${col}">${ttl}</b><b style="color:${col}">${brl(tot)} ${open ? '⌃' : '⌄'}</b></button>${open ? ls.map(([id, v]) => `<button data-a="dre" data-k="${k}" data-ty="${ty}" data-c="${id}" class="w-full text-left border-t border-slate-200 dark:border-bd0" style="padding:10px 0;min-height:44px"><span class="flex justify-between text-sm"><span>${esc(cat(id).name)}</span><b>${brl(v)}</b></span><span class="flex items-center gap-2 mt-1.5"><span style="flex:1;height:6px;border-radius:4px;background:rgb(var(--bg3))"><span style="display:block;width:${Math.round(v / tot * 100)}%;height:6px;border-radius:4px;background:${cat(id).color || col}"></span></span><span class="text-[11px] text-neutral-400" style="width:34px;text-align:right">${Math.round(v / tot * 100)}%</span></span></button>`).join('') || '<p class="text-sm text-neutral-500 pb-2">Nada neste período.</p>' : ''}</div>`; };
@@ -773,11 +774,11 @@ function dreXlsx() {
   download(`dre_${d.Y}.xlsx`, xlsxBlob([['DRE', aoa, [34, ...d.cols.map(() => 14), 16]]]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 function dreVarM({ Y, per, cols }) { // celular: cartões em vez de tabela, no estilo da DRE mobile
-  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : 2, real = t => t.status === 'paid' || !!t.cardId, hoje = nowDate(), n0 = v => brl(v);
+  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : Y - (yrEnd(Y) - 2), real = t => t.status === 'paid' || !!t.cardId, hoje = nowDate(), n0 = v => brl(v);
   const base = S.tx.filter(t => (t.type === 'income' || t.type === 'expense') && cols.some(c => c.ok(t.date))), tg = S.dsec || {};
   const L = (ty, id, i) => { const l = base.filter(t => cols[i].ok(t.date) && t.type === ty && (!id || t.categoryId === id)); return { r: sumBy(l.filter(real), amt), p: sumBy(l, amt) }; };
   const R = cols.map((_, i) => L('income', '', i)), D = cols.map((_, i) => L('expense', '', i)), RS = R.map((x, i) => ({ r: x.r - D[i].r, p: x.p - D[i].p }));
-  const chip = (a, id, lb, on) => `<button data-a="${a}" data-id="${id}" class="chip ${on ? 'on' : ''}">${lb}</button>`, lbl = per === 'm' ? `${MESF[mi]} ${Y}` : per === 't' ? `${k + 1}º trimestre ${Y}` : cols[2].lb;
+  const chip = (a, id, lb, on) => `<button data-a="${a}" data-id="${id}" class="chip ${on ? 'on' : ''}">${lb}</button>`, lbl = per === 'm' ? `${MESF[mi]} ${Y}` : per === 't' ? `${k + 1}º trimestre ${Y}` : cols[k].lb;
   const mx = Math.max(1, ...RS.map(x => Math.abs(x.r)), ...RS.map(x => Math.abs(x.p)));
   const bars = cols.map((c, i) => `<button data-a="dcol" data-i="${i}" class="flex-1 flex flex-col items-center gap-1" style="min-width:0;min-height:44px"><span class="flex items-end gap-0.5" style="height:56px"><i style="display:block;width:${per === 'm' ? 5 : 12}px;height:${Math.max(2, Math.abs(RS[i].r) / mx * 56)}px;border-radius:2px;background:${i === k ? '#34d399' : 'rgba(52,211,153,.35)'}"></i><i style="display:block;width:${per === 'm' ? 5 : 12}px;height:${Math.max(2, Math.abs(RS[i].p) / mx * 56)}px;border-radius:2px;background:${i === k ? '#fbbf24' : 'rgba(251,191,36,.35)'}"></i></span><span class="text-[10px] ${i === k ? 'font-bold' : 'text-neutral-400'}">${per === 'm' ? c.lb.slice(0, 1) : c.lb}</span></button>`).join('');
   const ids = ty => [...new Set(base.filter(t => t.type === ty && cols[k].ok(t.date)).map(t => t.categoryId))].sort((a, b) => L(ty, b, k).p - L(ty, a, k).p);
@@ -799,7 +800,7 @@ function dreVarW({ Y, per, cols }) { // desktop: Realizado × Projetado em todas
   const ids = ty => [...new Set(base.filter(t => t.type === ty).map(t => t.categoryId))].sort((a, b) => line(ty, b).reduce((x, y) => x + y.p, 0) - line(ty, a).reduce((x, y) => x + y.p, 0));
   const R = line('income'), D = line('expense'), RS = R.map((x, i) => ({ r: x.r - D[i].r, p: x.p - D[i].p })), n0 = v => Math.round(v).toLocaleString('pt-BR');
   const tt = a => ({ r: a.reduce((x, y) => x + y.r, 0), p: a.reduce((x, y) => x + y.p, 0) });
-  const mi = +S.month.slice(5) - 1, kc = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : 2, tone = { RECEITAS: 'text-emerald-400', DESPESAS: 'text-rose-400' };
+  const mi = +S.month.slice(5) - 1, kc = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : Y - (yrEnd(Y) - 2), tone = { RECEITAS: 'text-emerald-400', DESPESAS: 'text-rose-400' };
   const td = (x, i, h, res) => `<td class="py-2 px-2 text-right whitespace-nowrap ${h ? 'font-semibold' : ''} ${i === kc ? 'bg-bg2/60' : ''} ${res ? (x.r >= 0 ? 'text-emerald-400' : 'text-rose-400') : ''}"><div>${n0(x.r)}</div>${Math.abs(x.p - x.r) > .5 ? `<div class="text-[10px] text-amber-400" style="font-weight:500">→ ${n0(x.p)}</div>` : ''}</td>`;
   const tr = (n, a, h, res) => `<tr class="border-t border-slate-200 dark:border-bd0 hover:bg-bg2/30 ${h ? 'bg-bg2/40' : ''}"><td class="py-2 px-3 sticky left-0 bg-white dark:bg-bg1 whitespace-nowrap ${h ? 'font-semibold ' + (tone[n] || '') : 'pl-6 text-neutral-300'}">${n}</td>${a.map((x, i) => td(x, i, h, res)).join('')}${td(tt(a), -1, 1, res)}</tr>`;
   const dfr = RS.map(x => x.p - x.r), dtd = (v, i) => `<td class="py-2 px-2 text-right whitespace-nowrap ${i === kc ? 'bg-bg2/60' : ''} ${Math.abs(v) < .5 ? 'text-neutral-500' : v > 0 ? 'text-emerald-400' : 'text-rose-400'}">${Math.abs(v) < .5 ? '—' : (v > 0 ? '+' : '−') + n0(Math.abs(v))}</td>`;
@@ -815,7 +816,7 @@ function dreVarW({ Y, per, cols }) { // desktop: Realizado × Projetado em todas
 }
 function dreVar({ Y, per, cols }) {
   return isWide() ? dreVarW({ Y, per, cols }) : dreVarM({ Y, per, cols }); // Realizado × Projetado: a diferença são os lançamentos ainda pendentes (a receber / a pagar)
-  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : 2, col = cols[k], W = isWide(), hoje = nowDate();
+  const mi = +S.month.slice(5) - 1, k = per === 'm' ? mi : per === 't' ? Math.floor(mi / 3) : Y - (yrEnd(Y) - 2), col = cols[k], W = isWide(), hoje = nowDate();
   const chip = (a, id, lb, on) => `<button data-a="${a}" data-id="${id}" class="chip ${on ? 'on' : ''}">${lb}</button>`;
   const base = S.tx.filter(t => (t.type === 'income' || t.type === 'expense') && col.ok(t.date)), real = t => t.status === 'paid' || !!t.cardId;
   const line = (ty, id) => { const l = base.filter(t => t.type === ty && (!id || t.categoryId === id)), r = sumBy(l.filter(real), amt), p = sumBy(l, amt); return { r, p, d: p - r }; };
@@ -1539,7 +1540,7 @@ document.addEventListener('click', async e => {
     case 'pt': S.pt = id; render(); break;
     case 'bell': S.pf = 'pend'; S.pt = ''; S.view = 'payments'; closeDrawer(); render(); break;
     case 'dstep': { const st = { m: 1, t: 3, a: 12 }[S.dp || 'm']; mpSet(addMonths(S.month + '-01', +b.dataset.d * st).slice(0, 7)); break; }
-    case 'dcol': { const i = +b.dataset.i, Y = +S.month.slice(0, 4), p = S.dp || 'm', m2 = String(p === 'm' ? i + 1 : p === 't' ? i * 3 + 1 : +S.month.slice(5)).padStart(2, '0'); mpSet(`${p === 'a' ? Y - 2 + i : Y}-${m2}`); break; }
+    case 'dcol': { const i = +b.dataset.i, Y = +S.month.slice(0, 4), p = S.dp || 'm', m2 = String(p === 'm' ? i + 1 : p === 't' ? i * 3 + 1 : +S.month.slice(5)).padStart(2, '0'); mpSet(`${p === 'a' ? yrEnd(Y) - 2 + i : Y}-${m2}`); break; }
     case 'dtog': (S.dsec ||= {})[id] = S.dsec[id] === false; render(); break;
     case 'dfull': S.dfull = id === '1'; render(); scrollTo(0, 0); break;
     case 'dxl': dreXlsx(); break;
