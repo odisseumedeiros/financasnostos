@@ -1257,8 +1257,10 @@ function objCard() {
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], p2 = n => String(n).padStart(2, '0');
 const fplab = (t, v) => !v ? (t === 'month' ? 'Sem prazo' : 'Selecionar') : t === 'month' ? `${MESF[+v.slice(5) - 1].slice(0, 3)}/${v.slice(0, 4)}` : fdate(v);
 const fpick = (t, idn, v = '', cls = 'inp') => `<div class="fp" data-t="${t}"><input type="hidden" ${idn} value="${v}"><button type="button" data-a="fpo" class="${cls}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>${fplab(t, v)}</span><span class="text-neutral-400">▾</span></button><div class="fppop"></div></div>`;
+let FPR = null; // o calendário é um pop-up no <body>: não fica preso dentro do formulário
 function fpDraw(root) {
-  const t = root.dataset.t, pop = $('.fppop', root), v = $('input', root).value, open = root.dataset.open === '1'; if (!open) { pop.innerHTML = ''; return; }
+  const t = root.dataset.t, v = $('input', root).value, open = root.dataset.open === '1'; let pop = $('#fpover'); if (!open) { pop?.remove(); FPR = null; return; }
+  if (!pop) { pop = document.createElement('div'); pop.id = 'fpover'; pop.className = 'fpbd'; pop.dataset.a = 'fpx'; document.body.appendChild(pop); } FPR = root;
   const Y = +root.dataset.y, M = +root.dataset.mo, arrow = (d, x) => `<button type="button" data-a="fpy" data-d="${d}" class="flex items-center justify-center rounded-xl" style="width:40px;height:40px;border:1px solid rgb(var(--bd0))">${x}</button>`;
   const cell = (on, lb, val, extra = '') => `<button type="button" data-a="fps" data-v="${val}" class="rounded-xl text-sm ${on ? 'font-bold text-white' : ''}" style="height:${t === 'month' ? 44 : 38}px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}${extra}">${lb}</button>`;
   let head, grid, foot;
@@ -1272,10 +1274,10 @@ function fpDraw(root) {
     grid = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem" class="text-center text-[11px] text-neutral-400">${WD.map(x => `<span>${x}</span>`).join('')}${days.join('')}</div>`;
     foot = `<span></span><button type="button" data-a="fpn" class="text-sm font-semibold text-violet-400" style="min-height:40px">Hoje</button>`;
   }
-  pop.innerHTML = `<div class="card" style="display:block;margin-top:6px;padding:.8rem"><div class="flex items-center justify-between mb-3">${head}</div>${grid}<div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-200 dark:border-bd0">${foot}</div></div>`;
+  pop.innerHTML = `<div class="card" style="display:block;width:min(340px,100%);padding:.9rem"><div class="flex items-center justify-between mb-3">${head}</div>${grid}<div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-200 dark:border-bd0">${foot}</div></div>`;
 }
 function fpAct(b, a) {
-  const root = b.closest('.fp'), inp = $('input', root), t = root.dataset.t;
+  const root = b.closest('.fp') || FPR, inp = $('input', root), t = root.dataset.t;
   const setv = v => { inp.value = v; $('button span', root).textContent = fplab(t, v); root.dataset.open = '0'; fpDraw(root); inp.dispatchEvent(new Event('change', { bubbles: true })); };
   if (a === 'fpo') { const o = root.dataset.open !== '1', v = inp.value || nowDate(); root.dataset.open = o ? '1' : '0'; root.dataset.y = v.slice(0, 4); root.dataset.mo = +v.slice(5, 7); fpDraw(root); }
   else if (a === 'fpy') { const d = +b.dataset.d; if (t === 'month') root.dataset.y = +root.dataset.y + d; else { let M = +root.dataset.mo + d, Y = +root.dataset.y; if (M < 1) { M = 12; Y--; } if (M > 12) { M = 1; Y++; } root.dataset.mo = M; root.dataset.y = Y; } fpDraw(root); }
@@ -1384,7 +1386,7 @@ function openModal(title, body, onSubmit, ro) {
   return f;
 }
 let modalT;
-const closeModal = () => { const m = $('#modal'); if (m.classList.contains('hidden')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); }, 170); };
+const closeModal = () => { $('#fpover')?.remove(); const m = $('#modal'); if (m.classList.contains('hidden')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); }, 170); };
 
 function txForm(t = {}) {
   const isNew = !t.id, type = t.type || 'expense';
@@ -1485,6 +1487,7 @@ document.addEventListener('click', async e => {
     case 'mlock': { const k = 'lock:' + S.month; if (lockedM(S.month)) await DB.put('recon', { ...S.rc.find(r => r.id === k), locked: false }); else await DB.put('recon', { id: k, locked: true }); setTimeout(mpDraw, 50); break; }
     case 'mstep': mpSet(addMonths(S.month + '-01', +b.dataset.d).slice(0, 7)); break;
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
+    case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
     case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
     case 'mpm': mpSet(id); break;
