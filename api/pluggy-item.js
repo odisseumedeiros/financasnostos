@@ -12,7 +12,7 @@ export default route(['POST'], async (req, res) => {
   const { itemId } = body(req);
   if (!UUID.test(itemId || '')) throw fail(400, 'itemId inválido');
 
-  const item = await pluggy('/items/' + itemId);                       // confirma que o item existe no NOSSO app Pluggy
+  const item = await pluggy('/items/' + itemId).catch(e => { throw e.code === 404 ? fail(404, 'item não existe mais no Pluggy') : e; }); // confirma que o item existe no NOSSO app Pluggy
   if (item.clientUserId && item.clientUserId !== user.id) throw fail(403, 'item de outro usuário');
 
   const [dono] = await select('bank_items', `item_id=eq.${itemId}&select=user_id`);
