@@ -137,10 +137,11 @@ function paintVsw() { // botão flutuante e arrastável: mostra a visão atual; 
   el.innerHTML = S.vm === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(S.vm).slice(0, 1).toUpperCase())}</b>`;
 }
 const invLink = id => location.origin + location.pathname.replace(/[^/]*$/, '') + '?convite=' + id;
-async function invShare(id) {
-  const link = invLink(id), text = `${myName()} te convidou para dividir as finanças no Nostos. Toque no link para aceitar: ${link}`;
-  try { if (navigator.share) { await navigator.share({ title: 'Convite do Nostos', text, url: link }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); alert('Link do convite copiado. Cole numa conversa e envie para a pessoa.'); } catch { prompt('Copie o link do convite:', link); }
+const invText = link => `${myName()} te convidou para dividir as finanças no Nostos. Toque no link para aceitar: ${link}`;
+function invShare(id) {
+  const link = invLink(id); $('#invsh')?.remove(); const d = document.createElement('div'); d.id = 'invsh'; d.className = 'fpbd'; d.dataset.a = 'invshx'; d.dataset.link = link;
+  d.innerHTML = `<div class="card text-center" style="display:block;width:min(360px,100%);padding:1.4rem 1.2rem" role="dialog" aria-modal="true" aria-label="Convite pronto"><span class="dial-ic" style="width:4rem;height:4rem;margin:0 auto .8rem">${ic('heart', 'w-7 h-7')}</span><p class="text-xs text-neutral-400 mb-2">Prévia do que ela vai ver</p><div class="card mb-3" style="padding:.9rem;background:rgba(139,92,246,.1)"><p class="text-base font-semibold mb-1">${esc(myName())} quer dividir a vida financeira com você</p><p class="text-sm text-neutral-300">Um convite feito com carinho: cada um continua com as próprias contas, e juntos vocês enxergam o <b>Nós</b>.</p></div><p class="text-[11px] text-neutral-500 mb-3">O link vale por 7 dias e só pode ser usado uma vez. Ela pode criar a conta com qualquer e-mail.</p><div class="flex gap-2"><button class="btn btn-p flex-1" data-a="invsend">Enviar link</button><button class="btn flex-1" data-a="invcopy">Copiar link</button></div><button class="btn btn-g w-full mt-2" data-a="invshx">Fechar</button></div>`;
+  document.body.appendChild(d);
 }
 function invPopup(i) {
   $('#invpop')?.remove(); const d = document.createElement('div'); d.id = 'invpop'; d.className = 'fpbd'; d.dataset.a = 'invx';
@@ -1654,6 +1655,9 @@ document.addEventListener('click', async e => {
     case 'vm': closeVsw(); S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); try { const iid = await Sync.coupleInvite(em, localStorage.nome || ''); await cpRefresh(); render(); await invShare(iid); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cplink': { const o = (S.couple?.pending_out || []).find(x => x.id === id); try { const iid = o ? await Sync.coupleInvite(o.email, localStorage.nome || '') : id; await invShare(iid); } catch (e) { alert(e.message || e); } break; }
+    case 'invshx': if (e.target === b || b.tagName === 'BUTTON') $('#invsh')?.remove(); break;
+    case 'invsend': { const link = $('#invsh')?.dataset.link; try { if (navigator.share) await navigator.share({ title: 'Convite do Nostos', text: invText(link), url: link }); else throw 0; } catch (x) { if (x?.name !== 'AbortError') { try { await navigator.clipboard.writeText(invText(link)); alert('Link copiado. Cole numa conversa e envie.'); } catch { prompt('Copie o link do convite:', link); } } } break; }
+    case 'invcopy': { const link = $('#invsh')?.dataset.link; try { await navigator.clipboard.writeText(link); b.textContent = 'Copiado ✓'; } catch { prompt('Copie o link do convite:', link); } break; }
     case 'invx': if (e.target === b) $('#invpop')?.remove(); break;
     case 'invno': $('#invpop')?.remove(); break;
     case 'invok': case 'cpacc': try { await Sync.coupleAccept(id); await cpRefresh(); $('#invpop')?.remove(); S.cpMsg = `Parceria feita! Agora escolha o que você quer compartilhar com ${ptName()}.`; S.cpOpen = { accounts: true }; S.vm = 'eu'; localStorage.cl_vm = 'eu'; applyView(); S.view = 'settings'; S.sub = 'casal'; } catch (e) { alert(e.message || e); } render(); scrollTo(0, 0); break;
