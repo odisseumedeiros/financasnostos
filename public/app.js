@@ -1273,7 +1273,7 @@ function txForm(t = {}) {
       const amount = parseFloat(d.amount), tr = d.type === 'transfer';
       { const n0 = (d.recurrence || 'once') === 'once' ? 1 : Math.max(2, parseInt(d.count) || 2); for (let i = 0; i < n0; i++) if (isLk(addMonths(d.date, i))) { lkWarn(addMonths(d.date, i)); return false; } if (!isNew && isLk(t.date)) { lkWarn(t.date); return false; } }
       if (tr && d.accountId === d.toAccountId) { alert('Escolha contas diferentes para a transferência.'); return false; }
-      const base = { type: d.type, description: d.description.trim(), accountId: d.accountId, toAccountId: tr ? d.toAccountId : null, categoryId: tr ? null : d.categoryId, status: d.status };
+      const cc = d.type === 'expense' && d.cardId ? d.cardId : null, base = { type: d.type, description: d.description.trim(), accountId: cc ? null : d.accountId, cardId: cc, toAccountId: tr ? d.toAccountId : null, categoryId: tr ? null : d.categoryId, status: cc ? 'paid' : d.status };
       if (!isNew && (d.recurrence || 'once') === 'once') return void await DB.put('transactions', { ...t, ...base, amount, date: d.date });
       if (!isNew) await DB.remove('transactions', t.id); // virou série: troca o lançamento único pelas parcelas
       const n = d.recurrence === 'once' ? 1 : Math.max(2, parseInt(d.count) || 2), gid = uid(), inst = d.recurrence === 'installment';
