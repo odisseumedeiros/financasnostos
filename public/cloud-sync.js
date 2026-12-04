@@ -276,7 +276,7 @@ export const listBackups = () => rest('backups?select=id,created_at,n_records&or
 export const getBackup = async id => (await (await rest(`backups?select=data&id=eq.${id}`)).json())[0]?.data;
 export async function saveBackup(data, n) {
   await rest('backups', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, n_records: n, data }) });
-  const old = (await (await rest('backups?select=id&order=created_at.desc&offset=8&limit=100')).json()).map(x => x.id);   // guarda só os 8 mais recentes
+  const old = (await (await rest('backups?select=id&order=created_at.desc&offset=1&limit=100')).json()).map(x => x.id);   // guarda só o mais recente: cada backup novo sobrescreve o anterior
   if (old.length) await rest(`backups?id=in.(${old.join(',')})`, { method: 'DELETE' });
 }
 export const pushApi = api;
