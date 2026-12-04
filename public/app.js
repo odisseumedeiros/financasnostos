@@ -558,6 +558,8 @@ function periodChart() {
 /* ================= Conciliação (Open Finance + conferência manual) ================= */
 // Um card por conta/cartão do app. Contas ligadas ao banco comparam o saldo e cruzam os movimentos; contas manuais
 // (sem Open Finance) são conferidas com o saldo do extrato que você informa. Nada é classificado sozinho.
+// entradas de proventos/rendimentos/JCP já vêm com a categoria Investimentos sugerida
+const plGuess = t => t.dir === 'in' && /rendiment|proventos?|dividend|\bjcp\b|juros s\/? ?capital|\bfii\b|cupom/i.test(t.description || '') && S.cat.some(c => c.id === 'cat_investimentos') ? 'cat_investimentos' : '';
 const plInbox = () => { try { return JSON.parse(localStorage.pl_inbox); } catch { return null; } };
 const plPend = () => { const ib = plInbox(); return ib ? ib.transactions.filter(t => !S.plDone.has(t.id)) : []; };
 const rcGet = id => S.rc.find(x => x.id === id);
@@ -660,7 +662,7 @@ function bancos() {
   if (!W) { if (t0) return ccDetail(t0, ib); if (S.cc === 'inv') return ccInvDetail(); }
   if (!t0 && S.cc !== 'inv') S.cc = null;
   const iv = ccInvInfo(), infos = ccAll(), un = ib ? ib.accounts.filter(a => !S.rc.some(m => m.id === 'map:' + a.id)) : [], nDiv = infos.filter(i => i.diff != null && !i.ok).length + (iv && iv.diff != null && !iv.ok ? 1 : 0), nPend = infos.reduce((s, i) => s + i.pend.length, 0);
-  const bar = `<div class="flex flex-wrap items-center gap-2 mb-3">${Sync.connectBank ? '<button data-a="bankconnect" class="btn btn-p">Conectar banco</button>' : ''}<button data-a="plfetch" class="btn ${Sync.connectBank ? '' : 'btn-p'}">Buscar novidades</button><span class="text-[11px] text-neutral-500">${ib ? 'Banco atualizado em ' + new Date(ib.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' (o Meu Pluggy atualiza a cada 24 h)' : 'Nenhum banco conectado: as contas abaixo são conferidas manualmente.'}</span></div>`;
+  const bar = `<div class="flex flex-wrap items-center gap-2 mb-3">${Sync.connectBank ? '<button data-a="bankconnect" class="btn btn-p">Conectar banco</button>' : ''}<button data-a="plfetch" class="btn ${Sync.connectBank ? '' : 'btn-p'}">Sincronizar agora</button><span class="text-[11px] text-neutral-500">${ib ? 'Banco atualizado em ' + new Date(ib.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' (o Meu Pluggy atualiza a cada 24 h)' : 'Nenhum banco conectado: as contas abaixo são conferidas manualmente.'}</span></div>`;
   const nOk = infos.filter(i => i.diff != null && i.ok).length, nMan = infos.length - nOk - nDiv, big = (n, l, c) => `<span class="inline-flex items-center gap-1.5 text-xs font-semibold" style="padding:6px 12px;border-radius:99px;background:${c}22;color:${c}"><b style="font-size:14px">${n}</b>${l}</span>`;
   const sum = `<div class="flex flex-wrap gap-2 mb-3">${big(nOk, nOk === 1 ? 'conciliada' : 'conciliadas', '#34d399')}${big(nDiv, 'com divergência', '#f59e0b')}${big(Math.max(0, nMan), 'manual', '#94a3b8')}${nPend ? big(nPend, 'a conciliar', '#fbbf24') : ''}</div>`;
   const warn = (ib?.warnings || []).map(w => `<div class="card text-sm mb-2" style="border-color:rgba(245,158,11,.6)">${esc(w)}</div>`).join('');
@@ -694,7 +696,7 @@ function ccDetail(t0, ib) {
     const inc = bt.dir === 'in', sg = ccSugg(bt, t0, used); if (sg) used.add(sg.id);
     return `<div class="card !p-3"><div class="flex items-center gap-3"><div class="flex-1 min-w-0"><p class="text-sm truncate">${esc(bt.description)}</p><p class="text-[11px] text-neutral-500 truncate">${fdate(bt.date)}${bt.category ? ' · ' + esc(bt.category) : ''}</p></div><b class="text-sm ${inc ? 'text-emerald-400' : 'text-rose-400'}">${inc ? '+' : '−'}${brl(bt.amount)}</b></div>
      ${sg ? `<div class="mt-2 rounded-lg px-2 py-1.5 text-xs" style="background:rgba(56,189,248,.12);color:#7dd3fc">Parece com o seu lançamento «${esc(sg.description)}» de ${fdate(sg.date)}${sg.status === 'pending' && !sg.cardId ? ' · <b>pendente: será baixado como pago</b>' : ''}</div><div class="flex flex-wrap gap-2 mt-2"><button data-a="ccmatch" data-id="${bt.id}" data-t="${sg.id}" class="btn btn-p">${sg.status === 'pending' && !sg.cardId ? 'É este · vincular e dar baixa' : 'É este · vincular'}</button></div>` : ''}
-     <div class="flex flex-wrap gap-2 mt-2"><select class="inp !mt-0 !w-auto !py-1" data-pc="${bt.id}"><option value="">Categoria…</option>${opts(cats(bt.dir), '')}</select><input type="hidden" data-pd="${bt.id}" value="${t0.k}"><button data-a="plok" data-id="${bt.id}" class="btn ${sg ? '' : 'btn-p'}">Lançar como novo</button><button data-a="plig" data-id="${bt.id}" class="btn">Ignorar</button></div></div>`;
+     <div class="flex flex-wrap gap-2 mt-2"><select class="inp !mt-0 !w-auto !py-1" data-pc="${bt.id}"><option value="">Categoria…</option>${opts(cats(bt.dir), plGuess(bt))}</select><input type="hidden" data-pd="${bt.id}" value="${t0.k}"><button data-a="plok" data-id="${bt.id}" class="btn ${sg ? '' : 'btn-p'}">Lançar como novo</button><button data-a="plig" data-id="${bt.id}" class="btn">Ignorar</button></div></div>`;
   }).join('');
   const txRow = (t, extra) => { const d = ccDir(t, t0), inc = d === 'in'; return `<div class="card !p-3 flex items-center gap-3"><div class="flex-1 min-w-0 cursor-pointer" data-a="edit-tx" data-id="${t.id}"><p class="text-sm truncate">${esc(t.description)}</p><p class="text-[11px] text-neutral-500">${fdate(t.date)}${t.status !== 'paid' && !t.cardId ? ' · pendente' : ''}</p></div><b class="text-sm ${inc ? 'text-emerald-400' : 'text-rose-400'}">${inc ? '+' : '−'}${brl(t.amount)}</b>${extra}</div>`; };
   const mine = ccTx(t0).filter(t => (t.status === 'paid' || t.cardId) && t.date <= hoje).sort((a, b) => b.date.localeCompare(a.date));
@@ -1571,7 +1573,10 @@ document.addEventListener('click', async e => {
     case 'pp': S.pp = id; render(); break;
     case 'dv': S.dv = id; render(); break;
     case 'dh': S.dh = id === '1'; localStorage.dh = S.dh ? '1' : '0'; render(); break;
-    case 'plfetch': await plFetch(true); render(); break;
+    case 'plfetch': { b.disabled = true; b.textContent = 'Sincronizando…'; let msg = '';
+      try { if (Sync.syncBanks) { const r = await Sync.syncBanks(), n = r.itens || []; msg = n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s)'}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : 'Nenhum banco conectado.'; } }
+      catch (e) { msg = 'Não consegui sincronizar agora: ' + (e.message || e); }
+      await plFetch(true); plApply(); render(); if (msg) alert(msg); break; }
     case 'plmore': S.plN = (S.plN || 40) + 40; render(); break;
     case 'plok': {
       const t = plInbox()?.transactions.find(x => x.id === id), c = $(`[data-pc="${id}"]`)?.value, d = $(`[data-pd="${id}"]`)?.value;
