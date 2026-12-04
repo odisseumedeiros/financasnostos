@@ -115,7 +115,7 @@ async function cpRefresh() {
 const vsLabel = k => k === 'eu' ? myName() : k === 'ela' ? ptName() : 'Casal';
 function paintVsw() { // botão flutuante e arrastável: mostra a visão atual; toque abre o pop-up Eu / Ela / Casal
   let el = $('#vfab');
-  if (!S.couple?.partner) { el?.remove(); return; }
+  if (!S.couple?.partner || S.view !== 'dashboard') { el?.remove(); closeVsw(); return; }
   if (!el) {
     el = document.createElement('button'); el.id = 'vfab'; el.type = 'button'; el.setAttribute('aria-haspopup', 'dialog'); document.body.appendChild(el);
     const W = 52, M = 12, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -128,14 +128,16 @@ function paintVsw() { // botão flutuante e arrastável: mostra a visão atual; 
     el.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (!st.moved && Math.hypot(dx, dy) < 6) return; st.moved = true; place(st.l + dx, st.t + dy); });
     el.addEventListener('pointerup', () => {
       if (!st) return; const moved = st.moved; st = null; el.style.transition = 'left .2s ease-out';
-      if (!moved) return openVsw();
+      if (!moved) { el.dataset.tap = '1'; return; }
       const l = parseFloat(el.style.left), t = parseFloat(el.style.top); place(l + W / 2 < innerWidth / 2 ? M : innerWidth - W - M, t); // encosta na borda mais próxima
       try { localStorage.cl_vfab = JSON.stringify({ x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); } catch { }
     });
+    el.addEventListener('click', e => { e.preventDefault(); if (el.dataset.tap) { delete el.dataset.tap; openVsw(); } }); // abre no click (não no pointerup): o clique sintético do toque não atravessa para o pop-up recém-aberto
     el.addEventListener('pointercancel', () => { st = null; });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVsw(); } });
   }
   el.setAttribute('aria-label', `Visão atual: ${vsLabel(S.vm)}. Toque para trocar entre ${myName()}, ${ptName()} e Casal; arraste para mover.`);
+  el.dataset.vm = S.vm;
   el.innerHTML = S.vm === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(S.vm).slice(0, 1).toUpperCase())}</b>`;
 }
 const invLink = id => location.origin + location.pathname.replace(/[^/]*$/, '') + '?convite=' + id;
