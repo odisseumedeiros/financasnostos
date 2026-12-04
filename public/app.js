@@ -270,7 +270,9 @@ function buildNav() {
   $('#bottom').innerHTML = [['dashboard', 'home', 'Início'], ['transactions', 'list', 'Transações']].map(bb).join('') + `<button data-a="new-tx" class="nav-add" aria-label="Novo lançamento">${ic('plus', 'w-6 h-6')}</button>` + [['payments', 'calendar', 'Pagamentos'], ['more', 'grid', 'Mais']].map(bb).join('');
 }
 function paintProfile() { const b = $('#hprof'); if (b) b.innerHTML = avatar(36) || `<span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgb(var(--v5));color:#fff;font-weight:700">${ic('user', 'w-4 h-4')}</span>`; }
+let VLAST = 'dashboard', VSTACK = [], VBACK = false;
 function render() {
+  if (S.view !== VLAST) { if (!VBACK && VLAST !== undefined) VSTACK.push(VLAST); if (VSTACK.length > 30) VSTACK.shift(); VLAST = S.view; } VBACK = false;
   selEnhance($('#view')); paintVsw(); paintProfile(); { const sl = $('#sbtn .sl'); if (sl) sl.textContent = ['dashboard', 'transactions'].includes(S.view) ? 'Pesquisar transação' : 'Pesquisar'; }
   { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
   paintBell(); mpLabel(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = document.body.dataset.v = S.view;
@@ -2023,13 +2025,14 @@ $('#imp').addEventListener('change', async e => {
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
 document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap') && !e.target.closest('#mpover')) { S.mpOpen = false; mpDraw(); } });
-/* Botão/gesto "voltar" do celular: fecha popup, depois submenu, depois volta ao Início; só sai do app no Início. */
+/* Botão/gesto "voltar" do celular: fecha popup, depois submenu, depois volta à tela anterior; só sai do app no Início. */
 history.pushState({ nf: 1 }, '');
 document.addEventListener('click', () => { if (!history.state?.nf) history.pushState({ nf: 1 }, ''); }, true);
 window.addEventListener('popstate', () => {
   const open = $('#catpk') || $('#dial') || $('#vswp') || $('#invpop') || $('#invsh') || $('#jnf') || ($('#modal') && !$('#modal').classList.contains('hidden')) || $('#side')?.classList.contains('open');
   if (open) { $('#catpk')?.remove(); closeDial(); closeVsw(); ['#invpop', '#invsh', '#jnf'].forEach(q => $(q)?.remove()); closeModal(); closeDrawer(); }
   else if (S.view === 'settings' && S.sub && !isWide()) { S.sub = ''; render(); }
+  else if (VSTACK.length) { VBACK = true; S.view = VSTACK.pop(); S.sub = ''; render(); scrollTo(0, 0); }
   else if (S.view !== 'dashboard') { S.view = 'dashboard'; S.sub = ''; render(); scrollTo(0, 0); }
   else return; // Início sem nada aberto: deixa o próximo "voltar" sair do app
   history.pushState({ nf: 1 }, '');
