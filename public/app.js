@@ -99,7 +99,7 @@ function applyView() {
   if (S.vm === 'ela') return void Object.assign(S, { ...p, rc: S.rc });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
-    return void Object.assign(S, { rc: S.rc, tx: [...o.tx, ...p.tx], acc: [...o.acc, ...p.acc], cat: [...m.values()], card: [...o.card, ...p.card], hold: [...o.hold, ...p.hold], goal: [...o.goal, ...p.goal], asset: [...o.asset, ...p.asset], debt: [...o.debt, ...p.debt], snap: o.snap });
+    return void Object.assign(S, { rc: S.rc, tx: [...o.tx, ...p.tx], acc: [...o.acc, ...p.acc], cat: [...m.values()], card: [...o.card, ...p.card], hold: [...o.hold, ...p.hold], goal: [...o.goal, ...p.goal], asset: [...o.asset, ...p.asset], debt: [...o.debt, ...p.debt], snap: [] }); // histórico de patrimônio do casal é recalculado (a foto de cada um sozinha não serve para a soma)
   }
   Object.assign(S, { ...o });
 }
