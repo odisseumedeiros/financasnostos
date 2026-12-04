@@ -1420,10 +1420,10 @@ function cards() {
 }
 function faturaForm(cid) { // lança uma fatura que já existe em aberto (cartão do app ou cartão novo)
   const m0 = nowDate().slice(0, 7), ms = [-2, -1, 0, 1, 2].map(k => addMonths(m0 + '-01', k).slice(0, 7));
-  openModal('Lançar fatura em aberto', `<p class="text-xs text-neutral-400">Registre uma fatura que já existe: ela entra no cartão e em Pagamentos como a pagar, no vencimento do cartão. Não é um gasto novo: use o mês da fatura.</p>
-   ${fld('Cartão', `<select name="cardId" class="inp">${opts([...S.card.map(c => [c.id, c.name]), ['__new', '+ Novo cartão (preencha os dois campos abaixo)']], cid || S.card[0]?.id || '__new')}</select>`)}
-   ${fld('Cartão novo: nome', `<input name="newName" class="inp" placeholder="Ex.: Inter papai">`)}
-   ${fld('Cartão novo: dia de vencimento', `<input name="newDue" type="number" min="1" max="28" class="inp" placeholder="Ex.: 15">`)}
+  const fm = openModal('Lançar fatura em aberto', `<p class="text-xs text-neutral-400">Registre uma fatura que já existe: ela entra no cartão e em Pagamentos como a pagar, no vencimento do cartão. Não é um gasto novo: use o mês da fatura.</p>
+   ${fld('Cartão', `<select name="cardId" class="inp">${opts([...S.card.map(c => [c.id, c.name]), ['__new', '+ Novo cartão']], cid || S.card[0]?.id || '__new')}</select>`)}
+   <div id="nwf" class="space-y-3" style="display:none">   ${fld('Nome do cartão', `<input name="newName" class="inp" placeholder="Ex.: Inter papai">`)}
+   ${fld('Dia de vencimento', `<input name="newDue" type="number" min="1" max="28" class="inp" placeholder="Ex.: 15">`)}</div>
    ${fld('Fatura de (mês)', `<select name="m" class="inp">${opts(ms.map(m => [m, ml(m)]), m0)}</select>`)}
    ${fld('Valor em aberto (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal" class="inp">`)}`,
     async d => {
@@ -1434,7 +1434,8 @@ function faturaForm(cid) { // lança uma fatura que já existe em aberto (cartã
       if (isLk(d.m + '-01')) { lkWarn(d.m + '-01'); return false; }
       await DB.put('transactions', { id: uid(), type: 'expense', description: 'Fatura em aberto', amount: amt, date: d.m + '-01', status: 'paid', categoryId: 'cat_outros_d', accountId: null, toAccountId: null, cardId: c.id });
       return true;
-    });
+    }); const nf = $('#nwf', fm), cs = $('select[name=cardId]', fm), sh = () => { nf.style.display = cs.value === '__new' ? '' : 'none'; };
+  sh(); fm.addEventListener('change', sh); fm.addEventListener('click', () => setTimeout(sh, 0));
 }
 function cardDetail(id, mm) {
   const c = S.card.find(x => x.id === id), cm = cv(c), m = mm || (cm.f > .005 ? cm.m : S.month), f = fatura(c, m), pg = faturaPaga(c, m), pm = addMonths(m + '-01', -1).slice(0, 7), nm = addMonths(m + '-01', 1).slice(0, 7);
