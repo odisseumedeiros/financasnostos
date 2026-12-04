@@ -94,3 +94,5 @@ grant select on public.bank_invs to authenticated;
 -- Aplicado em produção pela migration "modo_casal": coluna records.shared, tabelas couple_invites e shares,
 -- política records_partner (parceiro só lê linhas shared; recon/snaps/pluggyx nunca) e funções couple_*.
 -- Cadastros novos só com e-mail em public.allowed_emails (gatilho only_allowed_signups em auth.users).
+
+-- casal_nomes: shares.owner_name + couple_set_name(); couple_status devolve o nome da parceira.

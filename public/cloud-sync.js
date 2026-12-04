@@ -257,6 +257,7 @@ export const coupleInvite = email => rpc('couple_invite', { p_email: email });
 export const coupleAccept = id => rpc('couple_accept', { p_id: id });
 export const coupleDecline = id => rpc('couple_decline', { p_id: id });
 export const coupleLeave = () => rpc('couple_leave');
+export const coupleSetName = n => rpc('couple_set_name', { p_name: n });
 export const coupleSetAll = v => rpc('couple_set_all', { p_all: !!v });
 // Registros do parceiro que ele compartilhou (o banco já filtra; nunca vêm recon/snaps/pluggyx)
 export const fetchPartner = pid => all(`records?select=store,id,data,deleted&user_id=eq.${pid}`);

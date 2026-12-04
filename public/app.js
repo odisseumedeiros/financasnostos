@@ -95,7 +95,8 @@ function applyView() {
   }
   Object.assign(S, { ...o });
 }
-const ptName = () => localStorage.cl_ptn || ((S.couple?.partner?.email || '').split('@')[0].split(/[^a-z]+/i).sort((a, b) => b.length - a.length)[0] || 'Parceiro(a)').replace(/^./, c => c.toUpperCase());
+const myName = () => localStorage.nome || 'Eu';
+const ptName = () => localStorage.cl_ptn || S.couple?.partner?.name || ((S.couple?.partner?.email || '').split('@')[0].split(/[^a-z]+/i).sort((a, b) => b.length - a.length)[0] || 'Parceiro(a)').replace(/^./, c => c.toUpperCase());
 async function ptLoad() {
   const pid = S.couple?.partner?.id; if (!pid) { S.pt = null; return; }
   if (!S.pt) try { const c = JSON.parse(localStorage.cl_pt || 'null'); if (c && c.pid === pid) S.pt = ptBuild(c.rows); } catch { }
@@ -105,14 +106,21 @@ async function ptLoad() {
 async function cpRefresh() {
   if (!Sync.getSession() || !navigator.onLine || !Sync.coupleStatus) return;
   try { S.couple = await Sync.coupleStatus(); localStorage.cl_cp = JSON.stringify(S.couple); } catch (e) { console.warn('casal', e); return; }
+  { const n = (localStorage.nome || '').trim(); if (S.couple?.partner && n !== (S.couple.partner.my_name || '')) Sync.coupleSetName(n).then(() => { S.couple.partner.my_name = n; }).catch(() => { }); }
   await ptLoad(); applyView();
 }
-function paintVsw() { // botão único: mostra a visão atual e abre Eu / Ela / Nós
+const vsLabel = k => k === 'eu' ? myName() : k === 'ela' ? ptName() : 'Nós';
+function paintVsw() { // botão único: mostra a visão atual; ao tocar abre o pop-up Eu / Ela / Nós (igual ao do "+")
   const el = $('#vsw'); if (!el) return;
-  const L = { eu: 'Eu', ela: ptName(), casal: 'Nós' };
-  el.innerHTML = !S.couple?.partner ? '' : `<div class="relative"><button data-a="vso" class="ibtn !w-auto px-3 gap-1.5 text-xs font-semibold" style="display:flex;align-items:center" aria-haspopup="true" aria-expanded="${!!S.vsOpen}" aria-label="Trocar visão: Eu, ${esc(ptName())} ou Nós">${ic('user', 'w-4 h-4')}<span>${esc(L[S.vm] || 'Eu')}</span><span aria-hidden="true" class="text-[10px] opacity-70">▾</span></button>${S.vsOpen ? `<div class="card !p-1 absolute right-0 mt-1" style="z-index:60;min-width:9.5rem">${['eu', 'ela', 'casal'].map(k => `<button data-a="vm" data-id="${k}" class="w-full text-left px-3 py-2 rounded-lg text-sm ${S.vm === k ? 'bg-violet-500 text-white' : ''}">${esc(L[k])}</button>`).join('')}</div>` : ''}</div>`;
+  el.innerHTML = !S.couple?.partner ? '' : `<button data-a="vso" class="ibtn !w-auto px-3 gap-1.5 text-xs font-semibold" style="display:flex;align-items:center;max-width:7.5rem" aria-haspopup="dialog" aria-label="Trocar visão: ${esc(myName())}, ${esc(ptName())} ou Nós">${ic('user', 'w-4 h-4')}<span class="truncate">${esc(vsLabel(S.vm))}</span></button>`;
 }
-document.addEventListener('click', e => { if (S.vsOpen && !e.target.closest('#vsw')) { S.vsOpen = false; paintVsw(); } });
+const closeVsw = () => { $('#vswp')?.remove(); };
+function openVsw() {
+  closeVsw(); const d = document.createElement('div'); d.id = 'vswp';
+  const sub = { eu: 'Suas finanças', ela: 'O que foi compartilhado com você', casal: myName() + ' + ' + ptName() };
+  d.innerHTML = `<div class="dial-bg" data-a="vswx"></div><div class="dial-items vsw-items" role="menu">${['eu', 'ela', 'casal'].map((k, n) => `<button role="menuitem" data-a="vm" data-id="${k}" class="dial-it" style="--i:${n};${S.vm === k ? 'border-color:rgb(var(--v5));border-width:2px' : ''}"><span class="dial-ic">${k === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(k).slice(0, 1).toUpperCase())}</b>`}</span><span class="text-left leading-tight"><span class="block">${esc(vsLabel(k))}</span><span class="block text-[11px] font-normal text-neutral-400">${esc(sub[k])}</span></span></button>`).join('')}</div>`;
+  document.body.appendChild(d);
+}
 
 
 /* ================= Ícones (SVG de traço, estilo Lucide) ================= */
@@ -1577,8 +1585,9 @@ document.addEventListener('click', async e => {
   const tx = S.tx.find(x => x.id === id);
   if (S.vm !== 'eu' && /^(new-|edit-|del-|qa-|card-buy|card-pay|cashp|obj-add|pbulk|pdel|pdone|payd|payinv|plok|plig|plold|plmore|cc(saldo|invsave|link|linksel|unlink|match|ok)|import-json|acctdel|bank(connect|del|import)|accv|fotodel)/.test(a)) { alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); return; }
   switch (a) {
-    case 'vso': S.vsOpen = !S.vsOpen; paintVsw(); break;
-    case 'vm': S.vsOpen = false; S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
+    case 'vso': openVsw(); break;
+    case 'vswx': closeVsw(); break;
+    case 'vm': closeVsw(); S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); if (!em) { alert('Digite o e-mail da outra pessoa.'); break; } try { await Sync.coupleInvite(em); await cpRefresh(); alert('Convite enviado. A outra pessoa entra no app com esse e-mail (se ainda não tem conta, cria uma) e aceita em Configurações → Casal.'); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cpacc': try { await Sync.coupleAccept(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
     case 'cpdec': try { await Sync.coupleDecline(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
@@ -1756,7 +1765,7 @@ $('#imp').addEventListener('change', async e => {
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
 document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap')) { S.mpOpen = false; mpDraw(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDial(); if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
