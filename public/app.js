@@ -986,7 +986,7 @@ function cardPanel(c) {
   return `<div class="card" style="display:block"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-lg font-bold">${esc(c.name)} · fatura de ${MESF[+m.slice(5) - 1]}</p><p class="text-xs text-neutral-400">Fecha dia ${c.closing} · vence ${fdate(dueOf(c, m)).slice(0, 5)} · limite ${brl(c.limit)}</p><span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full" style="background:${fst(c, m).c}26;color:${fst(c, m).c}">${fst(c, m).t}</span></div><div class="flex gap-2"><button data-a="card-pay" data-id="${c.id}" class="btn btn-p">Pagar fatura</button><button data-a="edit-card" data-id="${c.id}" class="btn">Editar</button></div></div>
    <div class="flex gap-1.5 my-3"><button data-a="mstep" data-d="-1" class="chip">${ml(pm).slice(0, 3)}</button><button class="chip on">${ml(m).slice(0, 3)}</button><button data-a="mstep" data-d="1" class="chip">${ml(nm).slice(0, 3)}</button><span style="flex:1"></span><button data-a="card-buy" data-id="${c.id}" class="chip">+ Compra</button></div>
    ${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between items-center text-left border-t border-slate-200 dark:border-bd0" style="min-height:52px"><span><span class="block text-sm">${esc(t.description)}</span><span class="block text-xs text-neutral-400">${fdate(t.date).slice(0, 5)}</span></span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}
-   <div class="flex justify-between items-center border-t border-slate-200 dark:border-bd0 pt-3"><b>Total da fatura</b><b>${brl(f)}</b></div><p class="text-xs text-neutral-400 mt-1">Pago ${brl(pg)}</p><button data-a="del-card" data-id="${c.id}" class="text-xs mt-2" style="color:#fb7185;min-height:44px">Excluir cartão</button></div>`;
+   <div class="flex justify-between items-center border-t border-slate-200 dark:border-bd0 pt-3"><b>Total da fatura</b><b>${brl(f)}</b></div><p class="text-xs text-neutral-400 mt-1">Pago ${brl(pg)}</p><div class="mt-4"><p class="font-semibold text-sm mb-1">Faturas em aberto</p>${invTable(c)}</div><button data-a="del-card" data-id="${c.id}" class="text-xs mt-2" style="color:#fb7185;min-height:44px">Excluir cartão</button></div>`;
 }
 function cards() {
   const sel = S.card.find(c => c.id === S.cardSel) || S.card[0], wide = isWide();
@@ -997,12 +997,13 @@ function cards() {
     : `<div class="flex items-center justify-between mb-3"><h2 class="text-lg font-semibold">Cartões</h2><button data-a="new-card" class="btn btn-p">+ Novo</button></div><div class="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style="scroll-snap-type:x mandatory">${S.card.map(tile).join('')}</div><div class="mt-3">${cardPanel(sel)}</div>`;
 }
 function cardDetail(id) {
-  const c = S.card.find(x => x.id === id), m = S.month, f = fatura(c, m), pg = faturaPaga(c, m);
+  const c = S.card.find(x => x.id === id), cm = cv(c), m = cm.f > .005 ? cm.m : S.month, f = fatura(c, m), pg = faturaPaga(c, m);
   const it = cardTx(c).filter(t => t.type === 'expense' && fMonth(t, c) === m).sort(byDesc);
-  openModal(esc(c.name), `<p class="text-sm text-neutral-400">Fatura ${m.split('-').reverse().join('/')} · vence ${fdate(dueOf(c, m)).slice(0, 5)} (muda com o filtro de mês)</p>
+  openModal(esc(c.name), `<p class="text-sm text-neutral-400">Fatura ${m.split('-').reverse().join('/')} · vence ${fdate(dueOf(c, m)).slice(0, 5)} · <b style="color:${fst(c, m).c}">${fst(c, m).t}</b></p>
    <p class="text-2xl font-bold">${brl(f)} <span class="text-xs font-normal text-neutral-400">pago ${brl(pg)}</span></p>
    <div class="flex gap-2 flex-wrap"><button type="button" data-a="card-buy" data-id="${id}" class="btn btn-p">+ Compra</button><button type="button" data-a="card-pay" data-id="${id}" class="btn">Pagar fatura</button><button type="button" data-a="edit-card" data-id="${id}" class="btn">Editar</button><button type="button" data-a="del-card" data-id="${id}" class="btn">Excluir</button></div>
-   <div>${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between py-2 text-sm text-left border-b border-neutral-200 dark:border-bd0"><span>${fdate(t.date)} · ${esc(t.description)}</span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}</div>`, null, true);
+   <div class="mt-3"><p class="font-semibold text-sm mb-1">Faturas em aberto</p>${invTable(c)}</div>
+   <p class="font-semibold text-sm mt-3">Compras desta fatura</p><div>${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between py-2 text-sm text-left border-b border-neutral-200 dark:border-bd0"><span>${fdate(t.date)} · ${esc(t.description)}</span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}</div>`, null, true);
 }
 const CARD_COLORS = [['#8b5cf6', '#d946ef'], ['#2563eb', '#06b6d4'], ['#059669', '#34d399'], ['#ea580c', '#f59e0b'], ['#e11d48', '#fb7185'], ['#334155', '#64748b'], ['#111827', '#374151'], ['#7c2d12', '#c2410c']];
 const cardBg = c => c && c.color != null && CARD_COLORS[c.color] ? `linear-gradient(135deg,${CARD_COLORS[c.color][0]},${CARD_COLORS[c.color][1]})` : 'var(--cardg)';
@@ -1027,12 +1028,23 @@ function payEdit(t) { // edita/exclui um pagamento de fatura (transferência con
    <button type="button" data-a="del-tx" data-id="${t.id}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir pagamento</button>`,
     d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { ...t, amount: parseFloat(d.amount), accountId: d.accountId, date: d.date }).then(() => true));
 }
-function payForm(id) {
-  const c = S.card.find(x => x.id === id), open = Math.max(0, fatura(c, S.month) - faturaPaga(c, S.month));
-  openModal('Pagar fatura · ' + esc(c.name), `${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${open.toFixed(2)}">`)}
+function openInv(c) { // todas as faturas em aberto do cartão, por vencimento
+  return [...new Set(cardTx(c).filter(t => t.type === 'expense').map(t => fMonth(t, c)))].map(m => ({ m, f: fatura(c, m), p: faturaPaga(c, m), due: dueOf(c, m) })).filter(x => x.f - x.p > .005).sort((a, b) => a.due.localeCompare(b.due));
+}
+function invTable(c) {
+  const l = openInv(c); if (!l.length) return '<p class="text-sm text-neutral-500 py-2">Nenhuma fatura em aberto. 🎉</p>';
+  return `<div class="text-[11px] text-neutral-400 flex gap-2 pb-1" style="padding-right:4.6rem"><span style="flex:1">Fatura (competência)</span><span style="width:3.2rem">Vence</span><span style="width:5.2rem;text-align:right">Em aberto</span></div>`
+    + l.map(x => { const st = fst(c, x.m); return `<div class="flex items-center gap-2 border-t border-slate-200 dark:border-bd0" style="padding:.55rem 0"><div style="flex:1;min-width:0"><p class="text-sm">${ml(x.m)}</p><p class="text-[11px]" style="color:${st.c}">${st.t}</p></div><span class="text-xs" style="width:3.2rem">${fdate(x.due).slice(0, 5)}</span><b class="text-sm" style="width:5.2rem;text-align:right">${brl(x.f - x.p)}</b><button type="button" data-a="payinv" data-id="${c.id}" data-m="${x.m}" class="btn btn-p" style="padding:.3rem .7rem;min-height:36px">Pagar</button></div>`; }).join('');
+}
+function payChoose(id) {
+  const c = S.card.find(x => x.id === id); openModal('Faturas em aberto · ' + esc(c.name), `<p class="text-xs text-neutral-400">Escolha qual fatura pagar.</p>${invTable(c)}`, null, true);
+}
+function payForm(id, m = S.month) {
+  const c = S.card.find(x => x.id === id), open = Math.max(0, fatura(c, m) - faturaPaga(c, m));
+  openModal('Pagar fatura ' + ml(m) + ' · ' + esc(c.name), `${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${open.toFixed(2)}">`)}
    ${fld('Conta de pagamento', `<select name="accountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), c.payAccountId)}</select>`)}
    ${fld('Data', `${fpick('date', 'name="date"', nowDate())}`)}`,
-    d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { id: uid(), type: 'transfer', description: 'Pagamento fatura ' + c.name, amount: parseFloat(d.amount), date: d.date, accountId: d.cardId && d.type === 'expense' ? null : d.accountId, cardId: d.type === 'expense' && d.cardId ? d.cardId : null, toAccountId: null, categoryId: null, cardId: id, ref: S.month, status: 'paid' }).then(() => true));
+    d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { id: uid(), type: 'transfer', description: 'Pagamento fatura ' + c.name, amount: parseFloat(d.amount), date: d.date, accountId: d.cardId && d.type === 'expense' ? null : d.accountId, cardId: d.type === 'expense' && d.cardId ? d.cardId : null, toAccountId: null, categoryId: null, cardId: id, ref: m, status: 'paid' }).then(() => true));
 }
 
 function payments() {
@@ -1426,7 +1438,8 @@ document.addEventListener('click', async e => {
     case 'edit-card': cardForm(S.card.find(x => x.id === id)); break;
     case 'del-card': if (S.tx.some(t => t.cardId === id)) alert('Este cartão possui lançamentos.'); else if (confirm('Excluir cartão?')) { await DB.remove('cards', id); closeModal(); } break;
     case 'card-buy': txForm({ type: 'expense', cardId: id }); break;
-    case 'card-pay': payForm(id); break;
+    case 'card-pay': payChoose(id); break;
+    case 'payinv': payForm(id, b.dataset.m); break;
     case 'new-transfer': txForm({ type: 'transfer', accountId: id }); break;
     case 'new-hold': holdForm(); break;
     case 'edit-hold': holdForm(S.hold.find(x => x.id === id)); break;
