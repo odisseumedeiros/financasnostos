@@ -643,6 +643,11 @@ function plSchedTick() {
   if ((+localStorage.pl_at || 0) >= last.getTime() || Date.now() - (+localStorage.pl_try || 0) < 3e5) return;
   localStorage.pl_try = Date.now(); plFetch('sched');
 }
+async function bankSyncAll() { // pede ao banco (via servidor) dados novos e devolve um resumo em texto
+  if (!Sync.syncBanks || !navigator.onLine) return '';
+  try { const n = (await Sync.syncBanks()).itens || []; return n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s)'}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : ''; }
+  catch (e) { return 'Banco: não consegui sincronizar agora (' + (e.message || e) + ')'; }
+}
 let plBusy = false;
 async function plFetch(force) {
   if (plBusy || !navigator.onLine || (!force && Date.now() - (+localStorage.pl_at || 0) < 6e5)) return;
@@ -1573,10 +1578,7 @@ document.addEventListener('click', async e => {
     case 'pp': S.pp = id; render(); break;
     case 'dv': S.dv = id; render(); break;
     case 'dh': S.dh = id === '1'; localStorage.dh = S.dh ? '1' : '0'; render(); break;
-    case 'plfetch': { b.disabled = true; b.textContent = 'Sincronizando…'; let msg = '';
-      try { if (Sync.syncBanks) { const r = await Sync.syncBanks(), n = r.itens || []; msg = n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s)'}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : 'Nenhum banco conectado.'; } }
-      catch (e) { msg = 'Não consegui sincronizar agora: ' + (e.message || e); }
-      await plFetch(true); plApply(); render(); if (msg) alert(msg); break; }
+    case 'plfetch': { b.disabled = true; b.textContent = 'Sincronizando…'; const msg = await bankSyncAll(); await plFetch(true); plApply(); render(); if (msg) alert(msg); break; }
     case 'plmore': S.plN = (S.plN || 40) + 40; render(); break;
     case 'plok': {
       const t = plInbox()?.transactions.find(x => x.id === id), c = $(`[data-pc="${id}"]`)?.value, d = $(`[data-pd="${id}"]`)?.value;
@@ -1636,7 +1638,7 @@ document.addEventListener('click', async e => {
         return false;
       });
       const bt = $('.btn-p', f); bt.textContent = 'Excluir para sempre'; bt.style.background = '#e11d48'; bt.style.borderColor = '#e11d48'; break; }
-    case 'sync': Sync.sync(); break;
+    case 'sync': { b.disabled = true; b.textContent = 'Sincronizando…'; Sync.sync(); const msg = await bankSyncAll(); await plFetch(true); plApply(); render(); alert(msg || 'Dados sincronizados. Nenhum banco conectado.'); break; }
     case 'export-json': localStorage.lastBackup = new Date().toISOString(); download(`financas_backup_${nowDate()}.json`, JSON.stringify(await DB.snapshot(), null, 2), 'application/json'); break;
     case 'import-json': $('#imp').click(); break;
     case 'xlsx': exportXlsx(id === 'all'); break;
