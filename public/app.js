@@ -2028,17 +2028,26 @@ $('#imp').addEventListener('change', async e => {
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
 document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap') && !e.target.closest('#mpover')) { S.mpOpen = false; mpDraw(); } });
-/* Botão/gesto "voltar" do celular: fecha popup, depois submenu, depois volta à tela anterior; só sai do app no Início. */
-history.pushState({ nf: 1 }, '');
-document.addEventListener('click', () => { if (!history.state?.nf) history.pushState({ nf: 1 }, ''); }, true);
+/* Botão/gesto "voltar" do celular: cada popup aberto, tela nova ou submenu ganha uma entrada real no histórico (criada num toque,
+   senão o Chrome a ignora); "voltar" desfaz um passo por vez. Só sai do app quando não resta nada para voltar. */
+const ovl = () => !!($('#catpk') || $('#dial') || $('#vswp') || $('#invpop') || $('#invsh') || $('#jnf') || ($('#modal') && !$('#modal').classList.contains('hidden')) || $('#side')?.classList.contains('open'));
+const HS = []; let HV = S.view, HSB = S.sub, HO = false, HIGN = 0;
+const closeAll = () => { $('#catpk')?.remove(); closeDial(); closeVsw(); ['#invpop', '#invsh', '#jnf'].forEach(q => $(q)?.remove()); closeModal(); closeDrawer(); };
+document.addEventListener('click', () => setTimeout(() => {
+  const o = ovl(), vch = S.view !== HV, sch = !vch && S.sub !== HSB;
+  if (o && !HO) HS.push('o');
+  else if (!o && HO) { if (vch || sch) HS[HS.length - 1] = vch ? 'v' : 's'; else if (HS[HS.length - 1] === 'o') { HS.pop(); HIGN++; history.back(); } }
+  else if (vch) HS.push('v'); else if (sch && S.view === 'settings') HS.push('s');
+  if ((o && !HO) || (!o && !HO && (vch || (sch && S.view === 'settings'))) ) history.pushState({ nf: 1 }, '');
+  HO = o; HV = S.view; HSB = S.sub;
+}, 90), true);
 window.addEventListener('popstate', () => {
-  const open = $('#catpk') || $('#dial') || $('#vswp') || $('#invpop') || $('#invsh') || $('#jnf') || ($('#modal') && !$('#modal').classList.contains('hidden')) || $('#side')?.classList.contains('open');
-  if (open) { $('#catpk')?.remove(); closeDial(); closeVsw(); ['#invpop', '#invsh', '#jnf'].forEach(q => $(q)?.remove()); closeModal(); closeDrawer(); }
-  else if (S.view === 'settings' && S.sub && !isWide()) { S.sub = ''; render(); }
-  else if (VSTACK.length) { VBACK = true; S.view = VSTACK.pop(); S.sub = ''; render(); scrollTo(0, 0); }
-  else if (S.view !== 'dashboard') { S.view = 'dashboard'; S.sub = ''; render(); scrollTo(0, 0); }
-  else return; // Início sem nada aberto: deixa o próximo "voltar" sair do app
-  history.pushState({ nf: 1 }, '');
+  if (HIGN) { HIGN--; return; }
+  const k = HS.pop(); if (!k) return;
+  if (k === 'o') closeAll();
+  else if (k === 's') { S.sub = ''; render(); }
+  else { VBACK = true; S.view = VSTACK.pop() || 'dashboard'; S.sub = ''; render(); scrollTo(0, 0); }
+  HO = ovl(); HV = S.view; HSB = S.sub;
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); $('#catpk')?.remove(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
