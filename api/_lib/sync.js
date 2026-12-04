@@ -12,7 +12,6 @@ export async function syncItem(itemId) {
 
   const item = await pluggy('/items/' + itemId);
   const accs = (await pluggy('/accounts?itemId=' + itemId)).results || [];
-  for (const a of accs) { const b = a.bankData || {}; console.log('DIAG-SALDO', a.type, a.subtype, 'balance=' + a.balance, 'closing=' + b.closingBalance, 'autoInvest=' + b.automaticallyInvestedBalance, 'overdraftLimit=' + b.overdraftContractedLimit, 'overdraftUsed=' + b.overdraftUsedLimit, 'unarranged=' + b.unarrangedOverdraftAmount, 'keys=' + Object.keys(b).join('|')); }
   const accRows = accs.map(a => ({
     user_id: uid, id: a.id, item_id: itemId, type: a.type, subtype: a.subtype || '',
     name: a.marketingName || a.name || 'Conta', number: a.number || '', balance: a.balance ?? 0, currency: a.currencyCode || 'BRL'
