@@ -109,7 +109,12 @@
       .dash.an{gap:.5rem} .dash.an>.k{grid-column:span 4} .dash.an>.w7,.dash.an>.w6,.dash.an>.w5,.dash.an>.w4,.dash.an>.w3{grid-column:span 6}
       .an .card{padding:.6rem} .an h3{font-size:.75rem} .an .text-2xl{font-size:1.15rem;line-height:1.3rem} .an .h-36{height:7rem} .an .h-44,.an .h-52,.an .h-56,.an .h-60{height:9rem}
     }
-  </style>
+  
+*{scrollbar-width:none;-ms-overflow-style:none}*::-webkit-scrollbar{display:none}
+#modal form{overscroll-behavior:contain}
+#modal form .mfoot{position:sticky;bottom:-1.25rem;margin:0 -1.25rem -1.25rem;padding:.75rem 1.25rem 1.25rem;background:rgb(var(--bg1));z-index:2}
+:where(#view,#sub) div:not(.grid):not(.g2):not(.flex):not([style*="grid"]):not([style*="flex"]) > .card + .card{margin-top:10px}
+</style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased">
   <div class="min-h-screen">
