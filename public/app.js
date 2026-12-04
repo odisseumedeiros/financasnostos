@@ -51,7 +51,7 @@ async function seed() {
 }
 async function load() {
   { const [tx, acc, cat, card, hold, goal, asset, debt, snap] = await Promise.all(['transactions', 'accounts', 'categories', 'cards', 'holdings', 'goals', 'assets', 'debts', 'snaps'].map(s => DB.list(s))); S.own = { tx, acc, cat, card, hold, goal, asset, debt, snap }; }
-  S.rc = await DB.list('recon');
+  S.rc = await DB.list('recon'); S.rcMine = null;
   { const pr = S.rc.find(r => r.id === 'profile'); // foto e nome sincronizam entre aparelhos (loja 'recon')
     if (pr) { if (pr.foto) localStorage.foto = pr.foto; else delete localStorage.foto; if (pr.nome) localStorage.nome = pr.nome; }
     else if (localStorage.foto || localStorage.nome) DB.put('recon', { id: 'profile', foto: localStorage.foto || '', nome: localStorage.nome || '' }); }
@@ -90,6 +90,8 @@ function applyView() {
   const o = S.own, p = S.pt || ptBuild([]);
   if (!S.couple?.partner) S.vm = 'eu';
   document.documentElement.dataset.vm = S.vm; 
+  // 'recon' (objetivos, saldos manuais, trava de mês, vínculos do banco) é só meu: some na visão dela e volta nas outras
+  if (S.vm === 'ela') { if (!S.rcMine) { S.rcMine = S.rc; S.rc = []; } } else if (S.rcMine) { S.rc = S.rcMine; S.rcMine = null; }
   if (S.vm === 'ela') return void Object.assign(S, { ...p, snap: [] });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
