@@ -1855,7 +1855,7 @@ document.addEventListener('click', async e => {
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
     case 'mpx': if (e.target === b) { S.mpOpen = false; mpDraw(); } break;
     case 'catop': catOpen(b._sel); break;
-    case 'catx': if (e.target === b) $('#catpk')?.remove(); break;
+    case 'catx': if (e.target === b || b.tagName === 'BUTTON') $('#catpk')?.remove(); break;
     case 'catpk': if (CATSEL) { CATSEL.value = b.dataset.v; CATSEL.dispatchEvent(new Event('change', { bubbles: true })); } $('#catpk')?.remove(); break;
     case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
