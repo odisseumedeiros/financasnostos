@@ -685,11 +685,11 @@ function subNotif() {
   const c = NF(), perm = 'Notification' in window ? Notification.permission : 'indisponível', sw = (k, l) => `<label class="flex items-center justify-between py-2"><span class="text-sm">${l}</span><input type="checkbox" data-nf="${k}" ${c[k] ? 'checked' : ''} class="w-5 h-5 accent-violet-500"></label>`;
   $('#sub').innerHTML = `<div class="card max-w-xl"><h3 class="font-semibold mb-1">Lembretes de pagamentos</h3><p class="text-sm text-neutral-400 mb-3">Avisos de contas e faturas vencidas, que vencem hoje e dos próximos 7 dias.</p>
    ${sw('on', 'Ativar lembretes')}<div class="flex gap-2 py-2 flex-wrap">${[[10, 'Manhã'], [16, 'Tarde'], [20, 'Noite']].map(([h, l]) => `<label class="chip ${c.hours.includes(h) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" data-nh="${h}" ${c.hours.includes(h) ? 'checked' : ''} style="display:none">${l} · ${h}h</label>`).join('')}</div><div class="border-t border-slate-200 dark:border-bd0 my-1"></div>${sw('over', 'Vencidos')}${sw('today', 'Vencem hoje')}${sw('soon', 'Próximos 7 dias')}${sw('rec', 'Incluir recebimentos pendentes')}${sw('conc', 'Divergências na conciliação (saldo do banco x app)')}
-   <p class="text-[11px] text-neutral-500 mt-2">Permissão do navegador: <b>${perm}</b></p><div class="flex gap-2 mt-3"><button class="btn" data-a="nf-test">Enviar notificação de teste</button></div>
+   <p class="text-[11px] text-neutral-500 mt-2">Permissão do navegador: <b>${perm}</b></p>${localStorage.nerr ? `<p class="text-[11px] mt-1" style="color:#fb7185">Não consegui ativar o envio em segundo plano: ${esc(localStorage.nerr)}</p>` : ''}<div class="flex gap-2 mt-3"><button class="btn" data-a="nf-test">Enviar notificação de teste</button></div>
    <p class="text-[11px] text-neutral-500 mt-3">Os avisos chegam nos horários marcados (horário de Brasília), mesmo com o app fechado. No iPhone, instale o app na tela de início.</p></div>`;
   $('#sub').onchange = async e => { const k = e.target.dataset.nf, h = e.target.dataset.nh; if (!k && !h) return;
     const n = NF(); if (h) { const hs = new Set(n.hours); e.target.checked ? hs.add(+h) : hs.delete(+h); n.hours = [...hs].sort((a, b) => a - b); } else n[k] = e.target.checked;
-    if (k === 'on' && n.on) { const r = await pushOn(); if (r !== true) { alert(r); n.on = false; } }
+    if (k === 'on' && n.on) { const r = await pushOn(); if (r === true) delete localStorage.nerr; else { localStorage.nerr = r; if ('Notification' in window && Notification.permission === 'denied') n.on = false; } } // falha de envio não desliga a preferência: fica ligada e o erro aparece na tela
     localStorage.notif = JSON.stringify(n); syncNotifCfg(); if (n.on && (h || k !== 'on')) pushSync(); if (k === 'on' && !n.on) pushOff(); subNotif(); if (k === 'on' && n.on) checkReminders(true); };
 }
 /* Web Push: o servidor envia nos horários escolhidos (padrão 10h, 16h e 20h, horário do aparelho), mesmo com o app fechado. */
@@ -709,7 +709,7 @@ async function pushOn() {
 }
 async function pushOff() { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) { await Sync.pushApi('push-subscribe', { off: true, endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch { } }
 // Ao abrir o app: se a preferência está ligada mas a permissão/inscrição se perdeu, reinscreve em silêncio (sem desmarcar o botão).
-async function pushHeal() { try { const c = NF(); if (!c.on || !('PushManager' in window) || Notification.permission !== 'granted' || !navigator.onLine) return; await pushSync(); } catch { } }
+async function pushHeal() { try { const c = NF(); if (!c.on || !('PushManager' in window) || Notification.permission !== 'granted' || !navigator.onLine) return; const r = await pushSync(); if (r === true) delete localStorage.nerr; else localStorage.nerr = r; } catch { } }
 
 /* ================= Blocos do Dashboard ================= */
 function contasSection() {
