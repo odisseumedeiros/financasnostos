@@ -89,6 +89,7 @@ function ptBuild(rows) {
 function applyView() {
   const o = S.own, p = S.pt || ptBuild([]);
   if (!S.couple?.partner) S.vm = 'eu';
+  document.documentElement.dataset.vm = S.vm; document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.vm === 'casal' ? '#1f0f1c' : '#0b0a16');
   if (S.vm === 'ela') return void Object.assign(S, { ...p, snap: [] });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
@@ -283,7 +284,7 @@ function render() {
   paintCC();
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
   else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
-  if (S.vm !== 'eu' && S.view !== 'settings') $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgba(167,139,250,.5)">${S.vm === 'casal' ? 'Visão <b>Nós</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
+  if (S.vm !== 'eu' && S.view !== 'settings') $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgb(var(--v4)/.5)">${S.vm === 'casal' ? ic('heart', 'w-4 h-4').replace('<svg', '<svg style="display:inline;vertical-align:-3px;margin-right:4px;color:rgb(var(--v4))"') + 'Visão <b>Nós</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
 }
 
 /* ================= Views ================= */
