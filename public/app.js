@@ -1380,10 +1380,11 @@ function payments() {
 }
 function bulkForm() {
   const ids = [...S.sel]; if (!ids.length) return alert('Selecione ao menos um lançamento.');
-  openModal(`Editar ${ids.length} lançamento(s)`, `<p class="text-xs text-neutral-400">Deixe em branco o que não quiser alterar.</p>
+  const f = openModal(`Editar ${ids.length} lançamento(s)`, `<p class="text-xs text-neutral-400">Deixe em branco o que não quiser alterar.</p>
    ${fld('Nova data de vencimento', `${fpick('date', 'name="date"', '')}`)}${fld('Ou adiar / antecipar (dias; use − para antecipar)', `<input name="shift" type="number" class="inp" placeholder="ex.: 7 ou -2">`)}
    ${fld('Novo valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" class="inp" placeholder="deixe em branco para manter">`)}
    ${ids.some(i => S.tx.find(x => x.id === i)?.groupId) ? fld('Aplicar a', `<select name="scope" class="inp"><option value="one">Somente este(s) lançamento(s)</option><option value="next">Este(s) e os próximos da série (parcelas/recorrência)</option></select>`) : ''}
+   ${ids.some(i => !S.tx.find(x => x.id === i)?.groupId) ? fld('Repetir ou parcelar', `<select name="recurrence" class="inp"><option value="once">Não, manter como está</option><option value="monthly">Fixa mensal (repete o valor)</option><option value="installment">Parcelada (valor dividido)</option></select>`) + `<div class="nw hidden">${fld('Nº de meses / parcelas', `<input name="count" type="number" min="2" max="360" value="12" class="inp">`)}<p class="text-[11px] text-neutral-500">Cada lançamento avulso selecionado será substituído pela série, a partir da data dele (ou da nova data). Os que já fazem parte de uma série não mudam.</p></div>` : ''}
    ${fld('Categoria', `<select name="categoryId" class="inp"><option value="">— manter —</option><optgroup label="Despesas">${opts(S.cat.filter(c => c.type === 'expense').map(c => [c.id, c.name]))}</optgroup><optgroup label="Receitas">${opts(S.cat.filter(c => c.type === 'income').map(c => [c.id, c.name]))}</optgroup></select>`)}
    ${fld('Conta', `<select name="accountId" class="inp"><option value="">— manter —</option>${opts(S.acc.map(a => [a.id, a.name]))}</select>`)}
    ${fld('Situação', `<select name="status" class="inp"><option value="">— manter —</option><option value="pending">Pendente</option><option value="paid">Pago / recebido</option></select>`)}`,
@@ -1399,7 +1400,15 @@ function bulkForm() {
         if (cc) { if (cc.type === t.type) ch.categoryId = cc.id; else skip++; }
         if (d.accountId && !t.cardId) ch.accountId = d.accountId; if (d.status) ch.status = d.status;
         if (Object.keys(ch).length) await DB.put('transactions', { ...t, ...ch }); }
+      if ((d.recurrence || 'once') !== 'once') { const n = Math.max(2, parseInt(d.count) || 2), inst = d.recurrence === 'installment';
+        const fut = ids.map(i => S.tx.find(x => x.id === i)).filter(t => t && !t.groupId).map(t => ({ ...t, ...(d.date ? { date: d.date } : d.shift ? { date: addDays(t.date, parseInt(d.shift)) } : {}), ...(amt ? { amount: amt } : {}) }));
+        for (const t of fut) for (let i = 0; i < n; i++) if (isLk(addMonths(t.date, i))) { lkWarn(addMonths(t.date, i)); return false; }
+        for (const t of fut) { const gid = uid(), ori = S.tx.find(x => x.id === t.id), st = d.status || ori.status, nm = t.description.replace(/ \(\d+\/\d+\)$/, '');
+          await DB.remove('transactions', t.id);
+          for (let i = 0; i < n; i++) { let a = t.amount; if (inst) { a = Math.round(t.amount / n * 100) / 100; if (i === n - 1) a = Math.round((t.amount - Math.round(t.amount / n * 100) / 100 * (n - 1)) * 100) / 100; }
+            await DB.put('transactions', { ...t, id: uid(), groupId: gid, amount: a, date: addMonths(t.date, i), description: inst ? `${nm} (${i + 1}/${n})` : nm, status: i === 0 ? st : 'pending' }); } } }
       if (skip) alert(`${skip} lançamento(s) não receberam a categoria porque ela é de outro tipo (receita × despesa).`); S.sel = new Set(); });
+  f.addEventListener('change', () => f.querySelectorAll('.nw').forEach(e => e.classList.toggle('hidden', !f.elements.recurrence || f.elements.recurrence.value === 'once')));
 }
 
 const CLS = ['Ações', 'FIIs', 'Cripto', 'Fundos', 'Renda fixa', 'Outros'], CCOL = [TH('v5'), '#eab308', '#a855f7', '#0ea5e9', '#22c55e', '#78716c'];
