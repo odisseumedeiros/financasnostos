@@ -733,7 +733,7 @@ function heatTile() {
 }
 function psData() {
   const Y = +S.month.slice(0, 4), ps = S.ps || 't', g = ps === 't' ? 4 : 2, sz = 12 / g, inc = Array(g).fill(0), exp = Array(g).fill(0);
-  S.tx.filter(t => t.date.startsWith(String(Y)) && (t.type === 'income' || t.type === 'expense')).forEach(t => { const i = Math.floor((+t.date.slice(5, 7) - 1) / sz); (t.type === 'income' ? inc : exp)[i] += t.amount; });
+  S.tx.filter(t => t.date.startsWith(String(Y)) && (t.type === 'income' || t.type === 'expense') && (t.status !== 'pending' || t.cardId)).forEach(t => { const i = Math.floor((+t.date.slice(5, 7) - 1) / sz); (t.type === 'income' ? inc : exp)[i] += t.amount; });
   return { Y, ps, lab: inc.map((_, i) => ps === 't' ? `${i + 1}º trimestre` : `${i + 1}º semestre`), inc, exp };
 }
 function periodCard() {
