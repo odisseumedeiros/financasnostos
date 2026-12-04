@@ -7,6 +7,6 @@ import { pluggy } from './_lib/pluggy.js';
 export default route(['POST'], async (req, res) => {
   const user = await userFromReq(req); if (!user) throw fail(401, 'login');
   const hook = `${process.env.APP_URL}/api/pluggy-webhook?s=${encodeURIComponent(process.env.WEBHOOK_SECRET)}`;
-  const r = await pluggy('/connect_token', { method: 'POST', body: { options: { clientUserId: user.id, webhookUrl: hook, avoidDuplicates: true } } });
+  const r = await pluggy('/connect_token', { method: 'POST', body: { options: { clientUserId: user.id, webhookUrl: hook, avoidDuplicates: false } } });
   res.json({ accessToken: r.accessToken });
 });
