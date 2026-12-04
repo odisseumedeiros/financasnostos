@@ -65,17 +65,18 @@ async function load() {
 const isInvAcc = a => a && a.type === 'Investimentos';
 const balC = (a, end) => isInvAcc(a) ? 0 : balance(a, end && end >= nowDate() ? undefined : end); // 'hoje' = saldo atual da conta (tudo que está pago), igual à aba Contas // o dinheiro da corretora é contado pelos ativos, não pelo saldo da conta
 const plCls = v => { const t = (v.type || '') + '/' + (v.subtype || ''), c = v.code || ''; return /REAL_ESTATE|FII/i.test(t) ? 'FIIs' : /STOCK|EQUITY/i.test(t) ? (/\d{2}11$/.test(c) ? 'FIIs' : 'Ações') : /CRYPTO/i.test(t) ? 'Cripto' : /FUND|ETF/i.test(t) ? 'Fundos' : /FIXED|TREASURY|COE|SECURITY|CDB|LCI|LCA/i.test(t) ? 'Renda fixa' : 'Outros'; };
+const plHold = v => { const q = v.quantity > 0 ? v.quantity : 1, bal = +v.balance || 0; return { id: 'pl:' + v.id, pl: true, ticker: v.code || v.name, name: v.name, cls: plCls(v), qty: q, price: bal / q, avg: (+v.amount > 0 ? +v.amount : bal) / q, issuer: v.issuer, due: v.dueDate || v.due_date }; };
 function plApply() { // ativos vindos do banco entram em S.hold como somente leitura; transferência para conta de investimento vira aporte
   const ib = (() => { try { return JSON.parse(localStorage.pl_inbox); } catch { return null; } })();
-  S.own.hold = S.own.hold.filter(h => !h.pl).concat((ib?.investments || []).map(v => { const q = v.quantity > 0 ? v.quantity : 1, bal = v.balance || 0; return { id: 'pl:' + v.id, pl: true, ticker: v.code || v.name, name: v.name, cls: plCls(v), qty: q, price: bal / q, avg: (v.amount > 0 ? v.amount : bal) / q, issuer: v.issuer, due: v.dueDate }; }));
+  S.own.hold = S.own.hold.filter(h => !h.pl).concat((ib?.investments || []).map(plHold));
   const inv = new Set(S.own.acc.filter(isInvAcc).map(a => a.id));
   S.own.tx.forEach(t => { if (t.type === 'transfer' && t.toAccountId && inv.has(t.toAccountId)) t.invest = true; });
   applyView();
 }
 /* ---- Casal: dados do parceiro (somente leitura) e visões Eu / Ela / Casal ---- */
-const PK = { transactions: 'tx', accounts: 'acc', categories: 'cat', cards: 'card', holdings: 'hold', goals: 'goal', assets: 'asset', debts: 'debt' };
-function ptBuild(rows) {
-  const o = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], rc: [] };
+const PK = { transactions: 'tx', accounts: 'acc', categories: 'cat', cards: 'card', holdings: 'hold', goals: 'goal', assets: 'asset', debts: 'debt', snaps: 'snap' };
+function ptBuild(rows, invs) {
+  const o = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], rc: [], snap: [] };
   o.rc = [];
   for (const r of rows || []) {
     if (r.store === 'recon' && /^(obj|pub):/.test(r.id) && !r.deleted && !r.data?.deleted) { o.rc.push({ ...r.data, id: r.id, _p: true }); continue; } // objetivos e metas que o parceiro compartilhou
@@ -84,6 +85,7 @@ function ptBuild(rows) {
     if (k !== 'cat') { d.id = 'p:' + r.id; ['accountId', 'toAccountId', 'payAccountId', 'cardId'].forEach(f => { if (d[f]) d[f] = 'p:' + d[f]; }); }
     o[k].push(d);
   }
+  (invs || []).forEach(v => o.hold.push({ ...plHold(v), id: 'p:pl:' + v.id, _p: true })); // ativos do Open Finance dele(a)
   const inv = new Set(o.acc.filter(isInvAcc).map(a => a.id));
   o.tx.forEach(t => { if (t.type === 'transfer' && t.toAccountId && inv.has(t.toAccountId)) t.invest = true; });
   return o;
@@ -94,7 +96,7 @@ function applyView() {
   document.documentElement.dataset.vm = S.vm; 
   // 'recon' (objetivos, saldos manuais, trava de mês, vínculos do banco) é só meu: some na visão dela e volta nas outras
   if (S.vm !== 'eu') { if (!S.rcMine) S.rcMine = S.rc; S.rc = S.vm === 'ela' ? p.rc : [...S.rcMine, ...p.rc]; } else if (S.rcMine) { S.rc = S.rcMine; S.rcMine = null; }
-  if (S.vm === 'ela') return void Object.assign(S, { ...p, rc: S.rc, snap: [] });
+  if (S.vm === 'ela') return void Object.assign(S, { ...p, rc: S.rc });
   if (S.vm === 'casal') {
     const m = new Map(o.cat.map(x => [x.id, x])); p.cat.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
     return void Object.assign(S, { rc: S.rc, tx: [...o.tx, ...p.tx], acc: [...o.acc, ...p.acc], cat: [...m.values()], card: [...o.card, ...p.card], hold: [...o.hold, ...p.hold], goal: [...o.goal, ...p.goal], asset: [...o.asset, ...p.asset], debt: [...o.debt, ...p.debt], snap: o.snap });
@@ -105,9 +107,9 @@ const myName = () => localStorage.nome || 'Eu';
 const ptName = () => localStorage.cl_ptn || S.couple?.partner?.name || ((S.couple?.partner?.email || '').split('@')[0].split(/[^a-z]+/i).sort((a, b) => b.length - a.length)[0] || 'Parceiro(a)').replace(/^./, c => c.toUpperCase());
 async function ptLoad() {
   const pid = S.couple?.partner?.id; if (!pid) { S.pt = null; return; }
-  if (!S.pt) try { const c = JSON.parse(localStorage.cl_pt || 'null'); if (c && c.pid === pid) S.pt = ptBuild(c.rows); } catch { }
+  if (!S.pt) try { const c = JSON.parse(localStorage.cl_pt || 'null'); if (c && c.pid === pid) S.pt = ptBuild(c.rows, c.invs); } catch { }
   if (!navigator.onLine) return;
-  try { const rows = await Sync.fetchPartner(pid); S.pt = ptBuild(rows); try { localStorage.cl_pt = JSON.stringify({ pid, rows }); } catch { } } catch (e) { console.warn('parceiro', e); }
+  try { const [rows, invs] = await Promise.all([Sync.fetchPartner(pid), Sync.fetchPartnerInvs(pid)]); S.pt = ptBuild(rows, invs); try { localStorage.cl_pt = JSON.stringify({ pid, rows, invs }); } catch { } } catch (e) { console.warn('parceiro', e); }
 }
 async function cpRefresh() {
   if (!Sync.getSession() || !navigator.onLine || !Sync.coupleStatus) return;

@@ -269,6 +269,7 @@ export const coupleLeave = () => rpc('couple_leave');
 export const coupleSetName = n => rpc('couple_set_name', { p_name: n });
 export const coupleSetAll = v => rpc('couple_set_all', { p_all: !!v });
 // Registros do parceiro que ele compartilhou (o banco já filtra; nunca vêm recon/snaps/pluggyx)
+export const fetchPartnerInvs = pid => all(`bank_invs?select=id,item_id,name,code,type,subtype,issuer,quantity,balance,amount,due_date&user_id=eq.${pid}`).catch(() => []); // investimentos do Open Finance (só com 'compartilhar tudo')
 export const fetchPartner = pid => all(`records?select=store,id,data,deleted&user_id=eq.${pid}`);
 
 /* ---------- Backups automáticos na nuvem ---------- */
