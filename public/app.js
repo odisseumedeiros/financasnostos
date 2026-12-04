@@ -978,12 +978,12 @@ function transfers() {
   const l = inMonth(S.month).filter(t => t.type === 'transfer').sort(byDesc);
   $('#view').innerHTML = `<button data-a="new-transfer" class="btn btn-p mb-3">+ Nova transferência</button>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${S.acc.map(a => `<div data-a="new-transfer" data-id="${a.id}" class="card cursor-pointer hover:border-violet-500"><p class="text-xs text-neutral-400">${esc(a.name)}</p><p class="font-bold">${brl(balance(a))}</p><p class="text-[11px] text-violet-500">Transferir daqui →</p></div>`).join('')}</div>
-  <div class="space-y-2">${l.map(txRow).join('') || '<p class="text-center text-neutral-500 py-8">Nenhuma transferência neste mês.</p>'}</div>`;
+  <div class="space-y-2">${l.map(t => txRow(t)).join('') || '<p class="text-center text-neutral-500 py-8">Nenhuma transferência neste mês.</p>'}</div>`;
 }
 
 function cardPanel(c) {
   const m = S.month, f = fatura(c, m), pg = faturaPaga(c, m), it = cardTx(c).filter(t => t.type === 'expense' && fMonth(t, c) === m).sort(byDesc), pm = addMonths(m + '-01', -1).slice(0, 7), nm = addMonths(m + '-01', 1).slice(0, 7);
-  return `<div class="card" style="display:block"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-lg font-bold">${esc(c.name)} · fatura de ${MESF[+m.slice(5) - 1]}</p><p class="text-xs text-neutral-400">Fecha dia ${c.closing} · vence ${fdate(dueOf(c, m)).slice(0, 5)} · limite ${brl(c.limit)}</p></div><div class="flex gap-2"><button data-a="card-pay" data-id="${c.id}" class="btn btn-p">Pagar fatura</button><button data-a="edit-card" data-id="${c.id}" class="btn">Editar</button></div></div>
+  return `<div class="card" style="display:block"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-lg font-bold">${esc(c.name)} · fatura de ${MESF[+m.slice(5) - 1]}</p><p class="text-xs text-neutral-400">Fecha dia ${c.closing} · vence ${fdate(dueOf(c, m)).slice(0, 5)} · limite ${brl(c.limit)}</p><span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full" style="background:${fst(c, m).c}26;color:${fst(c, m).c}">${fst(c, m).t}</span></div><div class="flex gap-2"><button data-a="card-pay" data-id="${c.id}" class="btn btn-p">Pagar fatura</button><button data-a="edit-card" data-id="${c.id}" class="btn">Editar</button></div></div>
    <div class="flex gap-1.5 my-3"><button data-a="mstep" data-d="-1" class="chip">${ml(pm).slice(0, 3)}</button><button class="chip on">${ml(m).slice(0, 3)}</button><button data-a="mstep" data-d="1" class="chip">${ml(nm).slice(0, 3)}</button><span style="flex:1"></span><button data-a="card-buy" data-id="${c.id}" class="chip">+ Compra</button></div>
    ${it.map(t => `<button type="button" data-a="edit-tx" data-id="${t.id}" class="w-full flex justify-between items-center text-left border-t border-slate-200 dark:border-bd0" style="min-height:52px"><span><span class="block text-sm">${esc(t.description)}</span><span class="block text-xs text-neutral-400">${fdate(t.date).slice(0, 5)}</span></span><b>${brl(t.amount)}</b></button>`).join('') || '<p class="text-sm text-neutral-500 py-2">Sem compras nesta fatura.</p>'}
    <div class="flex justify-between items-center border-t border-slate-200 dark:border-bd0 pt-3"><b>Total da fatura</b><b>${brl(f)}</b></div><p class="text-xs text-neutral-400 mt-1">Pago ${brl(pg)}</p><button data-a="del-card" data-id="${c.id}" class="text-xs mt-2" style="color:#fb7185;min-height:44px">Excluir cartão</button></div>`;
@@ -991,7 +991,7 @@ function cardPanel(c) {
 function cards() {
   const sel = S.card.find(c => c.id === S.cardSel) || S.card[0], wide = isWide();
   const tile = c => { const u = used(c), p = Math.min(100, Math.round(u / c.limit * 100)) || 0, on = sel && c.id === sel.id;
-    return `<div data-a="csel" data-id="${c.id}" class="cursor-pointer text-white" style="${wide ? '' : 'flex:none;width:17.5rem;scroll-snap-align:start;'}border-radius:18px;padding:16px;background:${wide && !on ? 'rgb(var(--bg2))' : cardBg(c)};${wide && !on ? `border:1px solid rgb(var(--bd0));box-shadow:inset 5px 0 0 ${c.color != null && CARD_COLORS[c.color] ? CARD_COLORS[c.color][0] : 'rgb(var(--v5))'};` : ''}${on ? 'outline:2px solid rgb(var(--v4));outline-offset:2px' : 'opacity:.85'}"><div class="flex justify-between text-sm"><b>${esc(c.name)}</b>${ic('card', 'w-5 h-5')}</div><p class="text-[11px] opacity-75" style="margin-top:18px">Fatura ${MESF[+S.month.slice(5) - 1]}</p><p style="font-size:26px;font-weight:700">${brl(fatura(c, S.month))}</p><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:10px"><div style="width:${p}%;height:6px;border-radius:4px;background:#fff"></div></div><div class="flex justify-between text-[11px] opacity-85" style="margin-top:5px"><span>Limite usado ${p}%</span><span>vence dia ${c.due}</span></div></div>`; };
+    return `<div data-a="csel" data-id="${c.id}" class="cursor-pointer text-white" style="${wide ? '' : 'flex:none;width:17.5rem;scroll-snap-align:start;'}border-radius:18px;padding:16px;background:${wide && !on ? 'rgb(var(--bg2))' : cardBg(c)};${wide && !on ? `border:1px solid rgb(var(--bd0));box-shadow:inset 5px 0 0 ${c.color != null && CARD_COLORS[c.color] ? CARD_COLORS[c.color][0] : 'rgb(var(--v5))'};` : ''}${on ? 'outline:2px solid rgb(var(--v4));outline-offset:2px' : 'opacity:.85'}"><div class="flex justify-between text-sm"><b>${esc(c.name)}</b>${ic('card', 'w-5 h-5')}</div><p class="text-[11px] opacity-75" style="margin-top:18px">Fatura ${MESF[+S.month.slice(5) - 1]} · <b>${fst(c, S.month).t}</b></p><p style="font-size:26px;font-weight:700">${brl(fatura(c, S.month))}</p><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:10px"><div style="width:${p}%;height:6px;border-radius:4px;background:#fff"></div></div><div class="flex justify-between text-[11px] opacity-85" style="margin-top:5px"><span>Limite usado ${p}%</span><span>vence dia ${c.due}</span></div></div>`; };
   if (!S.card.length) { $('#view').innerHTML = `<button data-a="new-card" class="btn btn-p mb-3">+ Novo cartão</button><p class="text-neutral-500">Nenhum cartão cadastrado. Toque em "+ Novo cartão".</p>`; return; }
   $('#view').innerHTML = wide ? `<div style="display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start"><div class="flex flex-col gap-3">${S.card.map(tile).join('')}<button data-a="new-card" class="btn btn-p" style="height:40px">+ Novo cartão</button></div>${cardPanel(sel)}</div>`
     : `<div class="flex items-center justify-between mb-3"><h2 class="text-lg font-semibold">Cartões</h2><button data-a="new-card" class="btn btn-p">+ Novo</button></div><div class="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style="scroll-snap-type:x mandatory">${S.card.map(tile).join('')}</div><div class="mt-3">${cardPanel(sel)}</div>`;
@@ -1014,6 +1014,18 @@ function cardForm(c = {}) {
    <div class="block text-sm"><span class="text-slate-500">Cor do cartão</span><div class="flex gap-3 flex-wrap mt-2 p-1">${[['', 'var(--cardg)'], ...CARD_COLORS.map((k, i) => [i, `linear-gradient(135deg,${k[0]},${k[1]})`])].map(([i, bg]) => `<label class="swc" style="background:${bg}"><input type="radio" name="color" value="${i}" ${String(c.color ?? '') === String(i) ? 'checked' : ''}><span></span></label>`).join('')}</div></div>
    ${fld('Conta padrão para pagar a fatura', `<select name="payAccountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), c.payAccountId)}</select>`)}`,
     d => DB.put('cards', { ...c, id: c.id || uid(), name: d.name.trim(), limit: parseFloat(d.limit), closing: +d.closing, due: +d.due, payAccountId: d.payAccountId, color: d.color === '' || d.color == null ? null : +d.color }).then(() => true));
+}
+function fst(c, m) { // situação da fatura: Paga / Parcial / Em aberto / Vencida
+  const f = fatura(c, m), p = faturaPaga(c, m); if (f <= .005) return { t: 'Sem compras', c: '#94a3b8' };
+  if (p >= f - .005) return { t: 'Paga', c: '#34d399' }; const late = dueOf(c, m) < nowDate();
+  return p > .005 ? { t: late ? 'Parcial · vencida' : 'Parcial', c: '#fbbf24' } : { t: late ? 'Vencida' : 'Em aberto', c: late ? '#fb7185' : '#fbbf24' };
+}
+function payEdit(t) { // edita/exclui um pagamento de fatura (transferência conta → cartão)
+  openModal('Pagamento de fatura · ' + esc(cardName(t.cardId)), `${fld('Valor (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required class="inp" value="${t.amount}">`)}
+   ${fld('Conta de pagamento', `<select name="accountId" class="inp">${opts(S.acc.map(a => [a.id, a.name]), t.accountId)}</select>`)}
+   ${fld('Data', fpick('date', 'name="date"', t.date))}
+   <button type="button" data-a="del-tx" data-id="${t.id}" class="btn w-full" style="border-color:rgba(244,63,94,.6);color:#fb7185">Excluir pagamento</button>`,
+    d => isLk(d.date) ? (lkWarn(d.date), false) : DB.put('transactions', { ...t, amount: parseFloat(d.amount), accountId: d.accountId, date: d.date }).then(() => true));
 }
 function payForm(id) {
   const c = S.card.find(x => x.id === id), open = Math.max(0, fatura(c, S.month) - faturaPaga(c, S.month));
@@ -1383,7 +1395,7 @@ document.addEventListener('click', async e => {
     case 'new-tx': if ($('#dial')) closeDial(); else openDial(); break;
     case 'dial': txForm({ type: id }); break;
     case 'fotodel': delete localStorage.foto; await saveProf(); render(); break;
-    case 'edit-tx': if (lkTx(tx)) break; txForm(tx); break;
+    case 'edit-tx': if (lkTx(tx)) break; if (tx.type === 'transfer' && tx.cardId) payEdit(tx); else txForm(tx); break;
     case 'delgrp': { const ids = S.tx.filter(x => x.groupId === id).map(x => x.id); const lk = S.tx.find(x => x.groupId === id && isLk(x.date)); if (lk) { lkWarn(lk.date); break; } if (ids.length && confirm(`Excluir os ${ids.length} lançamentos desta série? Não dá para desfazer.`)) { for (const x of ids) await DB.remove('transactions', x); closeModal(); } break; }
     case 'del-tx': if (lkTx(tx)) break; if (confirm('Excluir esta transação?')) { await DB.remove('transactions', id); closeModal(); } break;
     case 'toggle': if (lkTx(tx)) break; await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); break;
