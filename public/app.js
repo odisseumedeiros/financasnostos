@@ -251,7 +251,7 @@ function devBanner() {
   const x = out[0];
   return `<div data-a="rpgo" class="cursor-pointer rounded-xl px-4 py-3 text-sm" style="background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;margin-bottom:16px"><b>Realizado × Projetado:</b> ${out.length} mês(es) com divergência acima de ${String(thr).replace('.', ',')}% — maior em ${ml(x.m)} (${brl(x.tot)} em ${x.n} lançamento(s) vencido(s) ainda pendente(s)). <u>Ver na DRE</u></div>`;
 }
-const dueOf = (c, m) => { const mm = c.closing && c.due <= c.closing ? addMonths(m + '-01', 1).slice(0, 7) : m; return `${mm}-${String(Math.min(c.due, 28)).padStart(2, '0')}`; };
+const dueOf = (c, m) => { const mm = c.due <= (c.closing || 31) ? addMonths(m + '-01', 1).slice(0, 7) : m; return `${mm}-${String(Math.min(c.due, 28)).padStart(2, '0')}`; };
 function alerts() {
   const hoje = nowDate(), d7 = dayStr(-7), m0 = hoje.slice(0, 7), pend = S.tx.filter(t => t.type === 'expense' && t.status === 'pending' && !t.cardId);
   const fat = S.card.flatMap(c => [-1, 0, 1, 2].map(k => { const m = addMonths(m0 + '-01', k).slice(0, 7); return { c, m, v: fatura(c, m) - faturaPaga(c, m), due: dueOf(c, m) }; })) // vencimento pode cair no mês seguinte ao do fechamento
