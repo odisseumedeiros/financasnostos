@@ -654,7 +654,7 @@ function exportXlsx(all) {
 }
 
 /* ================= Lembretes (notificações) ================= */
-const NF = () => { try { return { on: false, over: true, today: true, soon: true, rec: true, conc: true, ...JSON.parse(localStorage.notif || '{}') }; } catch { return { on: false, over: true, today: true, soon: true, rec: true, conc: true }; } };
+const NF = () => { try { return { on: false, over: true, today: true, soon: true, rec: true, conc: true, hours: [10, 16, 20], ...JSON.parse(localStorage.notif || '{}') }; } catch { return { on: false, over: true, today: true, soon: true, rec: true, conc: true, hours: [10, 16, 20] }; } };
 function reminderBody(c = NF()) {
   const a = alerts(), r = c.rec, od = a.over.length + a.fOver.length + (r ? a.rOver.length : 0);
   const td = a.soon.filter(t => t.date === a.hoje).length + a.fSoon.filter(x => x.due === a.hoje).length + (r ? a.rSoon.filter(t => t.date === a.hoje).length : 0), s7 = a.soon.length + a.fSoon.length + (r ? a.rSoon.length : 0) - td, p = [];
@@ -675,13 +675,32 @@ const syncNotifCfg = () => { try { caches.open('fp-cfg').then(ch => ch.put('noti
 function subNotif() {
   const c = NF(), perm = 'Notification' in window ? Notification.permission : 'indisponível', sw = (k, l) => `<label class="flex items-center justify-between py-2"><span class="text-sm">${l}</span><input type="checkbox" data-nf="${k}" ${c[k] ? 'checked' : ''} class="w-5 h-5 accent-violet-500"></label>`;
   $('#sub').innerHTML = `<div class="card max-w-xl"><h3 class="font-semibold mb-1">Lembretes de pagamentos</h3><p class="text-sm text-neutral-400 mb-3">Avisos de contas e faturas vencidas, que vencem hoje e dos próximos 7 dias.</p>
-   ${sw('on', 'Ativar lembretes')}<div class="border-t border-slate-200 dark:border-bd0 my-1"></div>${sw('over', 'Vencidos')}${sw('today', 'Vencem hoje')}${sw('soon', 'Próximos 7 dias')}${sw('rec', 'Incluir recebimentos pendentes')}${sw('conc', 'Divergências na conciliação (saldo do banco x app)')}
-   <p class="text-[11px] text-neutral-500 mt-2">Permissão do navegador: <b>${perm}</b></p><div class="flex gap-2 mt-3"><button class="btn" data-a="nf-test">Enviar lembrete de teste</button></div>
-   <p class="text-[11px] text-neutral-500 mt-3">O lembrete aparece quando você abre o app (uma vez por dia). No Android, com o app instalado, também chega em segundo plano quando o sistema permitir. No iPhone, só ao abrir o app.</p></div>`;
-  $('#sub').onchange = async e => { const k = e.target.dataset.nf; if (!k) return; const n = { ...NF(), [k]: e.target.checked };
-    if (k === 'on' && e.target.checked) { if (!('Notification' in window)) { alert('Este navegador não oferece notificações.'); return subNotif(); } if (await Notification.requestPermission() !== 'granted') { alert('Permissão negada. Libere as notificações deste app nas configurações do navegador ou do Android.'); n.on = false; } }
-    localStorage.notif = JSON.stringify(n); syncNotifCfg(); subNotif(); if (n.on) checkReminders(true); };
+   ${sw('on', 'Ativar lembretes')}<div class="flex gap-2 py-2 flex-wrap">${[[10, 'Manhã'], [16, 'Tarde'], [20, 'Noite']].map(([h, l]) => `<label class="chip ${c.hours.includes(h) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" data-nh="${h}" ${c.hours.includes(h) ? 'checked' : ''} style="display:none">${l} · ${h}h</label>`).join('')}</div><div class="border-t border-slate-200 dark:border-bd0 my-1"></div>${sw('over', 'Vencidos')}${sw('today', 'Vencem hoje')}${sw('soon', 'Próximos 7 dias')}${sw('rec', 'Incluir recebimentos pendentes')}${sw('conc', 'Divergências na conciliação (saldo do banco x app)')}
+   <p class="text-[11px] text-neutral-500 mt-2">Permissão do navegador: <b>${perm}</b></p><div class="flex gap-2 mt-3"><button class="btn" data-a="nf-test">Enviar notificação de teste</button></div>
+   <p class="text-[11px] text-neutral-500 mt-3">Os avisos chegam nos horários marcados (horário de Brasília), mesmo com o app fechado. No iPhone, instale o app na tela de início.</p></div>`;
+  $('#sub').onchange = async e => { const k = e.target.dataset.nf, h = e.target.dataset.nh; if (!k && !h) return;
+    const n = NF(); if (h) { const hs = new Set(n.hours); e.target.checked ? hs.add(+h) : hs.delete(+h); n.hours = [...hs].sort((a, b) => a - b); } else n[k] = e.target.checked;
+    if (k === 'on' && n.on) { const r = await pushOn(); if (r !== true) { alert(r); n.on = false; } }
+    localStorage.notif = JSON.stringify(n); syncNotifCfg(); if (n.on && (h || k !== 'on')) pushSync(); if (k === 'on' && !n.on) pushOff(); subNotif(); if (k === 'on' && n.on) checkReminders(true); };
 }
+/* Web Push: o servidor envia nos horários escolhidos (padrão 10h, 16h e 20h, horário do aparelho), mesmo com o app fechado. */
+const b64u = s => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pushSync() { // registra/atualiza este aparelho no servidor
+  try {
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const { key } = await Sync.pushApi('push-key'); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }); }
+    const c = NF(); await Sync.pushApi('push-subscribe', { sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, hours: c.hours, cfg: { over: c.over, today: c.today, soon: c.soon, rec: c.rec } });
+    return true;
+  } catch (e) { return e.message || 'Falha ao ativar as notificações.'; }
+}
+async function pushOn() {
+  if (!('Notification' in window) || !('PushManager' in window)) return 'Este navegador não oferece notificações push. No iPhone, instale o app na tela de início.';
+  if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return 'Permissão negada. Libere as notificações deste app nas configurações do navegador ou do Android.';
+  return pushSync();
+}
+async function pushOff() { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) { await Sync.pushApi('push-subscribe', { off: true, endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch { } }
+// Ao abrir o app: se a preferência está ligada mas a permissão/inscrição se perdeu, reinscreve em silêncio (sem desmarcar o botão).
+async function pushHeal() { try { const c = NF(); if (!c.on || !('PushManager' in window) || Notification.permission !== 'granted' || !navigator.onLine) return; await pushSync(); } catch { } }
 
 /* ================= Blocos do Dashboard ================= */
 function contasSection() {
@@ -1967,7 +1986,7 @@ document.addEventListener('click', async e => {
     case 'pdone': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } for (const sid of S.sel) { const t = S.tx.find(x => x.id === sid); if (t) await DB.put('transactions', { ...t, status: S.pf === 'done' ? 'pending' : 'paid' }); } S.sel = new Set(); break;
     case 'pdel': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } if (S.sel.size && confirm(`Excluir ${S.sel.size} lançamento(s)?`)) { for (const sid of S.sel) await DB.remove('transactions', sid); S.sel = new Set(); } break;
     case 'pbulk': { const lk = [...S.sel].map(i => S.tx.find(x => x.id === i)).find(lkTx); if (lk) break; } bulkForm(); break;
-    case 'nf-test': checkReminders(true, true); break;
+    case 'nf-test': { const r = await Sync.pushApi('push-test').catch(x => x); if (r?.ok) alert('Teste enviado a ' + r.sent + ' aparelho(s). Se não chegar em alguns segundos, confira a permissão do app.'); else checkReminders(true, true); break; }
     case 'icon': localStorage.appIcon = id; applyIcon(); render(); break;
     case 'close': closeModal(); break;
     case 'signin': S.view = 'settings'; S.sub = 'integracoes'; render(); break;
@@ -2022,5 +2041,5 @@ matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').a
   Sync.init(); setTimeout(async () => { await cpRefresh(); render(); invCheck(); }, 2500); setTimeout(() => { if (bkDue() && S.vm === 'eu') bkNow(true); }, 12000); document.addEventListener('visibilitychange', () => { if (!document.hidden && bkDue() && S.vm === 'eu') bkNow(true); }); setInterval(async () => { if (!document.hidden) { await cpRefresh(); render(); } }, 3 * 60 * 1000); setTimeout(() => { plFetch(); plSchedTick(); }, 1500); setInterval(plSchedTick, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { plFetch(); plSchedTick(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { S.view = e.data.go; render(); } });
-  syncNotifCfg(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+  syncNotifCfg(); pushHeal(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
 })();

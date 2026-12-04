@@ -1,7 +1,7 @@
 // sw.js — Cache-First: o app inteiro é local (sem CDN), então abre e funciona 100% offline.
 // As chamadas à API do GitHub (outro domínio) nunca passam por aqui.
 // Ao alterar qualquer arquivo do app, incremente VERSION para forçar a atualização do cache.
-const VERSION = 'fp-v139';
+const VERSION = 'fp-v140';
 const LOCAL = ['./', 'index.html', 'styles.css', 'chart.umd.min.js', 'app.js', 'db.js', 'cloud-sync.js', 'login.js', 'config.js', 'manifest.json'];
 const OPT = ['ic-nostos-180.png', 'ic-nostos-192.png', 'ic-nostos-512.png', 'ic-nostos-m512.png', 'ic-nostos2-180.png', 'ic-nostos2-192.png', 'ic-nostos2-512.png', 'ic-nostos2-m512.png']; // ícones: não bloqueiam a instalação se faltar algum // ícones: não bloqueiam a instalação se faltar algum // ícones: não bloqueiam a instalação se faltar algum
 
@@ -45,6 +45,10 @@ async function remind() {
   await cache.put('last.json', new Response(hoje));
 }
 self.addEventListener('periodicsync', e => { if (e.tag === 'fp-reminders') e.waitUntil(remind()); });
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch { }
+  e.waitUntil(self.registration.showNotification(d.title || 'Nostos Finanças', { body: d.body || '', icon: 'ic-nostos-192.png', badge: 'ic-nostos-192.png', tag: 'fp-reminder', renotify: true, data: { go: d.go || 'payments' } }));
+});
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {

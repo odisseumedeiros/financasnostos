@@ -279,3 +279,4 @@ export async function saveBackup(data, n) {
   const old = (await (await rest('backups?select=id&order=created_at.desc&offset=8&limit=100')).json()).map(x => x.id);   // guarda só os 8 mais recentes
   if (old.length) await rest(`backups?id=in.(${old.join(',')})`, { method: 'DELETE' });
 }
+export const pushApi = api;

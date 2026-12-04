@@ -104,3 +104,12 @@ grant select on public.bank_invs to authenticated;
 -- casal_juntos_com_aprovacao / casal_juntos_acerto_despesa: joint_items, joint_entries (leitura so pelos dois; escrita so por RPC: joint_propose/respond/request_change/withdraw/add_entry/respond_entry/list).
 
 -- casal_objetivos_respostas: joint_propose (so objetivos), joint_answer (aprova/recusa com motivo e aviso), joint_dismiss, joint_list (inclui recusados para quem pediu).
+
+-- 5) Notificações push (10h/16h/20h): aparelhos inscritos; escrita/leitura só pelo servidor (service_role). Agendamento: pg_cron chama /api/push-cron de hora em hora.
+create table if not exists public.push_subs (
+  endpoint text primary key, user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null, auth text not null, tz text not null default 'America/Sao_Paulo',
+  hours int[] not null default '{10,16,20}', cfg jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(), last_sent_at timestamptz
+);
+alter table public.push_subs enable row level security;
