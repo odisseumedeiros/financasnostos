@@ -279,20 +279,18 @@ const isLk = d => !!d && lockedM(String(d).slice(0, 7));
 const lkWarn = d => { alert(`🔒 ${MESF[+String(d).slice(5, 7) - 1]} de ${String(d).slice(0, 4)} está fechado. Destrave o mês (no seletor de mês) para alterar.`); return true; };
 const lkTx = t => !!t && isLk(t.date) && lkWarn(t.date);
 function mpDraw() {
-  const box = $('#mpop'), btn = $('#mbtn'); if (btn) btn.setAttribute('aria-expanded', !!S.mpOpen); if (!box) return;
-  if (!S.mpOpen) { box.innerHTML = ''; return; }
+  const btn = $('#mbtn'); if (btn) btn.setAttribute('aria-expanded', !!S.mpOpen); let box = $('#mpover');
+  if (!S.mpOpen) { box?.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'mpover'; box.className = 'fpbd'; box.dataset.a = 'mpx'; document.body.appendChild(box); } // pop-up centralizado, igual ao seletor de data
   const Y = S.mpY, arrow = (d, t) => `<button type="button" data-a="mpy" data-d="${d}" aria-label="${d < 0 ? 'Ano anterior' : 'Próximo ano'}" class="flex items-center justify-center rounded-xl border border-white/10 hover:bg-white/10" style="width:44px;height:44px">${t}</button>`;
   const cells = MESF.map((n, i) => { const ym = Y + '-' + String(i + 1).padStart(2, '0'), on = ym === S.month, has = S.tx.some(t => t.date.startsWith(ym));
     return `<button type="button" data-a="mpm" data-id="${ym}" aria-pressed="${on}" class="flex flex-col items-center justify-center gap-1 rounded-xl text-sm ${on ? 'font-bold text-white' : 'hover:bg-white/10'}" style="height:46px;${on ? 'background:linear-gradient(135deg,#7c5cf0,#5b4bd6)' : 'background:rgb(255 255 255/.04)'}">${n.slice(0, 3)}${lockedM(ym) ? ' 🔒' : ''}<i style="width:5px;height:5px;border-radius:50%;background:${has ? (on ? '#fff' : '#fb923c') : 'transparent'}"></i></button>`; }).join('');
-  box.innerHTML = `<div role="dialog" aria-label="Escolher mês" class="card" style="position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:20rem;max-width:92vw;padding:.9rem;box-shadow:0 24px 60px -12px rgb(0 0 0/.75)">
+  box.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Escolher mês" class="card" style="display:block;width:min(340px,100%);max-height:100%;overflow-y:auto;padding:.9rem;box-shadow:0 24px 60px -12px rgb(0 0 0/.75)">
     <div class="flex items-center justify-between mb-3">${arrow(-1, '‹')}<b class="text-base">${Y}</b>${arrow(1, '›')}</div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">${cells}</div>
     <button type="button" data-a="mlock" class="btn w-full mt-3 inline-flex items-center justify-center gap-2" style="min-height:44px">${ic('lock', 'w-4 h-4')}${lockedM(S.month) ? 'Destravar ' : 'Fechar '}${MESF[+S.month.slice(5) - 1]} ${S.month.slice(0, 4)}</button>
     <p class="text-xs text-neutral-500 mt-3">O ponto laranja marca os meses com lançamentos. O cadeado marca meses fechados.</p>
     <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/10"><button type="button" data-a="mpnow" class="text-sm font-semibold text-violet-400" style="min-height:44px">Mês atual</button><button type="button" data-a="mpc" class="btn btn-p" style="min-height:44px">Fechar</button></div></div>`;
-  const d = box.firstElementChild, r0 = d.getBoundingClientRect(); // mantém o popup dentro da tela
-  d.style.maxHeight = Math.max(240, innerHeight - r0.top - 12) + 'px'; d.style.overflowY = 'auto';
-  const r = d.getBoundingClientRect(); let dx = 0; if (r.right > innerWidth - 8) dx = innerWidth - 8 - r.right; if (r.left + dx < 8) dx = 8 - r.left; if (dx) d.style.left = dx + 'px';
 }
 const mpSet = ym => { S.month = ym; $('#month').value = ym; S.mpOpen = false; mpDraw(); render(); };
 const isPassive = t => t.type === 'income' && (S.cat.find(c => c.id === t.categoryId)?.passive || t.categoryId === 'cat_investimentos');
@@ -1653,6 +1651,7 @@ document.addEventListener('click', async e => {
     case 'mlock': { const k = 'lock:' + S.month; if (lockedM(S.month)) await DB.put('recon', { ...S.rc.find(r => r.id === k), locked: false }); else await DB.put('recon', { id: k, locked: true }); setTimeout(mpDraw, 50); break; }
     case 'mstep': mpSet(addMonths(S.month + '-01', +b.dataset.d).slice(0, 7)); break;
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
+    case 'mpx': if (e.target === b) { S.mpOpen = false; mpDraw(); } break;
     case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
     case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
@@ -1797,7 +1796,7 @@ $('#imp').addEventListener('change', async e => {
 });
 $('#month').addEventListener('change', e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) { S.month = e.target.value; render(); } });
 document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fq') return; S[el.dataset.k] = el.value; const p = el.selectionStart; render(); const n = $('#fq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); // refaz a lista a cada letra, mantendo o cursor
-document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap')) { S.mpOpen = false; mpDraw(); } });
+document.addEventListener('click', e => { if (!e.target.isConnected) return; /* o clique já redesenhou o elemento: não é clique fora */ if (S.fcOpen && !e.target.closest('#fcw')) { S.fcOpen = ''; render(); } if (S.mpOpen && !e.target.closest('#mwrap') && !e.target.closest('#mpover')) { S.mpOpen = false; mpDraw(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(); closeVsw(); } if (e.key === 'Escape' && S.mpOpen) { S.mpOpen = false; mpDraw(); $('#mbtn').focus(); } }); // fecha o popup ao tocar fora
 document.addEventListener('change', e => { if (e.target.id === 'mp') localStorage.metaPoup = e.target.value; if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') localStorage.metaRunway = e.target.value; });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
