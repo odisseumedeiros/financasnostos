@@ -26,6 +26,7 @@ const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}" ${v 
 const fld = (label, html) => `<label class="block text-sm"><span class="text-slate-500">${label}</span>${html}</label>`;
 
 /* ================= Estado e seeds ================= */
+{ const q = new URLSearchParams(location.search).get('convite'); if (q && /^[0-9a-f-]{36}$/i.test(q)) { localStorage.inv_pend = q; history.replaceState(null, '', location.pathname); } } // link de convite: guarda e segue para o login
 const S = { tx: [], acc: [], cat: [], card: [], hold: [], goal: [], asset: [], debt: [], snap: [], ftype: '', fcat: '', sub: '', view: 'dashboard', month: nowDate().slice(0, 7), charts: [], plDone: new Set(), rc: [], cc: null, own: {}, pt: null, vm: localStorage.cl_vm || 'eu', couple: (() => { try { return JSON.parse(localStorage.cl_cp); } catch { return null; } })() };
 // Visões Casal (Ela/Casal) são somente leitura: qualquer gravação feita por engano é ignorada.
 { const _put = DB.put.bind(DB); let w = 0; DB.put = (st, o, silent) => { if (S.vm !== 'eu' && !silent) { if (Date.now() - w > 4000) { w = Date.now(); alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); } return Promise.resolve(o); } return _put(st, o, silent); }; }
@@ -134,6 +135,23 @@ function paintVsw() { // botão flutuante e arrastável: mostra a visão atual; 
   }
   el.setAttribute('aria-label', `Visão atual: ${vsLabel(S.vm)}. Toque para trocar entre ${myName()}, ${ptName()} e Nós; arraste para mover.`);
   el.innerHTML = S.vm === 'casal' ? ic('heart', 'w-5 h-5') : `<b>${esc(vsLabel(S.vm).slice(0, 1).toUpperCase())}</b>`;
+}
+const invLink = id => location.origin + location.pathname.replace(/[^/]*$/, '') + '?convite=' + id;
+async function invShare(id) {
+  const link = invLink(id), text = `${myName()} te convidou para dividir as finanças no Nostos. Toque no link para aceitar: ${link}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Convite do Nostos', text, url: link }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); alert('Link do convite copiado. Cole numa conversa e envie para a pessoa.'); } catch { prompt('Copie o link do convite:', link); }
+}
+function invPopup(i) {
+  $('#invpop')?.remove(); const d = document.createElement('div'); d.id = 'invpop'; d.className = 'fpbd'; d.dataset.a = 'invx';
+  const who = esc(i.name || i.email);
+  d.innerHTML = `<div class="card text-center" style="display:block;width:min(360px,100%);padding:1.4rem 1.2rem" role="dialog" aria-modal="true" aria-label="Convite de parceria"><span class="dial-ic" style="width:4rem;height:4rem;margin:0 auto .8rem">${ic('heart', 'w-7 h-7')}</span><p class="text-lg font-semibold mb-1">${who} quer dividir a vida financeira com você</p><p class="text-sm text-neutral-300 mb-2">Um convite feito com carinho: cada um continua com as próprias contas, e juntos vocês enxergam o <b>Nós</b>.</p><p class="text-[11px] text-neutral-500 mb-4">Nada é compartilhado sem a sua escolha. Depois de aceitar, você decide o que mostrar e pode desfazer quando quiser.</p><div class="flex flex-col gap-2"><button class="btn btn-p w-full" style="min-height:46px" data-a="invok" data-id="${i.id}">Aceitar convite</button><button class="btn w-full" data-a="invno">Agora não</button></div></div>`;
+  document.body.appendChild(d); localStorage.inv_seen = i.id;
+}
+async function invCheck() {
+  const want = localStorage.inv_pend, pin = S.couple?.pending_in || []; if (!S.couple) return;
+  if (want) { localStorage.removeItem('inv_pend'); const inv = pin.find(x => x.id === want); if (inv) return invPopup(inv); if (!S.couple.partner) alert('Este convite não é para o e-mail desta conta, ou já foi aceito ou cancelado. Entre com o e-mail que recebeu o convite.'); return; }
+  const novo = pin.find(x => x.id !== localStorage.inv_seen); if (novo) invPopup(novo);
 }
 const closeVsw = () => { $('#vswp')?.remove(); };
 function openVsw() {
@@ -259,6 +277,7 @@ function render() {
     if (r > 0 && d > 0 && top) $('#subtitle').textContent = `${ml(S.month)}: ${r >= d ? 'guardou ' + Math.round((r - d) / r * 100) + '% da renda' : 'gastou ' + Math.round((d - r) / r * 100) + '% a mais do que ganhou'} · maior gasto: ${cat(top[0]).name} (${Math.round(top[1] / d * 100)}%)`; }
   if (isWide() && S.view === 'dre') $('#title').textContent = 'DRE · Demonstração do resultado';
   $('#fab').classList.toggle('hidden', S.vm !== 'eu' || !['dashboard', 'transactions', 'cards', 'payments'].includes(S.view));
+  document.querySelectorAll('.nav-add').forEach(b => { b.style.visibility = S.vm === 'eu' ? '' : 'hidden'; });
   paintCC();
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
   else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
@@ -325,10 +344,6 @@ function cv(c) { // fatura que o cartão tem a pagar no mês selecionado (caixa)
   const l = cashInv().filter(x => x.c.id === c.id).sort((a, b) => b.f - a.f)[0];
   return l ? { m: l.m, f: l.f, due: l.due } : { m: S.month, f: 0, due: dueOf(c, S.month) };
 }
-function cashCard() {
-  const l = cashInv(), ab = l.reduce((s, x) => s + Math.max(0, x.f - x.p), 0), tot = l.reduce((s, x) => s + x.f, 0);
-  return `<div data-a="cashp" class="card cursor-pointer" style="display:block;padding:14px 16px"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-xs text-neutral-400">Cartões a pagar em ${ml(S.month)} (caixa)</p><p class="text-xl font-bold ${ab > .005 ? 'text-rose-400' : ''}">${brl(ab)}</p></div><div class="text-right text-[11px] text-neutral-400"><p>${l.length} fatura(s) vencendo</p><p>total ${brl(tot)}</p></div></div></div>`;
-}
 
 /* ================= Insights rápidos (aba "Insights" + resumo ao abrir) ================= */
 function insights() {
@@ -385,11 +400,6 @@ function insPopup(force) { // resumo ao abrir: no máx. 3 itens que pedem atenç
   if (!force && (localStorage.insPop === '0' || localStorage.insDay === nowDate())) return; const l = insights().filter(x => x.sev === 'red' || x.sev === 'amber').slice(0, 3); if (!l.length) return;
   S.ins = l; localStorage.insDay = nowDate();
   openModal('Resumo de hoje', `<div style="display:grid;gap:10px">${l.map(insRow).join('')}</div><button type="button" data-a="nav" data-id="insights" class="btn w-full mt-2">Ver todos os insights</button>`, null, true);
-}
-function topCard() {
-  const cs = S.card.map(c => ({ c, f: fatura(c, S.month), p: faturaPaga(c, S.month) })).filter(x => x.f > .005).sort((a, b) => b.f - a.f); if (!cs.length) return '';
-  const { c, f, p } = cs[0], open = Math.max(0, f - p), u = c.limit ? Math.min(100, Math.round(used(c) / c.limit * 100)) : 0;
-  return `<div data-a="ctop" data-id="${c.id}" class="cursor-pointer text-white" style="border-radius:18px;padding:16px;background:${cardBg(c)}"><div class="flex justify-between items-center text-sm"><b>${esc(c.name)} · maior fatura</b>${ic('card', 'w-5 h-5')}</div><div class="flex items-end justify-between gap-3 mt-3"><div><p class="text-[11px] opacity-70">Fatura ${ml(S.month)}</p><p class="text-2xl font-bold">${brl(f)}</p></div><div class="text-right text-[11px] opacity-80"><p>vence dia ${c.due}</p><p>limite usado ${u}%</p></div></div></div>`;
 }
 function devInfo() { // divergência Realizado × Projetado: pendências já vencidas (deveriam ter virado realizado) por mês
   const thr = +(localStorage.devPct ?? 5), hoje = nowDate(), ms = {};
@@ -725,6 +735,23 @@ async function bankSyncAll() { // pede ao banco (via servidor) dados novos e dev
   catch (e) { return 'Banco: não consegui sincronizar agora (' + (e.message || e) + ')'; }
 }
 const plInvLike = (d, id) => { const t = d.transactions.filter(x => x.accountId === id); return t.length > 0 && t.filter(x => /BOLSA|RENDIMENTOS? DE CLIENTES|APLICA[CÇ]|RESGATE|COMPRA DE|VENDA DE|PROVENTO|DIVIDENDO|JUROS S/i.test(x.description || '')).length / t.length > .3 && !t.some(x => /^pix|compra no|cart[aã]o/i.test(x.description || '')); };
+async function bkNow(auto) { // cópia completa dos seus dados guardada na nuvem (mantém as 8 mais recentes)
+  if (!Sync.getSession() || !navigator.onLine || !Sync.saveBackup) return false;
+  try {
+    const snap = await DB.snapshot(), n = DATA_STORES.reduce((t, k) => t + (snap[k] || []).filter(x => !x.deleted).length, 0);
+    if (JSON.stringify(snap).length > 6e6) { if (!auto) alert('Seus dados estão grandes demais para o backup em nuvem. Use o backup em arquivo.'); return false; }
+    await Sync.saveBackup(snap, n); localStorage.bkAuto = String(Date.now()); return true;
+  } catch (e) { console.warn('backup', e); if (!auto) alert('Não consegui salvar o backup: ' + (e.message || e)); return false; }
+}
+const DATA_STORES = ['transactions', 'accounts', 'categories', 'cards', 'holdings', 'goals', 'assets', 'debts'];
+const bkDue = () => Date.now() - (+localStorage.bkAuto || 0) > 7 * 864e5;
+async function bkRestore(id) {
+  const d = await Sync.getBackup(id); if (!d) { alert('Backup não encontrado.'); return; }
+  const now = Date.now(); let n = 0;
+  for (const st of DATA_STORES) for (const r of d[st] || []) { await DB.put(st, { ...r, lastModified: now + (n++ % 1000) }, true); }
+  await DB.markDirty(); document.dispatchEvent(new Event('db:change')); Sync.sync();
+  alert(`Backup restaurado: ${n} registro(s) voltaram como estavam. O que você criou depois continua.`);
+}
 async function plAutoLink(d) { // liga contas do banco às do app quando só há uma opção óbvia (nome parecido; corrente × investimento pelo tipo de movimento)
   const unl = (() => { try { return JSON.parse(localStorage.plUnl || '[]'); } catch { return []; } })(), used = new Set(S.rc.filter(m => m.id.startsWith('map:')).map(m => m.target));
   let n = 0;
@@ -1339,14 +1366,15 @@ function subCasal(skip) {
   };
   const inv = pin.map(i => `<div class="card max-w-xl mb-4" style="border-color:rgba(167,139,250,.55)"><div class="flex items-center gap-3 mb-2">${av(i.email, true)}<div class="min-w-0"><p class="font-semibold">Convite de parceria</p><p class="text-xs text-neutral-400 truncate">${esc(i.email)}</p></div></div><p class="text-[11px] text-neutral-400 mb-3">Ao aceitar, vocês veem as finanças um do outro <b>somente leitura</b>, mas só o que cada um marcar como compartilhado, e ganham a visão <b>Nós</b> com os dois somados. Você decide o que mostrar e pode desfazer quando quiser.</p><div class="flex gap-2"><button class="btn btn-p flex-1" data-a="cpacc" data-id="${i.id}">Aceitar</button><button class="btn" data-a="cpdec" data-id="${i.id}">Recusar</button></div></div>`).join('');
   const head = !p ? `<div class="card max-w-xl mb-4"><div class="flex justify-center py-2">${av(myName(), true)}</div><p class="text-center font-semibold">Finanças a dois</p><p class="text-center text-xs text-neutral-400 mb-3">Cada um mantém as próprias contas. Vocês escolhem o que mostrar um ao outro e veem tudo somado na visão <b>Nós</b>.</p>
-     <div class="flex gap-2"><input id="cpmail" type="email" class="inp flex-1" placeholder="E-mail da outra pessoa" autocomplete="off"><button class="btn btn-p" data-a="cpinv">Convidar</button></div>${pout.map(i => `<div class="flex items-center gap-2 pt-3 text-sm"><span class="flex-1 truncate">Convite enviado para ${esc(i.email)}</span><button class="btn" data-a="cpdec" data-id="${i.id}">Cancelar</button></div>`).join('')}</div>`
+     <div class="flex gap-2"><input id="cpmail" type="email" class="inp flex-1" placeholder="E-mail da outra pessoa" autocomplete="off"><button class="btn btn-p" data-a="cpinv">Convidar</button></div>${pout.map(i => `<div class="flex items-center gap-2 pt-3 text-sm"><span class="flex-1 truncate">Convite enviado para ${esc(i.email)}</span><button class="btn" data-a="cplink" data-id="${i.id}">Enviar link</button><button class="btn" data-a="cpdec" data-id="${i.id}">Cancelar</button></div>`).join('')}</div>`
   : `<div class="card max-w-xl mb-4 text-center"><div class="flex items-center justify-center gap-3 py-2">${av(myName(), true)}<span class="text-violet-300">${ic('heart', 'w-6 h-6')}</span>${av(ptName(), true)}</div><p class="font-semibold">${esc(myName())} &amp; ${esc(ptName())}</p><p class="text-[11px] text-neutral-500 truncate">${esc(p.email)}</p>
      <p class="text-sm mt-2">${all ? 'Você compartilha <b>tudo</b>' : on ? `Você compartilha <b>${on} de ${tot}</b> itens` : 'Você ainda não compartilha nada'}</p>${p.they_share_all ? `<p class="text-[11px] text-neutral-400 mt-1">${esc(ptName())} compartilhou tudo com você.</p>` : ''}</div>`;
   const mode = p ? `<p class="text-sm font-medium max-w-xl mb-2">O que ${esc(ptName())} pode ver</p><div class="grid gap-2 max-w-xl mb-4" style="grid-template-columns:1fr 1fr">${[['0', 'Só o que eu marcar', 'Você escolhe abaixo, item por item.'], ['1', 'Tudo', 'Todas as suas contas, cartões e metas.']].map(([v, t, d]) => { const sel = (v === '1') === all; return `<button data-a="cpall" data-id="${v}" class="card !p-3 text-left" style="border:2px solid ${sel ? 'rgb(var(--v5))' : 'transparent'}" aria-pressed="${sel}"><span class="flex items-center justify-between"><b class="text-sm">${t}</b>${sel ? '<span class="text-violet-300">✓</span>' : ''}</span><span class="block text-[11px] text-neutral-400 mt-1">${d}</span></button>`; }).join('')}</div>` : '';
   const tail = p ? `<div class="card max-w-xl mb-4"><p class="text-[11px] text-neutral-500 mb-3">🔒 Dados do banco (Open Finance), conferências e histórico de patrimônio nunca são compartilhados. ${ro ? 'Volte para a visão <b>Eu</b> para alterar o que compartilha.' : ''}</p>
      <p class="text-sm font-medium mb-1">Como chamar ${esc(ptName())} neste aparelho</p><div class="flex gap-2 mb-4"><input id="cpname" class="inp flex-1" value="${esc(localStorage.cl_ptn || '')}" placeholder="${esc(p.name || ptName())}"><button class="btn" data-a="cpname">Salvar</button></div>
      <button class="btn" style="border-color:rgba(244,63,94,.6);color:#fb7185" data-a="cpleave">Desfazer parceria</button></div>` : '';
-  el.innerHTML = `<div id="cpbox"></div>${inv}${head}${mode}${p ? CP_SEC.map(sec).join('') : ''}${tail}`;
+  const msg = S.cpMsg ? `<div class="card max-w-xl mb-4 text-sm" style="border-color:rgba(52,211,153,.5)">${esc(S.cpMsg)}</div>` : ''; S.cpMsg = '';
+  el.innerHTML = `<div id="cpbox"></div>${msg}${inv}${head}${mode}${p ? CP_SEC.map(sec).join('') : ''}${tail}`;
 }
 function subInteg() {
   const ses = Sync.getSession(), ib = plInbox(), st = Sync.getStatus();
@@ -1454,12 +1482,20 @@ function goalForm(g = {}) {
    ${fld('Limite mensal (R$)', `<input name="limit" type="number" step="0.01" min="1" required class="inp" value="${g.limit ?? ''}">`)}`,
     d => DB.put('goals', { ...g, id: g.id || uid(), categoryId: d.categoryId, limit: parseFloat(d.limit) }).then(() => true));
 }
+async function bkPaint() {
+  const el = $('#bklist'); if (!el) return;
+  if (!Sync.getSession()) { el.textContent = 'Entre na sua conta para usar o backup em nuvem.'; return; }
+  try { const l = await Sync.listBackups(); $('#bklist') && ($('#bklist').innerHTML = l.length ? l.map(x => `<div class="flex items-center gap-2 py-2 border-b border-bd0/40"><span class="flex-1">${new Date(x.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} <span class="text-[11px] text-neutral-500">· ${x.n_records} registros</span></span><button class="btn !py-1 text-xs" data-a="bkrest" data-id="${x.id}">Restaurar</button></div>`).join('') : 'Nenhum backup ainda. O primeiro é feito sozinho em breve.'); }
+  catch (e) { el.textContent = 'Não consegui carregar os backups agora.'; }
+}
 function subBackup() {
   const lb = localStorage.lastBackup;
   $('#sub').innerHTML = `<div class="card max-w-xl mb-3" style="display:block"><h3 class="font-semibold">Exportar</h3><p class="text-xs text-slate-500 mt-1 mb-3">Guarde uma cópia dos seus dados antes de mudanças grandes.</p>
    <div class="flex gap-2 flex-wrap"><button class="btn btn-p" data-a="export-json">Backup completo (JSON)</button>${isWide() ? '<button class="btn" data-a="xlsx" data-id="mes">Excel do mês</button><button class="btn" data-a="xlsx" data-id="all">Excel completo</button>' : ''}</div>
    <p class="text-xs text-slate-500 mt-3">Último backup: ${lb ? new Date(lb).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca neste aparelho'}</p></div>
+   <div class="card max-w-xl mb-3" id="bkcloud" style="display:block"><h3 class="font-semibold">Backups automáticos (nuvem)</h3><p class="text-xs text-slate-500 mt-1 mb-3">Uma cópia por semana, guardada na sua conta (as 8 mais recentes). Restaurar traz de volta o que foi apagado ou alterado por engano.</p><div id="bklist" class="text-sm text-neutral-400">Carregando…</div><button class="btn mt-3" data-a="bknow">Fazer backup agora</button></div>
    <div class="card max-w-xl" style="display:block"><h3 class="font-semibold">Importar</h3><p class="text-xs text-slate-500 mt-1 mb-3">Restaura de um arquivo JSON. A importação mescla com os dados atuais (o registro mais recente vence).</p><button class="btn" data-a="import-json">Escolher arquivo…</button></div>`;
+  bkPaint();
 }
 /* ================= Busca, patrimônio e menu ================= */
 const appIcon = () => localStorage.appIcon === 'nostos2' ? 'nostos2' : 'nostos';
@@ -1611,17 +1647,22 @@ document.addEventListener('click', async e => {
   const { a, id } = b.dataset;
   if (a !== 'new-tx') closeDial();
   const tx = S.tx.find(x => x.id === id);
-  if (S.vm !== 'eu' && /^(new-|edit-|del-|qa-|card-buy|card-pay|cashp|obj-add|pbulk|pdel|pdone|payd|payinv|plok|plig|plold|plmore|cc(saldo|invsave|link|linksel|unlink|match|ok)|import-json|acctdel|bank(connect|del|import)|accv|fotodel)/.test(a)) { alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); return; }
+  if (S.vm !== 'eu' && /^(new-|edit-|del-|qa-|card-buy|card-pay|obj-add|pbulk|pdel|pdone|payd|payinv|plok|plig|plold|plmore|cc(saldo|invsave|link|linksel|unlink|match|ok)|import-json|acctdel|bank(connect|del|import)|accv|fotodel)/.test(a)) { alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); return; }
   switch (a) {
     case 'vso': openVsw(); break;
     case 'vswx': closeVsw(); break;
     case 'vm': closeVsw(); S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
-    case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); if (!em) { alert('Digite o e-mail da outra pessoa.'); break; } try { await Sync.coupleInvite(em); await cpRefresh(); alert('Convite enviado. A outra pessoa entra no app com esse e-mail (se ainda não tem conta, cria uma) e aceita em Configurações → Casal.'); } catch (e) { alert(e.message || e); } render(); break; }
-    case 'cpacc': try { await Sync.coupleAccept(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
+    case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); if (!em) { alert('Digite o e-mail da outra pessoa.'); break; } try { const iid = await Sync.coupleInvite(em, localStorage.nome || ''); await cpRefresh(); render(); await invShare(iid); } catch (e) { alert(e.message || e); } render(); break; }
+    case 'cplink': invShare(id); break;
+    case 'invx': if (e.target === b) $('#invpop')?.remove(); break;
+    case 'invno': $('#invpop')?.remove(); break;
+    case 'invok': case 'cpacc': try { await Sync.coupleAccept(id); await cpRefresh(); $('#invpop')?.remove(); S.cpMsg = `Parceria feita! Agora escolha o que você quer compartilhar com ${ptName()}.`; S.cpOpen = { accounts: true }; S.vm = 'eu'; localStorage.cl_vm = 'eu'; applyView(); S.view = 'settings'; S.sub = 'casal'; } catch (e) { alert(e.message || e); } render(); scrollTo(0, 0); break;
     case 'cpdec': try { await Sync.coupleDecline(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
     case 'cpall': try { await Sync.coupleSetAll(id === '1'); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
     case 'cpname': localStorage.cl_ptn = ($('#cpname')?.value || '').trim(); render(); break;
     case 'cpleave': if (confirm('Desfazer a parceria? Cada um deixa de ver os dados do outro.')) { try { await Sync.coupleLeave(); S.vm = 'eu'; localStorage.cl_vm = 'eu'; localStorage.removeItem('cl_pt'); S.pt = null; await cpRefresh(); } catch (e) { alert(e.message || e); } render(); } break;
+    case 'bknow': b.disabled = true; b.textContent = 'Salvando…'; if (await bkNow(false)) await bkPaint(); b.disabled = false; b.textContent = 'Fazer backup agora'; break;
+    case 'bkrest': if (S.vm !== 'eu') { alert('Volte para a visão "Eu" para restaurar.'); break; } if (confirm('Restaurar este backup? Os itens dele voltam como estavam nessa data; o que você criou depois continua.')) await bkRestore(id); break;
     case 'cpsec': S.cpOpen = S.cpOpen || {}; S.cpOpen[id] = !S.cpOpen[id]; subCasal(true); break;
     case 'shr': case 'shrall': {
       if (S.vm !== 'eu') { alert('Volte para a visão "Eu" para alterar o que compartilha.'); break; }
@@ -1710,8 +1751,6 @@ document.addEventListener('click', async e => {
     case 'dfull': S.dfull = id === '1'; render(); scrollTo(0, 0); break;
     case 'dxl': dreXlsx(); break;
     case 'dp': S.dp = id; render(); break;
-    case 'cashp': { const l = cashInv(); dpop('Faturas que vencem em ' + ml(S.month), l.length ? l.flatMap(x => [[`${x.c.name} · vence ${fdate(x.due).slice(0, 5)}`, brl(Math.max(0, x.f - x.p)), x.f - x.p > .005 ? 'text-rose-400' : 'text-emerald-400'], [`competência ${ml(x.m)} · fatura ${brl(x.f)}`, x.p > .005 ? 'pago ' + brl(x.p) : 'em aberto']]) : [['Faturas', 'nenhuma vence neste mês']], null, []); break; }
-    case 'ctop': { const c = S.card.find(x => x.id === id), f = fatura(c, S.month), p = faturaPaga(c, S.month); dpop(esc(c.name) + ' · fatura de ' + ml(S.month), [['Fatura', brl(f), 'text-rose-400'], ['Pago', brl(p)], ['Em aberto', brl(Math.max(0, f - p))], ['Limite usado', (c.limit ? Math.round(used(c) / c.limit * 100) : 0) + '%'], ['Fecha dia', String(c.closing || '—')], ['Vence dia', String(c.due)]], null, []); break; }
     case 'rpgo': closeModal(); S.dm = 'rp'; S.dp = 'm'; S.view = 'dre'; render(); scrollTo(0, 0); break;
     case 'dm': S.dm = S.dm === id && id !== 'v' ? 'v' : id; render(); break;
     case 'pp': S.pp = id; render(); break;
@@ -1812,7 +1851,7 @@ matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').a
   render();
   const v0 = new URLSearchParams(location.search).get('v'); if (v0 && NAV.some(n => n[0] === v0)) { S.view = v0; render(); }
   setTimeout(() => insPopup(), 1200);
-  Sync.init(); setTimeout(async () => { await cpRefresh(); render(); }, 2500); setInterval(async () => { if (!document.hidden) { await cpRefresh(); render(); } }, 3 * 60 * 1000); setTimeout(() => { plFetch(); plSchedTick(); }, 1500); setInterval(plSchedTick, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { plFetch(); plSchedTick(); } });
+  Sync.init(); setTimeout(async () => { await cpRefresh(); render(); invCheck(); }, 2500); setTimeout(() => { if (bkDue() && S.vm === 'eu') bkNow(true); }, 12000); document.addEventListener('visibilitychange', () => { if (!document.hidden && bkDue() && S.vm === 'eu') bkNow(true); }); setInterval(async () => { if (!document.hidden) { await cpRefresh(); render(); } }, 3 * 60 * 1000); setTimeout(() => { plFetch(); plSchedTick(); }, 1500); setInterval(plSchedTick, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { plFetch(); plSchedTick(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { S.view = e.data.go; render(); } });
   syncNotifCfg(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });

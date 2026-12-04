@@ -96,3 +96,5 @@ grant select on public.bank_invs to authenticated;
 -- Cadastros novos só com e-mail em public.allowed_emails (gatilho only_allowed_signups em auth.users).
 
 -- casal_nomes: shares.owner_name + couple_set_name(); couple_status devolve o nome da parceira.
+
+-- convite_link_e_backups: couple_invites.from_name, couple_invite(email,nome) devolve o id do convite, tabela backups (RLS do dono).

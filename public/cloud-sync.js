@@ -253,7 +253,7 @@ async function rpc(fn, body) {
   return j;
 }
 export const coupleStatus = () => rpc('couple_status');
-export const coupleInvite = email => rpc('couple_invite', { p_email: email });
+export const coupleInvite = (email, name) => rpc('couple_invite', { p_email: email, p_name: name || null }); // devolve o id do convite (vai no link)
 export const coupleAccept = id => rpc('couple_accept', { p_id: id });
 export const coupleDecline = id => rpc('couple_decline', { p_id: id });
 export const coupleLeave = () => rpc('couple_leave');
@@ -261,3 +261,12 @@ export const coupleSetName = n => rpc('couple_set_name', { p_name: n });
 export const coupleSetAll = v => rpc('couple_set_all', { p_all: !!v });
 // Registros do parceiro que ele compartilhou (o banco já filtra; nunca vêm recon/snaps/pluggyx)
 export const fetchPartner = pid => all(`records?select=store,id,data,deleted&user_id=eq.${pid}`);
+
+/* ---------- Backups automáticos na nuvem ---------- */
+export const listBackups = () => rest('backups?select=id,created_at,n_records&order=created_at.desc&limit=12').then(r => r.json());
+export const getBackup = async id => (await (await rest(`backups?select=data&id=eq.${id}`)).json())[0]?.data;
+export async function saveBackup(data, n) {
+  await rest('backups', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, n_records: n, data }) });
+  const old = (await (await rest('backups?select=id&order=created_at.desc&offset=8&limit=100')).json()).map(x => x.id);   // guarda só os 8 mais recentes
+  if (old.length) await rest(`backups?id=in.(${old.join(',')})`, { method: 'DELETE' });
+}
