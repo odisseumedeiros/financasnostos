@@ -1689,7 +1689,26 @@ function openModal(title, body, onSubmit, ro) {
   m.classList.remove('hidden');
   const f = $('form', m);
   f.onsubmit = async e => { e.preventDefault(); if (onSubmit && (await onSubmit(Object.fromEntries(new FormData(f)))) !== false) closeModal(); };
-  return f;
+  catEnhance(f); return f;
+}
+/* Seletor de categoria com insígnias: troca o <select name=categoryId> nativo por um botão que abre um pop-up com os ícones */
+let CATSEL = null;
+const catBadge = (id, sm) => { const c = S.cat.find(x => x.id === id), z = sm ? 36 : 52, bx = `width:${z}px;height:${z}px;min-width:${z}px;border-radius:9999px;display:flex;align-items:center;justify-content:center`, ik = sm ? 'w-4 h-4' : 'w-6 h-6'; return c ? `<span style="${bx};background:${c.color}2e;box-shadow:inset 0 0 0 1.5px ${c.color}66;color:${c.color}">${ic(catIc(c), ik)}</span>` : `<span style="${bx};background:rgb(var(--bg2));color:#94a3b8">${ic('tag', ik)}</span>`; };
+function catEnhance(root) {
+  root.querySelectorAll('select[name=categoryId]').forEach(sel => {
+    if (sel.dataset.cp) return; sel.dataset.cp = '1'; sel.style.display = 'none';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'inp flex items-center gap-3 text-left'; b.dataset.a = 'catop'; b.setAttribute('aria-haspopup', 'dialog'); sel.after(b); b._sel = sel;
+    const paint = () => { const o = sel.selectedOptions[0], v = o?.value; b.innerHTML = `${v ? catBadge(v, true) : ''}<span class="flex-1 truncate">${esc(o?.textContent || 'Selecionar')}</span><svg class="w-4 h-4 shrink-0 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>`; };
+    sel.addEventListener('change', paint); new MutationObserver(paint).observe(sel, { childList: true }); paint();
+  });
+}
+function catOpen(sel) {
+  CATSEL = sel; $('#catpk')?.remove(); const d = document.createElement('div'); d.id = 'catpk'; d.className = 'fpbd'; d.dataset.a = 'catx';
+  const item = (v, lb, on, bd) => `<button type="button" data-a="catpk" data-v="${esc(v)}" class="flex flex-col items-center gap-1 p-2 rounded-xl text-center" style="${on ? 'background:rgb(var(--v5)/.18);box-shadow:inset 0 0 0 2px rgb(var(--v5))' : ''}">${bd}<span class="text-[11px] leading-tight break-words" style="max-width:5.2rem">${esc(lb)}</span></button>`;
+  const grp = (lb, os) => `${lb ? `<p class="text-xs font-semibold text-neutral-400 mt-3 mb-1 px-1">${esc(lb)}</p>` : ''}<div class="grid grid-cols-3 gap-1">${os.map(o => item(o.value, o.textContent, o.value === sel.value, o.value ? catBadge(o.value) : `<span style="width:52px;height:52px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:rgb(var(--bg2));color:#94a3b8;font-size:1.2rem">—</span>`)).join('')}</div>`;
+  const loose = [...sel.children].filter(x => x.tagName === 'OPTION'), groups = [...sel.children].filter(x => x.tagName === 'OPTGROUP');
+  d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);max-height:calc(100dvh - 2rem);overflow-y:auto;padding:1rem" role="dialog" aria-modal="true" aria-label="Escolher categoria"><p class="font-semibold mb-1">Categoria</p>${loose.length ? grp('', loose) : ''}${groups.map(g => grp(g.label, [...g.children])).join('')}</div>`;
+  document.body.appendChild(d);
 }
 let modalT;
 const closeModal = () => { $('#fpover')?.remove(); const m = $('#modal'); if (m.classList.contains('hidden')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); }, 170); };
@@ -1833,6 +1852,9 @@ document.addEventListener('click', async e => {
     case 'mstep': mpSet(addMonths(S.month + '-01', +b.dataset.d).slice(0, 7)); break;
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
     case 'mpx': if (e.target === b) { S.mpOpen = false; mpDraw(); } break;
+    case 'catop': catOpen(b._sel); break;
+    case 'catx': if (e.target === b) $('#catpk')?.remove(); break;
+    case 'catpk': if (CATSEL) { CATSEL.value = b.dataset.v; CATSEL.dispatchEvent(new Event('change', { bubbles: true })); } $('#catpk')?.remove(); break;
     case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
     case 'mpy': S.mpY += +b.dataset.d; mpDraw(); break;
