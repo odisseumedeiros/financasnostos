@@ -1707,7 +1707,7 @@ function catOpen(sel) {
   const item = (v, lb, on, bd) => `<button type="button" data-a="catpk" data-v="${esc(v)}" class="flex flex-col items-center gap-1 p-2 rounded-xl text-center" style="${on ? 'background:rgb(var(--v5)/.18);box-shadow:inset 0 0 0 2px rgb(var(--v5))' : ''}">${bd}<span class="text-[11px] leading-tight break-words" style="max-width:5.2rem">${esc(lb)}</span></button>`;
   const grp = (lb, os) => `${lb ? `<p class="text-xs font-semibold text-neutral-400 mt-3 mb-1 px-1">${esc(lb)}</p>` : ''}<div class="grid grid-cols-3 gap-1">${os.map(o => item(o.value, o.textContent, o.value === sel.value, o.value ? catBadge(o.value) : `<span style="width:52px;height:52px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:rgb(var(--bg2));color:#94a3b8;font-size:1.2rem">—</span>`)).join('')}</div>`;
   const loose = [...sel.children].filter(x => x.tagName === 'OPTION'), groups = [...sel.children].filter(x => x.tagName === 'OPTGROUP');
-  d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);max-height:calc(100dvh - 2rem);overflow-y:auto;padding:1rem" role="dialog" aria-modal="true" aria-label="Escolher categoria"><p class="font-semibold mb-1">Categoria</p>${loose.length ? grp('', loose) : ''}${groups.map(g => grp(g.label, [...g.children])).join('')}</div>`;
+  d.innerHTML = `<div class="card" style="display:block;width:min(380px,100%);max-height:calc(100dvh - 2rem);overflow-y:auto;padding:1rem" role="dialog" aria-modal="true" aria-label="Escolher categoria"><div class="flex items-center justify-between mb-1"><p class="font-semibold">Categoria</p><button type="button" data-a="catx" aria-label="Fechar" class="p-2 text-neutral-400" style="min-width:44px;min-height:44px;font-size:1.3rem;line-height:1">✕</button></div>${loose.length ? grp('', loose) : ''}${groups.map(g => grp(g.label, [...g.children])).join('')}<div class="sticky bottom-0 pt-3" style="background:linear-gradient(transparent,rgb(var(--bg1)) 40%)"><button type="button" data-a="catx" class="btn w-full" style="min-height:46px">Fechar</button></div></div>`;
   document.body.appendChild(d);
 }
 let modalT;
@@ -1853,7 +1853,7 @@ document.addEventListener('click', async e => {
     case 'fpo': case 'fpy': case 'fps': case 'fpn': fpAct(b, a); break;
     case 'mpx': if (e.target === b) { S.mpOpen = false; mpDraw(); } break;
     case 'catop': catOpen(b._sel); break;
-    case 'catx': if (e.target === b) $('#catpk')?.remove(); break;
+    case 'catx': if (e.target === b || b.tagName === 'BUTTON') $('#catpk')?.remove(); break;
     case 'catpk': if (CATSEL) { CATSEL.value = b.dataset.v; CATSEL.dispatchEvent(new Event('change', { bubbles: true })); } $('#catpk')?.remove(); break;
     case 'fpx': if (e.target === b) { if (FPR) { FPR.dataset.open = '0'; fpDraw(FPR); } } break;
     case 'mpo': S.mpOpen = !S.mpOpen; S.mpY = +S.month.slice(0, 4); mpDraw(); break;
