@@ -192,6 +192,9 @@ function mpDraw() {
     <button type="button" data-a="mlock" class="btn w-full mt-3 inline-flex items-center justify-center gap-2" style="min-height:44px">${ic('lock', 'w-4 h-4')}${lockedM(S.month) ? 'Destravar ' : 'Fechar '}${MESF[+S.month.slice(5) - 1]} ${S.month.slice(0, 4)}</button>
     <p class="text-xs text-neutral-500 mt-3">O ponto laranja marca os meses com lançamentos. O cadeado marca meses fechados.</p>
     <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/10"><button type="button" data-a="mpnow" class="text-sm font-semibold text-violet-400" style="min-height:44px">Mês atual</button><button type="button" data-a="mpc" class="btn btn-p" style="min-height:44px">Fechar</button></div></div>`;
+  const d = box.firstElementChild, r0 = d.getBoundingClientRect(); // mantém o popup dentro da tela
+  d.style.maxHeight = Math.max(240, innerHeight - r0.top - 12) + 'px'; d.style.overflowY = 'auto';
+  const r = d.getBoundingClientRect(); let dx = 0; if (r.right > innerWidth - 8) dx = innerWidth - 8 - r.right; if (r.left + dx < 8) dx = 8 - r.left; if (dx) d.style.left = dx + 'px';
 }
 const mpSet = ym => { S.month = ym; $('#month').value = ym; S.mpOpen = false; mpDraw(); render(); };
 const isPassive = t => t.type === 'income' && (S.cat.find(c => c.id === t.categoryId)?.passive || t.categoryId === 'cat_investimentos');
@@ -1103,8 +1106,8 @@ function subMenu() {
 
 /* ================= Modal e formulários ================= */
 function openModal(title, body, onSubmit, ro) {
-  const m = $('#modal');
-  m.innerHTML = `<form class="bg-white dark:bg-bg1 w-full rounded-2xl p-5 max-h-[88vh] overflow-y-auto space-y-3" style="max-width:28rem;box-shadow:0 24px 60px rgba(0,0,0,.5)">
+  const m = $('#modal'); clearTimeout(modalT); m.classList.remove('out');
+  m.innerHTML = `<form class="bg-white dark:bg-bg1 w-full rounded-2xl p-5 overflow-y-auto space-y-3" style="max-height:calc(100dvh - 2rem);max-width:28rem;box-shadow:0 24px 60px rgba(0,0,0,.5)">
     <h2 class="text-lg font-semibold">${title}</h2>${body}
     <div class="flex gap-2 pt-2"><button type="button" data-a="close" class="btn flex-1">${ro ? 'Fechar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn btn-p flex-1">Salvar</button>'}</div></form>`;
   m.classList.remove('hidden');
@@ -1112,7 +1115,8 @@ function openModal(title, body, onSubmit, ro) {
   f.onsubmit = async e => { e.preventDefault(); if (onSubmit && (await onSubmit(Object.fromEntries(new FormData(f)))) !== false) closeModal(); };
   return f;
 }
-const closeModal = () => $('#modal').classList.add('hidden');
+let modalT;
+const closeModal = () => { const m = $('#modal'); if (m.classList.contains('hidden')) return; m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); }, 170); };
 
 function txForm(t = {}) {
   const isNew = !t.id, type = t.type || 'expense';

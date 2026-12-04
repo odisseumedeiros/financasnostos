@@ -58,7 +58,11 @@
     .dial-ic{width:2.5rem;height:2.5rem;border-radius:9999px;background:rgb(var(--v5));color:#fff;display:flex;align-items:center;justify-content:center}
     @keyframes dpop{from{opacity:0;transform:translateY(24px) scale(.7)}to{opacity:1;transform:none}} @keyframes dfade{from{opacity:0}}
     .nav-add,#fab{transition:transform .25s cubic-bezier(.2,1.2,.4,1)} .dial-open .nav-add,.dial-open #fab{transform:rotate(45deg)}
-    @media (prefers-reduced-motion:reduce){.dial-it,.dial-bg{animation-duration:.01ms!important;animation-delay:0s!important}.nav-add,#fab{transition:none}}
+    #modal{animation:dfade .2s ease-out} #modal>form{animation:mup .32s cubic-bezier(.34,1.4,.64,1)}
+    #modal.out{opacity:0;transition:opacity .17s ease-in} #modal.out>form{transform:translateY(24px) scale(.96);transition:transform .17s ease-in}
+    #mpop [role=dialog]{animation:mpin .26s cubic-bezier(.34,1.4,.64,1);transform-origin:top left}
+    @keyframes mup{from{opacity:0;transform:translateY(48px) scale(.9)}to{opacity:1;transform:none}} @keyframes mpin{from{opacity:0;transform:translateY(-10px) scale(.92)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){#modal,#modal>form,#mpop [role=dialog],.dial-it,.dial-bg{animation-duration:.01ms!important;animation-delay:0s!important}.nav-add,#fab{transition:none}}
     @media (min-width:768px),(orientation:landscape) and (min-width:560px){.dial-items{align-items:flex-end;right:1rem;bottom:5.5rem}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){.dash.an>.k{grid-column:1/-1}.an .h-36{height:11rem}}
     #sbtn .sl{display:none} .sec{font-size:.8rem;color:rgb(var(--mut));margin-top:.5rem}
