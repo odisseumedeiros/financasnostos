@@ -648,6 +648,19 @@ async function bankSyncAll() { // pede ao banco (via servidor) dados novos e dev
   try { const n = (await Sync.syncBanks()).itens || []; return n.length ? n.map(x => `${x.banco || 'Banco'}: ${x.erro ? 'falhou' : (x.transactions || 0) + ' movimento(s), ' + (x.investments || 0) + ' investimento(s) · contas: ' + ((x.contas || []).join(', ') || 'nenhuma')}${x.status === 'sem-atualizacao' ? ' (o banco não aceitou atualizar agora; veio o que o Pluggy já tinha)' : ''}`).join('\n') : ''; }
   catch (e) { return 'Banco: não consegui sincronizar agora (' + (e.message || e) + ')'; }
 }
+const plInvLike = (d, id) => { const t = d.transactions.filter(x => x.accountId === id); return t.length > 0 && t.filter(x => /BOLSA|RENDIMENTOS? DE CLIENTES|APLICA[CÇ]|RESGATE|COMPRA DE|VENDA DE|PROVENTO|DIVIDENDO|JUROS S/i.test(x.description || '')).length / t.length > .3 && !t.some(x => /^pix|compra no|cart[aã]o/i.test(x.description || '')); };
+async function plAutoLink(d) { // liga contas do banco às do app quando só há uma opção óbvia (nome parecido; corrente × investimento pelo tipo de movimento)
+  const unl = (() => { try { return JSON.parse(localStorage.plUnl || '[]'); } catch { return []; } })(), used = new Set(S.rc.filter(m => m.id.startsWith('map:')).map(m => m.target));
+  let n = 0;
+  for (const b of d.accounts.filter(a => a.type !== 'CREDIT' && !S.rc.some(m => m.id === 'map:' + a.id) && !unl.includes(a.id))) {
+    const inv = plInvLike(d, b.id), nb = normN(b.name);
+    const c = S.acc.filter(a => !used.has('a:' + a.id) && nb.length > 1 && (normN(a.name).includes(nb) || nb.includes(normN(a.name))) && isInvAcc(a) === inv);
+    if (c.length !== 1) continue;
+    await DB.put('recon', { id: 'map:' + b.id, target: 'a:' + c[0].id }); used.add('a:' + c[0].id); n++;
+  }
+  if (n) S.rc = await DB.list('recon');
+  return n;
+}
 let plBusy = false;
 async function plFetch(force) {
   if (plBusy || !navigator.onLine || (!force && Date.now() - (+localStorage.pl_at || 0) < 6e5)) return;
@@ -656,7 +669,8 @@ async function plFetch(force) {
     const d = await Sync.fetchInbox();
     if (!d) { localStorage.removeItem('pl_inbox'); if (force === true) alert(Sync.connectBank ? 'Nenhum banco conectado ainda. Use "Conectar banco".' : 'Ainda não existe o arquivo pluggy_inbox.json no repositório de dados. Rode a ação "Pluggy sync" no GitHub (Actions > Pluggy sync > Run workflow).'); paintCC(); if (S.view === 'bancos') render(); return; }
     const old = localStorage.pl_inbox, nw = JSON.stringify(d); localStorage.pl_inbox = nw; localStorage.pl_at = Date.now();
-    paintCC(); ccNotify(); if (old !== nw) { plApply(); render(); }
+    const nl = await plAutoLink(d);
+    paintCC(); ccNotify(); if (old !== nw || nl) { plApply(); render(); }
   } catch (e) { if (force === true) alert('Não consegui buscar os movimentos do banco: ' + (e.message || e)); }
   finally { plBusy = false; }
 }
@@ -1597,7 +1611,7 @@ document.addEventListener('click', async e => {
     case 'ccback': S.cc = null; render(); scrollTo(0, 0); break;
     case 'cclink': { const k = $(`[data-cl="${id}"]`)?.value; if (!k) { alert('Escolha a conta (ou cartão) do app.'); break; } await DB.put('recon', { id: 'map:' + id, target: k }); break; }
     case 'cclinksel': { const bid = $('#ccsel')?.value; if (!bid) { alert('Escolha a conta do banco.'); break; } await DB.put('recon', { id: 'map:' + bid, target: id }); break; }
-    case 'ccunlink': if (confirm('Desvincular esta conta do banco? Os lançamentos já vinculados continuam como estão.')) await DB.remove('recon', 'map:' + id); break;
+    case 'ccunlink': if (confirm('Desvincular esta conta do banco? Os lançamentos já vinculados continuam como estão.')) { try { const u = JSON.parse(localStorage.plUnl || '[]'); u.push(id); localStorage.plUnl = JSON.stringify(u); } catch { } await DB.remove('recon', 'map:' + id); } break;
     case 'ccmatch': { const t = S.tx.find(x => x.id === b.dataset.t), bt = plInbox()?.transactions.find(x => x.id === id); if (t) await DB.put('transactions', { ...t, pluggyId: id, recon: true, ...(t.status === 'pending' && !t.cardId ? { status: 'paid', date: bt ? bt.date : t.date } : {}) }); break; }
     case 'ccinvsave': { const d = $('#ccid')?.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { alert('Informe a data do saldo da corretora.'); break; } for (const el of document.querySelectorAll('[data-ib]')) { const v = numBR(el.value), k = 'inv:' + el.dataset.ib; if (v == null) { if (rcGet(k)) await DB.remove('recon', k); } else await DB.put('recon', { id: k, balance: v, date: d }); } break; }
     case 'ccok': { const t = S.tx.find(x => x.id === id); if (!t) break; await DB.put('transactions', t.pluggyId ? { ...t, pluggyId: null, recon: false } : { ...t, recon: !t.recon }); break; }
