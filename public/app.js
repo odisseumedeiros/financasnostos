@@ -107,10 +107,13 @@ async function cpRefresh() {
   try { S.couple = await Sync.coupleStatus(); localStorage.cl_cp = JSON.stringify(S.couple); } catch (e) { console.warn('casal', e); return; }
   await ptLoad(); applyView();
 }
-function paintVsw() {
+function paintVsw() { // botão único: mostra a visão atual e abre Eu / Ela / Nós
   const el = $('#vsw'); if (!el) return;
-  el.innerHTML = !S.couple?.partner ? '' : `<div class="flex gap-0.5 p-0.5 rounded-full bg-bg2">${[['eu', 'Eu'], ['ela', esc(ptName())], ['casal', 'Casal']].map(([k, l]) => `<button data-a="vm" data-id="${k}" class="px-2.5 py-1 text-xs rounded-full ${S.vm === k ? 'bg-violet-500 text-white' : 'text-neutral-400'}">${l}</button>`).join('')}</div>`;
+  const L = { eu: 'Eu', ela: ptName(), casal: 'Nós' };
+  el.innerHTML = !S.couple?.partner ? '' : `<div class="relative"><button data-a="vso" class="ibtn !w-auto px-3 gap-1.5 text-xs font-semibold" style="display:flex;align-items:center" aria-haspopup="true" aria-expanded="${!!S.vsOpen}" aria-label="Trocar visão: Eu, ${esc(ptName())} ou Nós">${ic('user', 'w-4 h-4')}<span>${esc(L[S.vm] || 'Eu')}</span><span aria-hidden="true" class="text-[10px] opacity-70">▾</span></button>${S.vsOpen ? `<div class="card !p-1 absolute right-0 mt-1" style="z-index:60;min-width:9.5rem">${['eu', 'ela', 'casal'].map(k => `<button data-a="vm" data-id="${k}" class="w-full text-left px-3 py-2 rounded-lg text-sm ${S.vm === k ? 'bg-violet-500 text-white' : ''}">${esc(L[k])}</button>`).join('')}</div>` : ''}</div>`;
 }
+document.addEventListener('click', e => { if (S.vsOpen && !e.target.closest('#vsw')) { S.vsOpen = false; paintVsw(); } });
+
 
 /* ================= Ícones (SVG de traço, estilo Lucide) ================= */
 const ICONS = {
@@ -230,7 +233,7 @@ function render() {
   paintCC();
   if (S.vm !== 'eu' && S.view === 'bancos') $('#view').innerHTML = '<div class="card"><p class="text-sm text-slate-500">A conciliação com o banco é só da visão <b>Eu</b>.</p></div>';
   else ({ dashboard: isWide() ? dashboard : dashboardM, more, insights: insightsView, transactions, transfers, cards, payments, investments, patrimonio, bancos, dre, settings })[S.view]();
-  if (S.vm !== 'eu' && S.view !== 'settings') $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgba(167,139,250,.5)">${S.vm === 'casal' ? 'Visão <b>Casal</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
+  if (S.vm !== 'eu' && S.view !== 'settings') $('#view').insertAdjacentHTML('afterbegin', `<div class="card !p-3 mb-3 text-xs" style="border-color:rgba(167,139,250,.5)">${S.vm === 'casal' ? 'Visão <b>Nós</b>: soma dos seus dados com o que ' + esc(ptName()) + ' compartilhou.' : 'Visão de <b>' + esc(ptName()) + '</b>: só o que foi compartilhado com você.'} Somente leitura. Volte para <b>Eu</b> para lançar ou editar.</div>`);
 }
 
 /* ================= Views ================= */
@@ -1300,7 +1303,7 @@ function subCasal() {
   const grp = (t, st, l) => l.length ? `<p class="text-[11px] uppercase tracking-wide text-neutral-500 mt-3 mb-1">${t}</p>` + l.map(x => `<label class="flex items-center gap-2 py-1.5 text-sm"><input type="checkbox" data-a="shr" data-st="${st}" data-id="${esc(x.id)}" ${x.shared || all ? 'checked' : ''} ${all || ro ? 'disabled' : ''}><span class="truncate">${esc(x.name || x.ticker || (x.categoryId ? 'Limite: ' + (o.cat.find(k => k.id === x.categoryId)?.name || 'categoria') : 'Item'))}</span></label>`).join('') : '';
   el.innerHTML = `<div id="cpbox"></div>` + (pin.length ? `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Convite recebido</h3>${pin.map(i => `<div class="flex items-center gap-2 py-2"><div class="flex-1 min-w-0 text-sm truncate">${esc(i.email)}</div><button class="btn btn-p" data-a="cpacc" data-id="${i.id}">Aceitar</button><button class="btn" data-a="cpdec" data-id="${i.id}">Recusar</button></div>`).join('')}</div>` : '')
   + (!p ? `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Convidar a outra pessoa</h3><p class="text-[11px] text-neutral-500 mb-2">Cada um mantém as próprias finanças. Depois que ela aceitar, vocês veem um ao outro (só leitura) e o consolidado do casal.</p><div class="flex gap-2"><input id="cpmail" type="email" class="inp flex-1" placeholder="email@exemplo.com" autocomplete="off"><button class="btn btn-p" data-a="cpinv">Convidar</button></div>${pout.map(i => `<div class="flex items-center gap-2 pt-3 text-sm"><span class="flex-1 truncate">Convite enviado para ${esc(i.email)}</span><button class="btn" data-a="cpdec" data-id="${i.id}">Cancelar</button></div>`).join('')}</div>`
-  : `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Parceria com ${esc(p.email)}</h3><p class="text-[11px] text-neutral-500 mb-3">No topo do app, alterne entre <b>Eu</b>, <b>${esc(ptName())}</b> e <b>Casal</b>. As visões dela e do casal são somente leitura.</p>
+  : `<div class="card max-w-xl mb-4"><h3 class="font-semibold mb-1">Parceria com ${esc(p.email)}</h3><p class="text-[11px] text-neutral-500 mb-3">No topo do app, toque no botão de visão (ao lado do mês) e escolha <b>Eu</b>, <b>${esc(ptName())}</b> ou <b>Nós</b>. As visões dela e do casal são somente leitura.</p>
     <p class="text-sm font-medium mb-1">O que ${esc(ptName())} pode ver de mim</p>
     <div class="flex gap-2 flex-wrap mb-3"><button class="btn ${all ? '' : 'btn-p'}" data-a="cpall" data-id="0">Só o que eu marcar</button><button class="btn ${all ? 'btn-p' : ''}" data-a="cpall" data-id="1">Tudo</button></div>
     ${p.they_share_all ? `<p class="text-[11px] text-neutral-500 mb-3">${esc(ptName())} compartilhou tudo com você.</p>` : ''}
@@ -1574,7 +1577,8 @@ document.addEventListener('click', async e => {
   const tx = S.tx.find(x => x.id === id);
   if (S.vm !== 'eu' && /^(new-|edit-|del-|qa-|card-buy|card-pay|cashp|obj-add|pbulk|pdel|pdone|payd|payinv|plok|plig|plold|plmore|cc(saldo|invsave|link|linksel|unlink|match|ok)|import-json|acctdel|bank(connect|del|import)|accv|fotodel)/.test(a)) { alert('Visão somente leitura. Volte para "Eu" para lançar ou editar.'); return; }
   switch (a) {
-    case 'vm': S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
+    case 'vso': S.vsOpen = !S.vsOpen; paintVsw(); break;
+    case 'vm': S.vsOpen = false; S.vm = id; localStorage.cl_vm = id; applyView(); render(); ptLoad().then(() => { applyView(); render(); }); break;
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); if (!em) { alert('Digite o e-mail da outra pessoa.'); break; } try { await Sync.coupleInvite(em); await cpRefresh(); alert('Convite enviado. A outra pessoa entra no app com esse e-mail (se ainda não tem conta, cria uma) e aceita em Configurações → Casal.'); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cpacc': try { await Sync.coupleAccept(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;
     case 'cpdec': try { await Sync.coupleDecline(id); await cpRefresh(); } catch (e) { alert(e.message || e); } render(); break;

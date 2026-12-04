@@ -71,7 +71,8 @@
       body[data-v=dashboard] .mstep,body[data-v=transactions] .mstep,body[data-v=payments] .mstep{display:flex}
       body[data-v=dashboard] #mbtn,body[data-v=transactions] #mbtn,body[data-v=payments] #mbtn{background:none;border:0;padding:0 .25rem;font-size:1.05rem;font-weight:600;width:auto}
       /* mesmo seletor de mês do Início nas demais telas: setas + mês em negrito, sem caixa */
-      #vsw{order:10;flex:0 0 100%} #vsw>div{width:100%} #vsw button{flex:1;white-space:nowrap} #mbtn{white-space:nowrap}
+      header.sticky{column-gap:.3rem!important} #mbtn{font-size:.98rem!important} #vsw .ibtn{padding:0 .5rem!important}
+      #mbtn>span[aria-hidden]{display:none} #mbtn{white-space:nowrap} #vsw .ibtn{height:36px;border:1px solid rgb(var(--bd0));border-radius:10px;background:rgb(var(--bg2))}
       body[data-v=transfers] .hdr-t,body[data-v=cards] .hdr-t{display:none}
       body[data-v=transfers] #mwrap,body[data-v=cards] #mwrap{order:-1;flex:1 1 0}
       body[data-v=transfers] #mwrap,body[data-v=cards] #mwrap,body[data-v=insights] #mwrap,body[data-v=investments] #mwrap,body[data-v=patrimonio] #mwrap,body[data-v=bancos] #mwrap{display:flex;align-items:center}
