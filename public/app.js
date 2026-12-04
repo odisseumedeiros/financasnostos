@@ -1657,7 +1657,7 @@ document.addEventListener('click', async e => {
     case 'cpinv': { const em = ($('#cpmail')?.value || '').trim(); try { const iid = await Sync.coupleInvite(em, localStorage.nome || ''); await cpRefresh(); render(); await invShare(iid); } catch (e) { alert(e.message || e); } render(); break; }
     case 'cplink': { const o = (S.couple?.pending_out || []).find(x => x.id === id); try { const iid = o ? await Sync.coupleInvite(o.email, localStorage.nome || '') : id; await invShare(iid); } catch (e) { alert(e.message || e); } break; }
     case 'invshx': if (e.target === b || b.tagName === 'BUTTON') $('#invsh')?.remove(); break;
-    case 'invsend': { const link = $('#invsh')?.dataset.link; try { if (navigator.share) await navigator.share({ title: 'Convite do Nostos', text: invText(link), url: link }); else throw 0; } catch (x) { if (x?.name !== 'AbortError') { try { await navigator.clipboard.writeText(invText(link)); alert('Link copiado. Cole numa conversa e envie.'); } catch { prompt('Copie o link do convite:', link); } } } break; }
+    case 'invsend': { const link = $('#invsh')?.dataset.link; try { if (navigator.share) await navigator.share({ title: 'Convite do Nostos', text: invText(link) }); else throw 0; } catch (x) { if (x?.name !== 'AbortError') { try { await navigator.clipboard.writeText(invText(link)); alert('Link copiado. Cole numa conversa e envie.'); } catch { prompt('Copie o link do convite:', link); } } } break; }
     case 'invcopy': { const link = $('#invsh')?.dataset.link; try { await navigator.clipboard.writeText(link); b.textContent = 'Copiado ✓'; } catch { prompt('Copie o link do convite:', link); } break; }
     case 'invx': if (e.target === b) $('#invpop')?.remove(); break;
     case 'invno': $('#invpop')?.remove(); break;
