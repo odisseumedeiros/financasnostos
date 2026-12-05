@@ -241,7 +241,7 @@ const inMonthR = m => inMonth(m).filter(t => t.status !== 'pending' || t.cardId)
 const sum = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
 
 /* ================= Tema ================= */
-const PALS = [['violeta', 'Crepúsculo', '#0B0A16', '#12101F', '#25233D', '#8B5CF6', '#C4B5FD'], ['ciano', 'Glacial', '#05080B', '#0E1A24', '#1E3648', '#00B4F0', '#99DDF7'], ['oceano', 'Brasa Naval', '#001624', '#003049', '#115576', '#C1121F', '#F2A0A6'], ['gbs', 'Farol', '#0D1529', '#1A2949', '#2E4572', '#E8681E', '#F7B58A'],
+const PALS = [['violeta', 'Crepúsculo', '#0B0A16', '#12101F', '#25233D', '#8B5CF6', '#C4B5FD'], ['ciano', 'Glacial', '#05080B', '#0E1A24', '#1E3648', '#00B4F0', '#99DDF7'], ['oceano', 'Brasa Naval', '#001624', '#003049', '#115576', '#C1121F', '#F2A0A6'],
   ['azul', 'Azul Noturno', '#0D1117', '#121820', '#263544', '#3D5F8A', '#A7B7C9'], ['inverno', 'Bosque Nevado', '#071018', '#111F2D', '#28394B', '#38506A', '#A9BED3'], ['floresta', 'Floresta', '#021010', '#081F1C', '#224B40', '#406D61', '#A9C9BE'], ['verde', 'Verde Mínimo', '#051F20', '#0B2B26', '#235347', '#4F8A6E', '#DAF1DE'], ['carmesim', 'Carmesim', '#0B0B0B', '#151012', '#2D1A1E', '#8B0D1A', '#F5F2ED']]; // id, nome, bg0, bg1, bg3, destaque, claro
 const palChip = (p, on, ck) => `<button type="button" data-a="pal" data-id="${p[0]}" class="pc" style="background:${p[4]};${on ? `border:2px solid ${p[5]};box-shadow:0 0 0 3px ${p[5]}33;` : ''}"><span style="display:flex;height:32px;border-radius:9px;overflow:hidden"><i style="flex:1;background:${p[2]}"></i><i style="flex:1;background:${p[3]}"></i><i style="flex:1;background:${p[4]}"></i><i style="flex:1;background:${p[5]}"></i><i style="flex:1;background:${p[6]}"></i></span><span style="display:block;font-size:13px;font-weight:700;margin-top:8px;color:${p[6]}">${p[1]}</span><span style="display:block;font-size:11px;height:14px;color:${p[6]};opacity:.7">${on ? 'Em uso' : ''}</span></button>`;
 function palSheet(open) { // folha de paletas na tela de início
@@ -254,13 +254,20 @@ function palSheet(open) { // folha de paletas na tela de início
 function setPal(id) { // troca com onda saindo do centro da tela, como uma gota na água
   if (id === (localStorage.pal || 'violeta')) return;
   const go = () => { localStorage.pal = id; applyTheme(); render(); if ($('#palsheet')) { const sc = $('#palsheet .row')?.scrollLeft || 0; palSheet(); const r = $('#palsheet .row'); if (r) r.scrollLeft = sc; } };
-  const R = Math.hypot(innerWidth, innerHeight) / 2 + 20, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = Math.hypot(innerWidth, innerHeight) / 2 + 90, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !document.startViewTransition) { go(); return; }
+  const np = PALS.find(x => x[0] === id), rings = [0, 1].map(i => { const d = document.createElement('div'); d.id = 'rip' + i; d.style.cssText = `position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;opacity:0;view-transition-name:rip${i};border:${3 - i}px solid ${np[6]};box-shadow:0 0 28px ${np[5]}99, inset 0 0 28px ${np[5]}66`; document.body.appendChild(d); return d; });
   const t = document.startViewTransition(go);
-  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at 50% 50%)`, `circle(${R}px at 50% 50%)`] }, { duration: 650, easing: 'cubic-bezier(.22,.7,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.ready.then(() => {
+    document.documentElement.animate({ '--r': ['0px', R + 'px'] }, { duration: 900, easing: 'cubic-bezier(.2,.65,.25,1)', pseudoElement: '::view-transition-new(root)' });
+    document.documentElement.animate({ transform: ['scale(1.035)', 'scale(1)'] }, { duration: 900, easing: 'cubic-bezier(.2,.65,.25,1)', pseudoElement: '::view-transition-new(root)' });
+    const k = R / 100;
+    rings.forEach((d, i) => d.animate([{ transform: 'scale(.06)', opacity: 0 }, { opacity: .95, offset: .12 }, { transform: `scale(${k * (1 - i * .12)})`, opacity: 0 }], { duration: 900 + i * 120, delay: i * 130, easing: 'cubic-bezier(.2,.65,.25,1)', fill: 'both' }));
+  }).catch(() => {});
+  t.finished.finally(() => rings.forEach(d => d.remove()));
 }
 const applyTheme = () => {  // tema fixo: escuro
-  document.documentElement.classList.add('dark'); document.documentElement.dataset.pal = localStorage.pal || 'violeta';
+  document.documentElement.classList.add('dark'); if (!PALS.some(x => x[0] === localStorage.pal)) localStorage.pal = 'violeta'; document.documentElement.dataset.pal = localStorage.pal;
   { const p = PALS.find(x => x[0] === (localStorage.pal || 'violeta')); if (p) document.querySelector('meta[name=theme-color]')?.setAttribute('content', p[2]); }
   if (window.Chart) { const C = Chart.defaults; C.color = TH('mut'); C.borderColor = TH('bd0'); C.font.size = 11; C.animation.duration = 350;
     C.plugins.tooltip.backgroundColor = '#0b1020f2'; C.plugins.tooltip.borderColor = TH('v5'); C.plugins.tooltip.borderWidth = 1; C.plugins.tooltip.padding = 10; C.plugins.tooltip.cornerRadius = 8; C.plugins.tooltip.boxPadding = 4; C.plugins.tooltip.titleColor = '#fff'; C.plugins.tooltip.bodyColor = '#e5e7eb'; C.plugins.tooltip.titleFont = { weight: '700' };
