@@ -107,6 +107,19 @@
       body.sbmin #side .nav.bg-violet-500::before{left:-10px}
       body.sbmin #vfab{left:1rem!important}
     }
+
+    /* SaaS desktop: conteúdo claro (tema Violeta), igual ao design aprovado */
+    @media (min-width:768px) and (min-height:600px){
+      html[data-pal=violeta]{--v3:91 63 245;--v4:124 92 255;--v5:91 63 245;--i5:91 63 245;--bg0:245 246 250;--bg1:255 255 255;--bg2:242 243 249;--bg3:228 231 240;--bd0:228 231 240;--bd1:205 210 227;--mut:91 99 129;--tx:21 26 45;--glow:245 246 250;color-scheme:light}
+      html[data-pal=violeta] body{background:rgb(var(--bg0))!important;color:rgb(var(--tx))!important}
+      html[data-pal=violeta] header.sticky{background:#fff!important;border-color:rgb(var(--bd0))!important}
+      html[data-pal=violeta] [style*="color:#f1f5f9"],html[data-pal=violeta] [style*="color:#e5e7eb"]{color:rgb(var(--tx))!important}
+      html[data-pal=violeta] [style*="color:#34d399"],html[data-pal=violeta] .text-emerald-400,html[data-pal=violeta] .text-emerald-300{color:#067A55!important}
+      html[data-pal=violeta] [style*="color:#fb7185"],html[data-pal=violeta] .text-rose-400,html[data-pal=violeta] .text-rose-300{color:#C41E3F!important}
+      html[data-pal=violeta] [style*="color:#fbbf24"],html[data-pal=violeta] .text-amber-400,html[data-pal=violeta] .text-amber-300{color:#8F4A05!important}
+      html[data-pal=violeta] #side [style*="color:#f1f5f9"]{color:#fff!important}
+      html[data-pal=violeta] #side .ucard b{color:#fff} html[data-pal=violeta] #side .ucard span[style*="#34d399"]{color:#34d399!important}
+    }
     .brand-sub{display:none}
     @media (min-width:768px) and (min-height:640px){body[data-v=payments] #view,body[data-v=bancos] #view,body[data-v=transactions] #view,body[data-v=transfers] #view,body[data-v=cards] #view,body[data-v=insights] #view,body[data-v=metas] #view,body[data-v=patrimonio] #view,body[data-v=investments] #view,body[data-v=dre] #view,body[data-v=settings] #view{display:flex;flex-direction:column;height:calc(100vh - 64px)}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
