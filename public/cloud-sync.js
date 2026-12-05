@@ -193,7 +193,7 @@ export async function fetchInbox() {
     all('bank_items?select=item_id,connector,status,consent_expires_at,last_sync_at'),
     all('bank_accounts?select=id,item_id,type,subtype,name,number,balance,currency'),
     all('bank_txs?select=id,account_id,date,description,amount,dir,category&order=date.desc,id.asc'),
-    all('bank_invs?select=id,item_id,name,code,type,subtype,issuer,quantity,balance,amount,due_date').catch(() => [])
+    all('bank_invs?select=id,item_id,name,code,type,subtype,issuer,quantity,balance,amount,due_date&user_id=eq.' + getSession().uid).catch(() => []) // só os meus: a RLS do casal também libera os do parceiro
   ]);
   if (!items.length) return null;
   const warnings = [];

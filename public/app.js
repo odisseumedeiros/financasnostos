@@ -1083,6 +1083,11 @@ function ccInfo(t0, ib) {
   } else if (t0.kind === 'a' && man) { r.kind = 'manual'; r.ref = man.balance; r.refDate = man.date; r.diff = man.balance - balance(t0.o, man.date); }
   else if (bk) r.kind = 'bank';
   if (r.noBal && r.man) { r.hint = ''; }
+  if (r.diff != null) { // o app é comparado na data do extrato: o que foi pago com data depois dela só entra no saldo de hoje
+    r.app = balance(t0.o, r.refDate);
+    const fut = S.tx.filter(t => t.status === 'paid' && t.date > r.refDate && (t.accountId === t0.id || t.toAccountId === t0.id)), ef = t => t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : t.accountId === t0.id ? -t.amount : t.amount;
+    if (fut.length && !r.hint && Math.abs(r.diff - fut.reduce((q, t) => q + ef(t), 0)) < .01) r.hint = `Explicada por ${fut.length > 1 ? fut.length + ' lançamentos pagos' : 'um lançamento pago'} com data depois do extrato: ${fut.slice(0, 2).map(t => `${t.description || 'sem descrição'} (${fdate(t.date)})`).join(' e ')}. Corrija a data ou volte para pendente.`;
+  }
   r.ok = r.diff == null || Math.abs(r.diff) < .01;
   return r;
 }
@@ -1252,7 +1257,7 @@ function ccDeck() {
      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px"><span class="truncate">${df}</span><span style="font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;background:${on ? 'rgba(0,0,0,.28)' : stc + '22'};color:${on ? '#fff' : stc}">${st}</span></div></div>`; };
   const cards = infos.map(i => { const c = i.t0, isC = c.kind === 'c', n = i.pend.length, bad = i.diff != null && !i.ok;
     return one(c.k, c.name, c.sub, i.bk ? 'Open Finance' : 'Manual', isC ? 'Fatura de ' + ml(S.month) : i.kind === 'bank' ? 'No banco' : 'No extrato', isC ? brl(fatura(c.o, S.month)) : i.ref == null ? '—' : brl(i.ref), isC ? 'A conciliar' : 'No app', isC ? n + ' mov.' : brl(i.app),
-      i.diff == null ? 'Sem conferência' : bad ? 'Diferença ' + brl(Math.abs(i.diff)) : 'Conciliada', n ? n + (n > 1 ? ' pendentes' : ' pendente') : 'Em dia', n || bad ? '#fbbf24' : '#34d399'); });
+      i.diff == null ? 'Sem conferência' : bad ? 'Diferença ' + brl(Math.abs(i.diff)) : 'Conciliada', n ? n + (n > 1 ? ' pendentes' : ' pendente') : bad ? 'Divergente' : 'Em dia', n || bad ? '#fbbf24' : '#34d399'); });
   if (iv) cards.push(one('inv', 'Investimentos', 'Corretoras e ativos', 'Manual', 'Valor no app', brl(sumBy(S.hold, hv)), 'Conferência', iv.diff == null ? '—' : iv.ok ? 'Confere' : brl(iv.diff), iv.diff == null ? 'Sem conferência' : iv.ok ? 'Conciliada' : 'Com divergência', iv.diff != null && !iv.ok ? 'Divergente' : 'Em dia', iv.diff != null && !iv.ok ? '#fbbf24' : '#34d399'));
   return `<div id="ccdeck" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -1rem;padding:4px calc(100vw - min(300px,80vw)) 8px 1rem;scroll-padding:0 1rem;scrollbar-width:none">${cards.join('')}</div>
    <div style="display:flex;justify-content:center;gap:6px;margin:2px 0 12px">${ks.map((_, j) => `<span style="height:6px;width:${j === act ? 18 : 6}px;border-radius:3px;background:${j === act ? 'rgb(var(--v5))' : 'rgb(var(--bd1))'}"></span>`).join('')}</div>`;
