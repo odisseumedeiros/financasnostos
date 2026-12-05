@@ -73,6 +73,19 @@
       #side .ucard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid rgb(var(--bd0));background:rgb(var(--bg2));margin-top:6px}
       #nbtn{display:inline-flex!important;align-items:center;gap:6px;height:40px;padding:0 16px;flex:none} #sbtn .kb{display:inline-block!important;font-family:inherit;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid rgb(var(--bd1));color:rgb(var(--mut));margin-left:auto;flex-direction:row-reverse}
     }
+    @media (min-width:768px),(orientation:landscape) and (min-width:560px){
+      body[data-v] .hdr-t{display:block!important;flex:none;width:164px;margin-right:0!important}
+      body[data-v] #mwrap{order:5;display:flex!important;align-items:center;gap:0;height:40px;margin:0 0 0 auto!important;padding:0 4px;border:1px solid rgb(var(--bd0));border-radius:12px;background:rgb(var(--bg1));flex:0 0 auto}
+      body[data-v] .mstep{display:flex!important;width:30px!important;height:30px!important;border:0!important;background:none!important;border-radius:8px}
+      body[data-v] #mbtn{min-width:96px!important;font-size:14px!important;font-weight:700!important;min-height:30px!important}
+      #bell{order:6;width:40px;height:40px;border:1px solid rgb(var(--bd0));border-radius:12px;background:rgb(var(--bg1))} #nbtn{order:7} #hprof{display:none!important}
+      #sbtn{width:338px!important;justify-content:flex-start!important;flex-direction:row!important;margin-left:0!important}
+      #sbtn .sl{flex:1;text-align:left;font-size:14px;color:rgb(var(--mut))} #side .brand-sub{display:block}
+      #side .ucard{cursor:pointer}
+      .segc button{padding:5px 11px!important;white-space:nowrap;font-size:13px!important;border-radius:8px!important}
+    }
+    .brand-sub{display:none}
+    @media (min-width:768px) and (min-height:640px){body[data-v=payments] #view,body[data-v=bancos] #view{display:flex;flex-direction:column;height:calc(100vh - 64px)}}
     @media (orientation:landscape) and (max-height:500px){.kan{flex-wrap:wrap!important;height:auto!important}.kan>div{flex:1 1 calc(50% - 7px)!important;min-height:230px}#sbtn .kb{display:none!important}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
     @media (min-width:1100px){#side .gh{display:block!important}#side .ucard{display:flex!important}}
