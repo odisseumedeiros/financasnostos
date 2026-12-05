@@ -1431,7 +1431,7 @@ function faturaForm(cid) { // lança uma fatura que já existe em aberto (cartã
       const amt = parseFloat(d.amount); if (!(amt > 0)) { alert('Informe o valor da fatura.'); return false; }
       let c = S.card.find(x => x.id === d.cardId);
       if (!c) { const nm = (d.newName || '').trim(), dd = +d.newDue; if (!nm || !(dd >= 1 && dd <= 28)) { alert('Para cartão novo, informe o nome e o dia de vencimento (1 a 28).'); return false; }
-        c = { id: uid(), name: nm, limit: 0, closing: Math.max(1, dd - 7), due: dd, payAccountId: S.acc[0]?.id || null, color: null }; await DB.put('cards', c); }
+        c = { id: uid(), name: nm, limit: 0, closing: Math.max(1, dd - 1), due: dd, payAccountId: S.acc[0]?.id || null, color: null }; await DB.put('cards', c); }
       if (isLk(d.m + '-01')) { lkWarn(d.m + '-01'); return false; }
       await DB.put('transactions', { id: uid(), type: 'expense', description: 'Fatura em aberto', amount: amt, date: d.m + '-01', status: 'paid', categoryId: 'cat_outros_d', accountId: null, toAccountId: null, cardId: c.id });
       return true;
