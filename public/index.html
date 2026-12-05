@@ -111,18 +111,25 @@
     /* SaaS desktop: conteúdo claro (tema Violeta), igual ao design aprovado */
     @media (min-width:768px) and (min-height:600px){
       html[data-pal]{--v3:91 63 245;--v4:124 92 255;--v5:91 63 245;--i5:91 63 245;--bg0:245 246 250;--bg1:255 255 255;--bg2:242 243 249;--bg3:228 231 240;--bd0:228 231 240;--bd1:205 210 227;--mut:91 99 129;--tx:21 26 45;--glow:245 246 250;color-scheme:light}
-      html[data-pal=ciano]{--v3:10 126 168;--v4:24 163 209;--v5:10 126 168;--i5:10 126 168}
+      html[data-pal=ciano]{--v3:8 112 152;--v4:24 163 209;--v5:8 112 152;--i5:8 112 152}
       html[data-pal=oceano]{--v3:21 101 216;--v4:59 139 240;--v5:21 101 216;--i5:21 101 216}
       html[data-pal=azul]{--v3:63 81 214;--v4:99 118 238;--v5:63 81 214;--i5:63 81 214}
       html[data-pal=inverno]{--v3:70 86 111;--v4:111 130 159;--v5:70 86 111;--i5:70 86 111}
-      html[data-pal=floresta]{--v3:23 128 63;--v4:47 168 95;--v5:23 128 63;--i5:23 128 63}
+      html[data-pal=floresta]{--v3:21 118 58;--v4:47 168 95;--v5:21 118 58;--i5:21 118 58}
       html[data-pal=carmesim]{--v3:190 26 62;--v4:224 69 101;--v5:190 26 62;--i5:190 26 62}
       html[data-pal] body{background:rgb(var(--bg0))!important;color:rgb(var(--tx))!important}
+      html[data-pal] .fp .text-neutral-400{color:rgb(var(--mut))!important}
       html[data-pal] header.sticky{background:#fff!important;border-color:rgb(var(--bd0))!important}
       html[data-pal] [style*="color:#f1f5f9"],html[data-pal] [style*="color:#e5e7eb"]{color:rgb(var(--tx))!important}
       html[data-pal] [style*="color:#34d399"],html[data-pal] .text-emerald-400,html[data-pal] .text-emerald-300{color:#067A55!important}
       html[data-pal] [style*="color:#fb7185"],html[data-pal] .text-rose-400,html[data-pal] .text-rose-300{color:#C41E3F!important}
       html[data-pal] [style*="color:#fbbf24"],html[data-pal] .text-amber-400,html[data-pal] .text-amber-300{color:#8F4A05!important}
+      /* cores claras do tema escuro que ficavam ilegíveis no fundo claro do desktop */
+      html[data-pal] [style*="color:#fda4af"]{color:#C41E3F!important}
+      html[data-pal] [style*="color:#fcd34d"]{color:#8F4A05!important}
+      html[data-pal] [style*="color:#7dd3fc"],html[data-pal] .text-sky-300,html[data-pal] .text-sky-400{color:#1D5FD0!important}
+      html[data-pal] [style*="color:#c4b5fd"],html[data-pal] .text-violet-300,html[data-pal] .text-violet-400,html[data-pal] .text-violet-200{color:rgb(var(--v5))!important}
+      html[data-pal] [style*="color:#94a3b8"],html[data-pal] [style*="color:#a8a3c7"],html[data-pal] .text-neutral-300,html[data-pal] .text-neutral-400,html[data-pal] .text-neutral-500,html[data-pal] .text-slate-400{color:#5B6381!important}
       html[data-pal] #side [style*="color:#f1f5f9"]{color:#fff!important}
       html[data-pal] #side .ucard b{color:#fff} html[data-pal] #side .ucard span[style*="#34d399"]{color:#34d399!important}
     }
@@ -226,6 +233,9 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #side .wsw .wav{width:26px;height:26px;border-radius:50%;background:rgb(var(--v4));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;color:#fff}
   html body #side .wsw b{display:block;font-size:14px;line-height:16px;font-weight:700;color:#fff}
   html body #modal>form.ro .mfoot{position:static!important;margin:14px 0 0!important;padding:0!important;background:transparent!important}
+  html body #modal>form.wp{width:100%;padding:24px!important;border-radius:18px;background:#fff!important;color:#151A2D}
+  html body #modal>form.wp>*+*{margin-top:0}
+  html body .drc{cursor:pointer}html body .drc:hover{text-decoration:underline}
   html.hv #view canvas,html.hv #modal canvas,html.hv #view svg[data-chart]{filter:blur(9px)}
   html body #side .wsw .wsub{display:block;font-size:11.5px;color:#A7AED0;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html body #side .gh{display:block;font-size:12px;font-weight:600;color:#8D95BC!important;padding:12px 10px 6px!important;margin:0!important;opacity:1;line-height:16px}
