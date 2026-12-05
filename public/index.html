@@ -110,15 +110,21 @@
 
     /* SaaS desktop: conteúdo claro (tema Violeta), igual ao design aprovado */
     @media (min-width:768px) and (min-height:600px){
-      html[data-pal=violeta]{--v3:91 63 245;--v4:124 92 255;--v5:91 63 245;--i5:91 63 245;--bg0:245 246 250;--bg1:255 255 255;--bg2:242 243 249;--bg3:228 231 240;--bd0:228 231 240;--bd1:205 210 227;--mut:91 99 129;--tx:21 26 45;--glow:245 246 250;color-scheme:light}
-      html[data-pal=violeta] body{background:rgb(var(--bg0))!important;color:rgb(var(--tx))!important}
-      html[data-pal=violeta] header.sticky{background:#fff!important;border-color:rgb(var(--bd0))!important}
-      html[data-pal=violeta] [style*="color:#f1f5f9"],html[data-pal=violeta] [style*="color:#e5e7eb"]{color:rgb(var(--tx))!important}
-      html[data-pal=violeta] [style*="color:#34d399"],html[data-pal=violeta] .text-emerald-400,html[data-pal=violeta] .text-emerald-300{color:#067A55!important}
-      html[data-pal=violeta] [style*="color:#fb7185"],html[data-pal=violeta] .text-rose-400,html[data-pal=violeta] .text-rose-300{color:#C41E3F!important}
-      html[data-pal=violeta] [style*="color:#fbbf24"],html[data-pal=violeta] .text-amber-400,html[data-pal=violeta] .text-amber-300{color:#8F4A05!important}
-      html[data-pal=violeta] #side [style*="color:#f1f5f9"]{color:#fff!important}
-      html[data-pal=violeta] #side .ucard b{color:#fff} html[data-pal=violeta] #side .ucard span[style*="#34d399"]{color:#34d399!important}
+      html[data-pal]{--v3:91 63 245;--v4:124 92 255;--v5:91 63 245;--i5:91 63 245;--bg0:245 246 250;--bg1:255 255 255;--bg2:242 243 249;--bg3:228 231 240;--bd0:228 231 240;--bd1:205 210 227;--mut:91 99 129;--tx:21 26 45;--glow:245 246 250;color-scheme:light}
+      html[data-pal=ciano]{--v3:10 126 168;--v4:24 163 209;--v5:10 126 168;--i5:10 126 168}
+      html[data-pal=oceano]{--v3:21 101 216;--v4:59 139 240;--v5:21 101 216;--i5:21 101 216}
+      html[data-pal=azul]{--v3:63 81 214;--v4:99 118 238;--v5:63 81 214;--i5:63 81 214}
+      html[data-pal=inverno]{--v3:70 86 111;--v4:111 130 159;--v5:70 86 111;--i5:70 86 111}
+      html[data-pal=floresta]{--v3:23 128 63;--v4:47 168 95;--v5:23 128 63;--i5:23 128 63}
+      html[data-pal=carmesim]{--v3:190 26 62;--v4:224 69 101;--v5:190 26 62;--i5:190 26 62}
+      html[data-pal] body{background:rgb(var(--bg0))!important;color:rgb(var(--tx))!important}
+      html[data-pal] header.sticky{background:#fff!important;border-color:rgb(var(--bd0))!important}
+      html[data-pal] [style*="color:#f1f5f9"],html[data-pal] [style*="color:#e5e7eb"]{color:rgb(var(--tx))!important}
+      html[data-pal] [style*="color:#34d399"],html[data-pal] .text-emerald-400,html[data-pal] .text-emerald-300{color:#067A55!important}
+      html[data-pal] [style*="color:#fb7185"],html[data-pal] .text-rose-400,html[data-pal] .text-rose-300{color:#C41E3F!important}
+      html[data-pal] [style*="color:#fbbf24"],html[data-pal] .text-amber-400,html[data-pal] .text-amber-300{color:#8F4A05!important}
+      html[data-pal] #side [style*="color:#f1f5f9"]{color:#fff!important}
+      html[data-pal] #side .ucard b{color:#fff} html[data-pal] #side .ucard span[style*="#34d399"]{color:#34d399!important}
     }
     .brand-sub{display:none}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
@@ -217,15 +223,15 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #side .brand-sub{display:block;font-size:12px;font-weight:400;color:#A7AED0;line-height:16px}
   html body #side .sbt{width:30px;height:30px;border-radius:8px}
   html body #side .wsw{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 10px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:14px;text-align:left;cursor:pointer;flex:none}
-  html body #side .wsw .wav{width:26px;height:26px;border-radius:50%;background:#7C5CFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;color:#fff}
+  html body #side .wsw .wav{width:26px;height:26px;border-radius:50%;background:rgb(var(--v4));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;color:#fff}
   html body #side .wsw b{display:block;font-size:14px;line-height:16px;font-weight:700;color:#fff}
   html body #side .wsw .wsub{font-size:11.5px;color:#A7AED0;line-height:14px}
   html body #side .gh{display:block;font-size:12px;font-weight:600;color:#8D95BC!important;padding:12px 10px 6px!important;margin:0!important;opacity:1;line-height:16px}
   html body #side .nav{height:40px!important;padding:0 12px!important;gap:12px!important;border-radius:10px;font-size:14px;font-weight:500;color:#C3C8E3!important;background:none;width:100%;flex:none}
   html body #side .nav:hover{background:rgba(255,255,255,.06)}
   html body #side .nav .ico-w{color:#A7AED0}
-  html body #side .nav.bg-violet-500{background:rgba(124,92,255,.22)!important;color:#fff!important;font-weight:600}
-  html body #side .nav.bg-violet-500 .ico-w{color:#B7A6FF}
+  html body #side .nav.bg-violet-500{background:rgb(var(--v4)/.28)!important;color:#fff!important;font-weight:600}
+  html body #side .nav.bg-violet-500 .ico-w{color:color-mix(in srgb,rgb(var(--v4)),#fff 45%)}
   html body #side .nav.bg-violet-500::before{display:none}
   html body #side .nav-out{display:none!important}
   html body #side .ucard{display:block;margin-top:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;cursor:pointer;flex:none}
@@ -259,9 +265,9 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body[data-v] header #bell{order:4;width:40px!important;height:40px!important;border:1px solid #E4E7F0!important;border-radius:10px!important;background:#fff!important;color:#5B6381;flex:none}
   html body[data-v] header #bell svg{width:18px;height:18px}
   html body[data-v] header #bell span{position:absolute;top:8px!important;right:9px!important;width:9px!important;height:9px!important;min-width:0!important;padding:0!important;border-radius:50%;background:#F0506E!important;border:2px solid #fff;font-size:0!important}
-  html body[data-v] header #nbtn{order:5;display:inline-flex!important;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid #5B3FF5;background:#5B3FF5;color:#fff;font-size:14px;font-weight:600;flex:none}
+  html body[data-v] header #nbtn{order:5;display:inline-flex!important;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid rgb(var(--v5));background:rgb(var(--v5));color:#fff;font-size:14px;font-weight:600;flex:none}
   html body[data-v] header #hprof{order:6;display:inline-flex!important;flex:none}
-  html body[data-v] header #hprof>span,html body[data-v] header #hprof img{width:36px!important;height:36px!important;background:#7C5CFF;font-size:14px}
+  html body[data-v] header #hprof>span,html body[data-v] header #hprof img{width:36px!important;height:36px!important;background:rgb(var(--v4));font-size:14px}
   html body[data-v] header .ibtn{border-radius:10px}
   /* Nova transação (modal do desktop) */
   html body #modal>form.txm{position:relative;max-width:560px!important;width:100%;padding:24px!important;border-radius:16px;background:#fff!important;color:#151A2D;display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;align-content:start}
@@ -282,12 +288,12 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #modal>form.txm .txtg input{position:absolute;opacity:0;pointer-events:none}
   html body #modal>form.txm .tgl{width:40px;height:24px;border-radius:99px;background:#CDD2E3;position:relative;flex:none;transition:background .15s}
   html body #modal>form.txm .tgl::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
-  html body #modal>form.txm .txtg input:checked+.tgl{background:#5B3FF5}
+  html body #modal>form.txm .txtg input:checked+.tgl{background:rgb(var(--v5))}
   html body #modal>form.txm .txtg input:checked+.tgl::after{left:19px}
   html body #modal>form.txm .mfoot{position:static;margin:6px 0 0!important;padding:0;background:transparent;justify-content:flex-end;gap:10px}
   html body #modal>form.txm .mfoot .btn{flex:none!important;height:40px;padding:0 18px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
   html body #modal>form.txm .mfoot .btn:not(.btn-p){background:#fff;border:1px solid #E4E7F0;color:#151A2D}
-  html body #modal>form.txm .mfoot .btn-p{background:#5B3FF5;border:1px solid #5B3FF5;color:#fff}
+  html body #modal>form.txm .mfoot .btn-p{background:rgb(var(--v5));border:1px solid rgb(var(--v5));color:#fff}
   html body header #sbtn .sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   html body header #sbtn{overflow:hidden}
   /* Busca (modal do desktop) */

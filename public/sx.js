@@ -1,7 +1,11 @@
 // sx.js — componentes do design "Nostos · Desktop SaaS" (mesmos tokens, tamanhos e estilos do design aprovado).
 // Só o desktop usa estes componentes; o celular continua com o próprio visual.
 export const C = { BG: '#F5F6FA', SURF: '#FFFFFF', BD: '#E4E7F0', TX: '#151A2D', MU: '#5B6381', ACC: '#5B3FF5', ACCBG: '#EFEBFF', OK: '#067A55', OKBG: '#DDF6EB', RED: '#C41E3F', REDBG: '#FDE7EC', WARN: '#8F4A05', WARNBG: '#FEF0D3', BLUE: '#1D5FD0', BLUEBG: '#E3EEFD', G: '#14B87E', R: '#F0506E', V: '#7C5CFF', A: '#F5A524', B: '#3B82F6' };
-const { BD, TX, MU, ACC, ACCBG, OK, OKBG, RED, REDBG, WARN, WARNBG, BLUE, BLUEBG } = C;
+const { BD, TX, MU, OK, OKBG, RED, REDBG, WARN, WARNBG, BLUE, BLUEBG } = C;
+let { ACC, ACCBG } = C;
+// Tema de cores (Configurações › Aparência): cor de destaque, fundo suave e tom claro por paleta; o fundo do app é sempre claro
+export const PALA = { violeta: ['#5B3FF5', '#EFEBFF', '#7C5CFF', '91 63 245', '124 92 255'], ciano: ['#0A7EA8', '#E0F3FA', '#18A3D1', '10 126 168', '24 163 209'], oceano: ['#1565D8', '#E2EEFC', '#3B8BF0', '21 101 216', '59 139 240'], azul: ['#3F51D6', '#E8EBFD', '#6376EE', '63 81 214', '99 118 238'], inverno: ['#46566F', '#E9EDF3', '#6F829F', '70 86 111', '111 130 159'], floresta: ['#17803F', '#DFF3E6', '#2FA85F', '23 128 63', '47 168 95'], carmesim: ['#BE1A3E', '#FDE7EC', '#E04565', '190 26 62', '224 69 101'] };
+export const setAccent = id => { const p = PALA[id] || PALA.violeta; C.ACC = ACC = p[0]; C.ACCBG = ACCBG = p[1]; C.V = p[2]; };
 export const ICONS = {
   home: 'M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', cal: 'M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM9 15l2 2 4-4',
