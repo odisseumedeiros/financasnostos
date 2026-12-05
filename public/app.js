@@ -1424,9 +1424,10 @@ function faturaForm(cid) { // lança uma fatura que já existe em aberto (cartã
    ${fld('Cartão', `<select name="cardId" class="inp">${opts([...S.card.map(c => [c.id, c.name]), ['__new', '+ Novo cartão']], cid || S.card[0]?.id || '__new')}</select>`)}
    <div id="nwf" class="space-y-3" style="display:none">   ${fld('Nome do cartão', `<input name="newName" class="inp" placeholder="Ex.: Inter papai">`)}
    ${fld('Dia de vencimento', `<input name="newDue" type="number" min="1" max="28" class="inp" placeholder="Ex.: 15">`)}</div>
-   ${fld('Fatura de (mês)', `<select name="m" class="inp">${opts(ms.map(m => [m, ml(m)]), m0)}</select>`)}
+   ${fld('Fatura de (mês)', fpick('month', 'name="m"', m0))}
    ${fld('Valor em aberto (R$)', `<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal" class="inp">`)}`,
     async d => {
+      if (!d.m) { alert('Escolha o mês da fatura.'); return false; }
       const amt = parseFloat(d.amount); if (!(amt > 0)) { alert('Informe o valor da fatura.'); return false; }
       let c = S.card.find(x => x.id === d.cardId);
       if (!c) { const nm = (d.newName || '').trim(), dd = +d.newDue; if (!nm || !(dd >= 1 && dd <= 28)) { alert('Para cartão novo, informe o nome e o dia de vencimento (1 a 28).'); return false; }
