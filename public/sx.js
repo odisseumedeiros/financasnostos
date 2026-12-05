@@ -21,7 +21,7 @@ export const ICONS = {
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', tag: 'M3 12V4h8l10 10-8 8zM7.5 8h.01', pencil: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   pie: 'M12 3v9h9a9 9 0 11-9-9z', alert: 'M12 3l10 18H2zM12 10v5M12 18h.01', info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5h.01', flag: 'M5 21V4M5 4h12l-2 4 2 4H5',
   cloud: 'M7 18a5 5 0 01-.5-10 6 6 0 0111.5 1.5A4 4 0 0117 18z', moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',
-  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', car: 'M5 16l1.5-6h11L19 16M3 16h18v3H3zM7 19v2M17 19v2', food: 'M6 3v8a2 2 0 002 2v8M10 3v8M18 3c-2 2-3 5-3 8h3v10',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', eyeoff: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.6 7.6C3.9 9.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2', car: 'M5 16l1.5-6h11L19 16M3 16h18v3H3zM7 19v2M17 19v2', food: 'M6 3v8a2 2 0 002 2v8M10 3v8M18 3c-2 2-3 5-3 8h3v10',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z', gamepad: 'M6 8h12a4 4 0 014 4v2a3 3 0 01-5 2l-1-1H8l-1 1a3 3 0 01-5-2v-2a4 4 0 014-4zM8 11v3M6.5 12.5h3', logout: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9'
 };
 export const ic = (n, s = 18, c = 'currentColor', sw = 1.8, extra = '') => `<svg aria-hidden="true" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="flex:none;${extra}"><path d="${ICONS[n] || ICONS.tag}"/></svg>`;

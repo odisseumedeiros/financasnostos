@@ -225,7 +225,9 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #side .wsw{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 10px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:14px;text-align:left;cursor:pointer;flex:none}
   html body #side .wsw .wav{width:26px;height:26px;border-radius:50%;background:rgb(var(--v4));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;color:#fff}
   html body #side .wsw b{display:block;font-size:14px;line-height:16px;font-weight:700;color:#fff}
-  html body #side .wsw .wsub{font-size:11.5px;color:#A7AED0;line-height:14px}
+  html body #modal>form.ro .mfoot{position:static!important;margin:14px 0 0!important;padding:0!important;background:transparent!important}
+  html.hv #view canvas,html.hv #modal canvas,html.hv #view svg[data-chart]{filter:blur(9px)}
+  html body #side .wsw .wsub{display:block;font-size:11.5px;color:#A7AED0;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html body #side .gh{display:block;font-size:12px;font-weight:600;color:#8D95BC!important;padding:12px 10px 6px!important;margin:0!important;opacity:1;line-height:16px}
   html body #side .nav{height:40px!important;padding:0 12px!important;gap:12px!important;border-radius:10px;font-size:14px;font-weight:500;color:#C3C8E3!important;background:none;width:100%;flex:none}
   html body #side .nav:hover{background:rgba(255,255,255,.06)}
@@ -234,10 +236,15 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #side .nav.bg-violet-500 .ico-w{color:color-mix(in srgb,rgb(var(--v4)),#fff 45%)}
   html body #side .nav.bg-violet-500::before{display:none}
   html body #side .nav-out{display:none!important}
-  html body #side .ucard{display:block;margin-top:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;cursor:pointer;flex:none}
-  html body #side .ucard .r1{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#fff}
-  html body #side .ucard .r1 i{width:8px;height:8px;border-radius:50%;background:#34D399;flex:none}
-  html body #side .ucard .r2{font-size:12px;color:#A7AED0;margin-top:4px}
+  html body #side .ucard{display:flex;align-items:center;gap:11px;margin-top:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.12)!important;cursor:pointer;flex:none;transition:background .15s}
+  html body #side .ucard:hover{background:rgba(255,255,255,.1)!important}
+  html body #side .ucard .uci{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--sc,#34D399);background:color-mix(in srgb,var(--sc,#34D399) 18%,transparent)}
+  html body #side .ucard .uct{flex:1;min-width:0}
+  html body #side .ucard .r1{display:block;font-size:13px;font-weight:700;color:#fff;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body #side .ucard .r2{font-size:11.5px;color:#A7AED0;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body #side .ucard #ucd{width:8px;height:8px;border-radius:50%;background:#34D399;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--sc,#34D399) 22%,transparent)}
+  html body #side .ucard .spin svg{animation:ucspin 1s linear infinite}
+  @keyframes ucspin{to{transform:rotate(360deg)}}
   /* menu recolhido (72px) */
   html body.sbmin #side{width:72px!important;padding:18px 12px!important;align-items:center}
   html body.sbmin .main-wrap{margin-left:72px!important}
@@ -248,6 +255,7 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body.sbmin #side .sbdiv{display:block;width:24px;height:1px;background:rgba(255,255,255,.12);margin:10px 0 6px;flex:none}
   html body.sbmin #side .nav{width:44px;height:40px!important;padding:0!important;justify-content:center!important}
   html body.sbmin #side .ucard{width:44px;height:36px;padding:0;margin-top:8px;display:flex;align-items:center;justify-content:center;background:none!important;border:0!important}
+  html body.sbmin #side .ucard .uct,html body.sbmin #side .ucard #ucd{display:none}
   html body.sbmin #side .ucard .r2,html body.sbmin #side .ucard .r1 span{display:none}
   /* barra superior */
   html body[data-v] header.sticky{height:64px;padding:0 32px!important;gap:16px!important;background:#fff!important;border-bottom:1px solid #E4E7F0!important;box-shadow:none}
@@ -290,7 +298,7 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
   html body #modal>form.txm .tgl::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
   html body #modal>form.txm .txtg input:checked+.tgl{background:rgb(var(--v5))}
   html body #modal>form.txm .txtg input:checked+.tgl::after{left:19px}
-  html body #modal>form.txm .mfoot{position:static;margin:6px 0 0!important;padding:0;background:transparent;justify-content:flex-end;gap:10px}
+  html body #modal>form.txm .mfoot{position:static;margin:6px 0 0!important;padding:0;background:transparent;justify-content:flex-end;gap:10px;flex-wrap:wrap}
   html body #modal>form.txm .mfoot .btn{flex:none!important;height:40px;padding:0 18px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
   html body #modal>form.txm .mfoot .btn:not(.btn-p){background:#fff;border:1px solid #E4E7F0;color:#151A2D}
   html body #modal>form.txm .mfoot .btn-p{background:rgb(var(--v5));border:1px solid rgb(var(--v5));color:#fff}
