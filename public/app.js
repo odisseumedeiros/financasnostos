@@ -2301,8 +2301,35 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
 matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').addEventListener('change', () => render());
 
+/* ================= Convite para instalar o app (iPhone e Android) ================= */
+let ipEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ipEvt = e; if (!document.getElementById('ipsheet')) setTimeout(installInvite, 300); });
+function installInvite() {
+  try {
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (standalone || document.getElementById('ipsheet')) return;
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios && !ipEvt) return;
+    if (!matchMedia('(pointer:coarse)').matches) return; // só aparelhos de toque
+    if (localStorage.ipNever === '1' || Date.now() < +(localStorage.ipSnooze || 0)) return;
+    const shr = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2h-1"/></svg>`;
+    const logo = '<div style="width:64px;height:64px;border-radius:15px;background:linear-gradient(135deg,#7c5cf0,#d946ef);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:32px;color:#fff;flex:none">N</div>';
+    const st = (n, t, sub, i) => `<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #26233d"><span style="width:28px;height:28px;border-radius:50%;background:rgba(139,92,246,.2);color:#c4b5fd;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none">${n}</span><div style="flex:1"><div style="font-size:15px;font-weight:600">${t}</div><div style="font-size:13px;opacity:.7">${sub}</div></div><span style="color:#c4b5fd">${i}</span></div>`;
+    const el = document.createElement('div'); el.id = 'ipsheet';
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,4,12,.7);display:flex;align-items:flex-end;justify-content:center;font-family:inherit;color:#f1f5f9';
+    const body = ios ? st(1, 'Toque em Compartilhar', 'O ícone com a seta, na barra do Safari', shr(20)) + st(2, 'Adicionar à Tela de Início', 'Role a lista até encontrar a opção', '+') + st(3, 'Toque em Adicionar', 'O Nostos aparece junto dos seus apps', '✓') : '';
+    el.innerHTML = `<div style="width:100%;max-width:480px;background:#12101f;border:1px solid #312e4a;border-bottom:0;border-radius:28px 28px 0 0;padding:12px 22px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box"><div style="width:40px;height:5px;border-radius:3px;background:#312e4a;margin:0 auto 18px"></div><div style="display:flex;gap:14px;align-items:center">${logo}<div style="font-size:20px;font-weight:800;line-height:1.2">Instale o Nostos no seu ${ios ? 'iPhone' : 'celular'}</div></div><p style="font-size:14px;opacity:.7;margin:12px 0 8px;line-height:1.45">Abre em tela cheia, como um app, e continua funcionando sem internet.</p>${body}<button id="ipgo" style="width:100%;min-height:48px;border:0;border-radius:14px;background:#8b5cf6;color:#fff;font-size:16px;font-weight:700;margin-top:10px">${ios ? 'Entendi' : 'Instalar'}</button><div style="display:flex;justify-content:space-between;margin-top:4px"><button id="ipnot" style="min-height:44px;padding:0 4px;background:none;border:0;color:#c4b5fd;font-size:14px;font-weight:600">Agora não</button><button id="ipnev" style="min-height:44px;padding:0 4px;background:none;border:0;color:#a8a3c7;font-size:13px">Não mostrar de novo</button></div></div>`;
+    document.body.appendChild(el);
+    const close = days => { if (days) localStorage.ipSnooze = Date.now() + days * 864e5; el.remove(); };
+    el.querySelector('#ipnot').onclick = () => close(7);
+    el.querySelector('#ipnev').onclick = () => { localStorage.ipNever = '1'; close(0); };
+    el.querySelector('#ipgo').onclick = async () => { if (ios || !ipEvt) return close(1); close(0); try { ipEvt.prompt(); await ipEvt.userChoice; } catch {} ipEvt = null; };
+  } catch (e) { console.error(e); }
+}
+
 /* ================= Inicialização ================= */
 (async () => {
+  installInvite();
   await DB.open(); await ensureLogin(); await seed(); await load();
   applyTheme(); buildNav(); applyIcon();
   $('#month').value = S.month;
