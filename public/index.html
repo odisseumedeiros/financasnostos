@@ -168,7 +168,39 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
     #palsheet{position:fixed;inset:0;z-index:70}#palsheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.5)}#palsheet .sh{position:absolute;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;background:rgb(var(--bg2));border-top:1px solid rgb(var(--bd1));padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));max-width:32rem;margin:0 auto}
     #palsheet .row{display:flex;gap:10px;overflow-x:auto;margin:12px -16px 0;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
     #palsheet .pc{flex:none;width:116px;scroll-snap-align:start;border-radius:16px;padding:10px;text-align:left;border:1px solid rgb(var(--bd1))}
-  </style>
+  
+    /* ===== Celular deitado: telas do desktop adaptadas (menu em trilho, 2 colunas, tudo compacto, sem rolagem lateral) ===== */
+    @media (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+      header.sticky{height:46px!important;min-height:46px!important;padding-top:0!important;padding-bottom:0!important}
+      header.sticky .hdr-t,#title{font-size:15px!important}
+      #sbtn{width:34px!important;height:34px!important;padding:0!important;justify-content:center}#sbtn .sl,#sbtn .kb{display:none!important}
+      #mbtn{font-size:13px!important;height:34px!important}header.sticky button.btn-p,header.sticky .btn-p{height:34px!important;padding:0 10px!important;font-size:12.5px!important;white-space:nowrap}
+      #side{overflow-y:auto;scrollbar-width:none;padding:6px 4px!important}#side::-webkit-scrollbar{display:none}#side .nav{height:34px!important;min-height:34px;padding:0!important}#side .nav svg{width:20px;height:20px}
+      #view{padding:8px 12px 16px!important;display:block!important;height:auto!important;min-height:0!important;overflow-x:hidden}
+      #view h2{font-size:17px!important}#view h2+p{display:none}
+      #view>div[style*="justify-content:space-between"][style*="align-items:flex-end"],#view>div[style*="justify-content:space-between"][style*="align-items:flex-start"]{margin-bottom:8px!important;gap:8px;flex-wrap:wrap}
+      #view .btn,#view button.btn{height:32px!important;padding:0 10px!important;font-size:12.5px!important;white-space:nowrap}
+      #view>div[style*="display:flex"][style*="gap:16px"],#view>div[style*="display:flex"][style*="gap:10px"]{flex-wrap:wrap!important;height:auto!important;min-height:0!important;gap:10px!important;margin-top:10px!important}
+      #view>div[style*="display:flex"][style*="gap:16px"]>*{flex:1 1 calc(50% - 10px)!important;min-width:260px;min-height:0!important;width:auto!important}
+      #view>div[style*="display:flex"][style*="gap:16px"]>*[style*="padding:14px 16px"]{min-width:150px;flex:1 1 calc(25% - 10px)!important;padding:9px 11px!important}
+      #view div[style*="font-size:22px"][style*="font-weight:800"]{font-size:17px!important;margin:6px 0 4px!important}
+      #view div[style*="padding:18px"]{padding:12px!important}
+      #view [style*="min-height:330px"],#view [style*="min-height:250px"]{min-height:190px!important}
+      #view div[style*="flex:1.7"] canvas,#view #dwb{max-height:170px}
+      #view div[style*="repeat(3,minmax(0,1fr))"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+      #view .an-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+      #view>div[style*="gap:16px"]>[data-a=kpi]{flex:1 1 calc(25% - 10px)!important;min-width:150px!important;padding:9px 11px!important}
+      #view [data-a=kpi]>div:nth-child(2){margin:4px 0!important;font-size:16px!important}#view [data-a=kpi] svg[width="96"]{width:64px;height:22px}
+      #view>div[style*="gap:16px"]:has(>*:nth-child(4))>*{flex:1 1 calc(25% - 10px)!important;min-width:150px!important;padding:9px 11px!important}
+      #view>div[style*="display:flex"][style*="gap:16px"]:has(>*:nth-child(5))>*[style*="padding"]{flex:1 1 calc(20% - 10px)!important;min-width:100px!important}
+      #view>div[style*="gap:16px"]>*[style*="flex:1.55"]{flex-basis:100%!important}
+      #view div[style*="grid-template-columns:285px"]{grid-template-columns:185px minmax(0,1fr)!important}
+      #view div[style*="font-size:21px"]{font-size:16px!important;margin-top:2px!important}
+      #view div[style*="grid-template-columns"]>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #view table{font-size:12px}
+      .kan{height:auto!important}
+    }
+</style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased">
   <div class="min-h-screen">
