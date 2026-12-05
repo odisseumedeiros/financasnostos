@@ -89,6 +89,24 @@
       #side .ucard{cursor:pointer} #view .chip{white-space:nowrap;flex:none}
       .segc button{padding:5px 11px!important;white-space:nowrap;font-size:13px!important;border-radius:8px!important}
     }
+
+    /* SaaS desktop: menu escuro e recolhível */
+    .sbt{display:none}
+    @media (min-width:768px) and (min-height:600px){
+      #side{background:#0E1230!important;border-color:rgba(255,255,255,.08)!important}
+      #side .nav{color:#C3C8E3!important} #side .nav:hover{background:rgba(255,255,255,.06)}
+      #side .nav.bg-violet-500{background:rgba(124,92,255,.24)!important;color:#fff!important}
+      #side .gh{color:#8D95BC!important} #side .ucard{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important;color:#fff}
+      .sbt{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#C3C8E3;cursor:pointer;flex:none;padding:0}
+      body.sbmin #side{width:4.5rem!important;padding:12px 10px!important;align-items:center}
+      body.sbmin .main-wrap{margin-left:4.5rem!important}
+      body.sbmin #side .lbl,body.sbmin #side .gh{display:none!important}
+      body.sbmin #side .nav{justify-content:center!important;width:44px;padding:0!important}
+      body.sbmin #side>div:first-child{flex-direction:column;padding:2px 0 10px!important;gap:10px}
+      body.sbmin #side .ucard{width:44px;height:44px;padding:0!important;justify-content:center}
+      body.sbmin #side .nav.bg-violet-500::before{left:-10px}
+      body.sbmin #vfab{left:1rem!important}
+    }
     .brand-sub{display:none}
     @media (min-width:768px) and (min-height:640px){body[data-v=payments] #view,body[data-v=bancos] #view,body[data-v=transactions] #view,body[data-v=transfers] #view,body[data-v=cards] #view,body[data-v=insights] #view,body[data-v=metas] #view,body[data-v=patrimonio] #view,body[data-v=investments] #view,body[data-v=dre] #view,body[data-v=settings] #view{display:flex;flex-direction:column;height:calc(100vh - 64px)}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
