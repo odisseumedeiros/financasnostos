@@ -73,6 +73,7 @@
       #side .ucard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid rgb(var(--bd0));background:rgb(var(--bg2));margin-top:6px}
       #nbtn{display:inline-flex!important;align-items:center;gap:6px;height:40px;padding:0 16px;flex:none} #sbtn .kb{display:inline-block!important;font-family:inherit;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid rgb(var(--bd1));color:rgb(var(--mut));margin-left:auto;flex-direction:row-reverse}
     }
+    @media (orientation:landscape) and (max-height:500px){.kan{flex-wrap:wrap!important;height:auto!important}.kan>div{flex:1 1 calc(50% - 7px)!important;min-height:230px}#sbtn .kb{display:none!important}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
     @media (min-width:1100px){#side .gh{display:block!important}#side .ucard{display:flex!important}}
     .ucard,#side .gh,#sbtn .kb{display:none}@media (min-width:768px),(orientation:landscape) and (min-width:560px){#side .gh,#side .ucard{display:flex}#side .gh{display:block}}
