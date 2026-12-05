@@ -251,17 +251,21 @@ function palSheet(open) { // folha de paletas na tela de início
   el.innerHTML = `<div class="bd" data-a="pal-close"></div><div class="sh" role="dialog" aria-label="Paleta de cores"><div style="width:40px;height:4px;border-radius:2px;background:rgb(var(--bd1));margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">Paleta de cores</b><button type="button" data-a="pal-snd" class="chip" style="min-height:32px">${localStorage.palsnd === '0' ? 'Som desligado' : 'Som da gota'}</button></div><div class="row">${PALS.map(p => palChip(p, p[0] === cur)).join('')}</div></div>`;
   const on = el.querySelector('[style*="box-shadow"]'); on?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
-function dropSound() { // plop de gota feito na hora (sem arquivo de áudio)
+function dropSound() { // gota de chuva na água: "plip" que sobe de tom, gotinha menor em seguida e chuvisco leve (sintetizado, sem arquivo)
   if (localStorage.palsnd === '0') return;
   try {
     const A = window.AudioContext || window.webkitAudioContext, c = dropSound.c || (dropSound.c = new A()), t = c.currentTime;
     c.resume?.();
-    [[0, 760, 190, .22, .16], [.07, 1250, 480, .09, .11]].forEach(([d, f0, f1, v, len]) => {
-      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(f0, t + d); o.frequency.exponentialRampToValueAtTime(f1, t + d + len);
-      g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(v, t + d + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d + len + .1);
-      o.connect(g); g.connect(c.destination); o.start(t + d); o.stop(t + d + len + .12);
-    });
+    const nb = c.createBuffer(1, c.sampleRate * .06, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const tick = (d, f, v, len) => { const n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
+      g.gain.setValueAtTime(v, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + len); n.connect(bp); bp.connect(g); g.connect(c.destination); n.start(t + d); n.stop(t + d + len + .02); };
+    const plip = (d, f0, f1, v, rise, len) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t + d); o.frequency.exponentialRampToValueAtTime(f1, t + d + rise);
+      g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(v, t + d + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d + len);
+      o.connect(g); g.connect(c.destination); o.start(t + d); o.stop(t + d + len + .02); };
+    tick(0, 3200, .1, .035); plip(0, 820, 2100, .17, .07, .26);       // pingo principal
+    tick(.13, 4200, .05, .025); plip(.13, 1500, 3000, .07, .045, .16); // gotinha menor
+    for (let i = 0; i < 7; i++) tick(.25 + Math.random() * .8, 2600 + Math.random() * 2600, .012 + Math.random() * .02, .03); // chuvisco
   } catch {}
 }
 function setPal(id) { // uma gota cai no centro, faz o barulhinho e a paleta nova se espalha em ondas
