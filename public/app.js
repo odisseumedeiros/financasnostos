@@ -248,23 +248,42 @@ function palSheet(open) { // folha de paletas na tela de início
   let el = $('#palsheet'); if (open === false) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'palsheet'; document.body.appendChild(el); }
   const cur = localStorage.pal || 'violeta';
-  el.innerHTML = `<div class="bd" data-a="pal-close"></div><div class="sh" role="dialog" aria-label="Paleta de cores"><div style="width:40px;height:4px;border-radius:2px;background:rgb(var(--bd1));margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">Paleta de cores</b><span style="font-size:13px;color:rgb(var(--mut))">Toque para trocar</span></div><div class="row">${PALS.map(p => palChip(p, p[0] === cur)).join('')}</div></div>`;
+  el.innerHTML = `<div class="bd" data-a="pal-close"></div><div class="sh" role="dialog" aria-label="Paleta de cores"><div style="width:40px;height:4px;border-radius:2px;background:rgb(var(--bd1));margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">Paleta de cores</b><button type="button" data-a="pal-snd" class="chip" style="min-height:32px">${localStorage.palsnd === '0' ? 'Som desligado' : 'Som da gota'}</button></div><div class="row">${PALS.map(p => palChip(p, p[0] === cur)).join('')}</div></div>`;
   const on = el.querySelector('[style*="box-shadow"]'); on?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
-function setPal(id) { // troca com onda saindo do centro da tela, como uma gota na água
-  if (id === (localStorage.pal || 'violeta')) return;
+function dropSound() { // plop de gota feito na hora (sem arquivo de áudio)
+  if (localStorage.palsnd === '0') return;
+  try {
+    const A = window.AudioContext || window.webkitAudioContext, c = dropSound.c || (dropSound.c = new A()), t = c.currentTime;
+    c.resume?.();
+    [[0, 760, 190, .22, .16], [.07, 1250, 480, .09, .11]].forEach(([d, f0, f1, v, len]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t + d); o.frequency.exponentialRampToValueAtTime(f1, t + d + len);
+      g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(v, t + d + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d + len + .1);
+      o.connect(g); g.connect(c.destination); o.start(t + d); o.stop(t + d + len + .12);
+    });
+  } catch {}
+}
+function setPal(id) { // uma gota cai no centro, faz o barulhinho e a paleta nova se espalha em ondas
+  if (id === (localStorage.pal || 'violeta') || setPal.busy) return;
   const go = () => { localStorage.pal = id; applyTheme(); render(); if ($('#palsheet')) { const sc = $('#palsheet .row')?.scrollLeft || 0; palSheet(); const r = $('#palsheet .row'); if (r) r.scrollLeft = sc; } };
-  const R = Math.hypot(innerWidth, innerHeight) / 2 + 90, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || !document.startViewTransition) { go(); return; }
-  const np = PALS.find(x => x[0] === id), rings = [0, 1].map(i => { const d = document.createElement('div'); d.id = 'rip' + i; d.style.cssText = `position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;opacity:0;view-transition-name:rip${i};border:${3 - i}px solid ${np[6]};box-shadow:0 0 28px ${np[5]}99, inset 0 0 28px ${np[5]}66`; document.body.appendChild(d); return d; });
-  const t = document.startViewTransition(go);
-  t.ready.then(() => {
-    document.documentElement.animate({ '--r': ['0px', R + 'px'] }, { duration: 900, easing: 'cubic-bezier(.2,.65,.25,1)', pseudoElement: '::view-transition-new(root)' });
-    document.documentElement.animate({ transform: ['scale(1.035)', 'scale(1)'] }, { duration: 900, easing: 'cubic-bezier(.2,.65,.25,1)', pseudoElement: '::view-transition-new(root)' });
-    const k = R / 100;
-    rings.forEach((d, i) => d.animate([{ transform: 'scale(.06)', opacity: 0 }, { opacity: .95, offset: .12 }, { transform: `scale(${k * (1 - i * .12)})`, opacity: 0 }], { duration: 900 + i * 120, delay: i * 130, easing: 'cubic-bezier(.2,.65,.25,1)', fill: 'both' }));
-  }).catch(() => {});
-  t.finished.finally(() => rings.forEach(d => d.remove()));
+  const R = Math.hypot(innerWidth, innerHeight) / 2 + 30, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !document.startViewTransition) { go(); dropSound(); return; }
+  setPal.busy = true; dropSound.c?.resume?.();
+  const np = PALS.find(x => x[0] === id), ease = 'cubic-bezier(.25,.6,.3,1)';
+  const drop = document.createElement('div'); drop.style.cssText = `position:fixed;left:50%;top:50%;width:14px;height:20px;margin:-10px 0 0 -7px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:${np[6]};box-shadow:0 0 12px ${np[5]};pointer-events:none;z-index:99999;opacity:0`;
+  document.body.appendChild(drop);
+  drop.animate([{ transform: 'translateY(-42vh)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).finished.then(() => {
+    drop.remove(); dropSound();
+    const rings = [0, 1, 2].map(i => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;opacity:0;view-transition-name:rip${i};border:${i ? 1.5 : 2.5}px solid ${np[6]}`; document.body.appendChild(d); return d; });
+    const t = document.startViewTransition(go);
+    t.ready.then(() => {
+      document.documentElement.animate({ clipPath: ['circle(0px at 50% 50%)', `circle(${R}px at 50% 50%)`] }, { duration: 1100, easing: ease, pseudoElement: '::view-transition-new(root)' });
+      const k = R / 100;
+      rings.forEach((d, i) => d.animate([{ transform: 'scale(.05)', opacity: 0 }, { opacity: .7 - i * .15, offset: .1 }, { transform: `scale(${k * (1 - i * .14)})`, opacity: 0 }], { duration: 1100 + i * 100, delay: i * 140, easing: ease, fill: 'both' }));
+    }).catch(() => {});
+    t.finished.finally(() => { rings.forEach(d => d.remove()); setPal.busy = false; });
+  }).catch(() => { setPal.busy = false; });
 }
 const applyTheme = () => {  // tema fixo: escuro
   document.documentElement.classList.add('dark'); if (!PALS.some(x => x[0] === localStorage.pal)) localStorage.pal = 'violeta'; document.documentElement.dataset.pal = localStorage.pal;
@@ -2160,6 +2179,7 @@ document.addEventListener('click', async e => {
     case 'dyear': mpSet(String(+S.month.slice(0, 4) + +b.dataset.d) + S.month.slice(4)); break;
     case 'pal': setPal(id); break;
     case 'pal-open': palSheet(); break;
+    case 'pal-snd': localStorage.palsnd = localStorage.palsnd === '0' ? '1' : '0'; if (localStorage.palsnd !== '0') dropSound(); palSheet(); break;
     case 'pal-close': palSheet(false); break;
     case 'allm': S.allm = !S.allm; S.sel = new Set(); render(); break;
     case 'psel': S.selMode = !S.selMode; S.sel = new Set(); render(); break;
