@@ -97,11 +97,11 @@ export async function consumeOAuthReturn() {
 }
 
 // Sair: se houver alterações não enviadas, tenta enviar; depois apaga os dados deste aparelho.
-export async function signOut() {
+export async function signOut(all = false) {
   try { await sync(); } catch {}
   const pend = (await DB.queue()).length;
   if (pend && !confirm(`Há ${pend} alteração(ões) que ainda não foram enviadas à nuvem e serão PERDIDAS neste aparelho. Sair mesmo assim?`)) return false;
-  try { const s = getSession(); if (s) await fetch(C().SUPABASE_URL + '/auth/v1/logout', { method: 'POST', headers: { ...keyHdr(), Authorization: 'Bearer ' + s.access_token } }); } catch {}
+  try { const s = getSession(); if (s) await fetch(C().SUPABASE_URL + '/auth/v1/logout' + (all ? '?scope=global' : ''), { method: 'POST', headers: { ...keyHdr(), Authorization: 'Bearer ' + s.access_token } }); } catch {}
   localStorage.removeItem(SKEY); await DB.wipe();
   Object.keys(localStorage).filter(k => /^(pl_|cl_)/.test(k)).forEach(k => localStorage.removeItem(k));
   set('signedout'); return true;
