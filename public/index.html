@@ -56,7 +56,7 @@
       header.sticky{height:64px;flex-wrap:nowrap!important;padding:0 28px!important;gap:10px!important;background:rgb(var(--bg0)/.96)!important;align-items:center}
       #burger,#sync,#syncBtn{display:none!important}
       header .hdr-t{margin-right:auto} header .hdr-t #title{font-size:18px;font-weight:600} #subtitle{display:none}
-      body[data-v=dashboard] .hdr-t,body[data-v=transactions] .hdr-t{display:none}
+      body[data-v=dashboard] .hdr-t,body[data-v=transactions] .hdr-t,body[data-v=cards] .hdr-t{display:none}
       body[data-v=dashboard] #mwrap,body[data-v=transactions] #mwrap,body[data-v=payments] #mwrap,body[data-v=transfers] #mwrap,body[data-v=cards] #mwrap,body[data-v=insights] #mwrap,body[data-v=investments] #mwrap,body[data-v=patrimonio] #mwrap,body[data-v=bancos] #mwrap{order:-1;display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-right:auto}
       body[data-v=dashboard] .mstep,body[data-v=transactions] .mstep,body[data-v=payments] .mstep,body[data-v=transfers] .mstep,body[data-v=cards] .mstep,body[data-v=insights] .mstep,body[data-v=investments] .mstep,body[data-v=patrimonio] .mstep,body[data-v=bancos] .mstep{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border:1px solid rgb(var(--bd0));border-radius:10px;background:rgb(var(--bg2))}
       body[data-v=dashboard] #mbtn,body[data-v=transactions] #mbtn,body[data-v=payments] #mbtn,body[data-v=transfers] #mbtn,body[data-v=cards] #mbtn,body[data-v=insights] #mbtn,body[data-v=investments] #mbtn,body[data-v=patrimonio] #mbtn,body[data-v=bancos] #mbtn{background:none;border:0;padding:0 .25rem;font-size:16px;font-weight:600;min-width:130px;justify-content:center}
@@ -71,11 +71,11 @@
       #side .nav.bg-violet-500{background:rgb(var(--v5)/.16)!important;color:rgb(var(--v3))!important} #side .nav.bg-violet-500::before{content:'';position:absolute;left:-14px;top:10px;width:3px;height:18px;border-radius:2px;background:rgb(var(--v5))}
       #side .gh{font-size:12px;font-weight:600;color:rgb(var(--mut));padding:12px 10px 4px;opacity:.85;margin:0}
       #side .ucard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid rgb(var(--bd0));background:rgb(var(--bg2));margin-top:6px}
-      #nbtn{display:inline-flex!important;align-items:center;gap:6px;height:40px;padding:0 16px;flex:none} #sbtn .kb{font-family:inherit;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid rgb(var(--bd1));color:rgb(var(--mut));margin-left:auto;flex-direction:row-reverse}
+      #nbtn{display:inline-flex!important;align-items:center;gap:6px;height:40px;padding:0 16px;flex:none} #sbtn .kb{display:inline-block!important;font-family:inherit;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid rgb(var(--bd1));color:rgb(var(--mut));margin-left:auto;flex-direction:row-reverse}
     }
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
     @media (min-width:1100px){#side .gh{display:block!important}#side .ucard{display:flex!important}}
-    .ucard,#side .gh{display:none}@media (min-width:768px),(orientation:landscape) and (min-width:560px){#side .gh,#side .ucard{display:flex}#side .gh{display:block}}
+    .ucard,#side .gh,#sbtn .kb{display:none}@media (min-width:768px),(orientation:landscape) and (min-width:560px){#side .gh,#side .ucard{display:flex}#side .gh{display:block}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){
       #burger,#sync,#syncBtn{display:none!important}
       body[data-v=dashboard] .hdr-t,body[data-v=transactions] .hdr-t,body[data-v=payments] .hdr-t{display:none}
