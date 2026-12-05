@@ -1310,7 +1310,7 @@ function dreModal(k, ty, c) {
   txModal(`${c ? cat(c).name : ty === 'income' ? 'Receitas' : 'Despesas'} · ${col.lb}`, l);
 }
 
-const isWide = () => matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').matches;
+const isWide = () => matchMedia('(min-width:768px) and (min-height:600px)').matches;
 const pubMetas = () => { const a = (S.rcMine || S.rc).find(r => r.id === 'pub:metas'); if (S.vm === 'eu' && !(a && a.poup === (+localStorage.metaPoup || 20) && a.runway === (+localStorage.metaRunway || 12))) DB.put('recon', { id: 'pub:metas', poup: +localStorage.metaPoup || 20, runway: +localStorage.metaRunway || 12, shared: true, lastModified: Date.now() }); }; // metas de poupança/reserva visíveis ao parceiro
 const metaV = (k, d) => (S.vm === 'ela' ? S.rc.find(r => r.id === 'pub:metas')?.[k] : localStorage[k === 'poup' ? 'metaPoup' : 'metaRunway']) || d;
 const dayStr = off => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 - off * 864e5).toISOString().slice(0, 10);
@@ -2567,7 +2567,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDial(
 document.addEventListener('change', e => { if (e.target.id === 'trf-from' || e.target.id === 'trf-to') { S.trf = { from: $('#trf-from').value, to: $('#trf-to')?.value, amt: $('#trf-amt').value, date: $('#trf-date').value }; if (e.target.id === 'trf-from') render(); return; } if (e.target.dataset?.fsel) { S[e.target.dataset.fsel] = e.target.value; render(); return; } if (e.target.id === 'mp') { localStorage.metaPoup = e.target.value; pubMetas(); } if (e.target.id === 'dvp') { localStorage.devPct = e.target.value; render(); } if (e.target.id === 'mr') { localStorage.metaRunway = e.target.value; pubMetas(); } });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('db:change', async () => { await load(); render(); paintStatus(Sync.getStatus()); });
-matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)').addEventListener('change', () => render());
+matchMedia('(min-width:768px) and (min-height:600px)').addEventListener('change', () => render());
 
 /* ================= Convite para instalar o app (iPhone e Android) ================= */
 let ipEvt = null;
