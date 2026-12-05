@@ -1856,10 +1856,11 @@ function trFilterPop() {
   openModal('Filtrar contas', `<p style="font-size:13px;color:rgb(var(--mut));margin:0 0 6px">Marque as contas que aparecem no quadro de transferências.</p><div style="max-height:50vh;overflow:auto;margin:0 -4px">${S.acc.map(a => `<button type="button" data-a="trhid" data-id="${a.id}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-top:1px solid #EEF0F6;background:none;cursor:pointer;font-family:inherit;font-size:14px;text-align:left;color:${TX}"><span style="width:20px;height:20px;border-radius:6px;border:1.5px solid ${hid.has(a.id) ? '#C9CEE0' : ACC};background:${hid.has(a.id) ? '#fff' : ACC};color:#fff;display:flex;align-items:center;justify-content:center;flex:none">${hid.has(a.id) ? '' : sx.ic('check', 13, '#fff', 2.4)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(a.name)}</b></span><span style="font-size:12.5px;color:rgb(var(--mut))">${esc(a.type || '')}</span></button>`).join('')}</div><div style="border-top:1px solid ${BD};margin-top:4px;padding-top:8px"><button type="button" data-a="trhall" style="border:0;background:none;color:${ACC};font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;padding:4px 8px">Mostrar todas</button></div>`, null, true);
 }
 /* ======== Pop-ups do Início no desktop · quadros G1 a G8 (o celular continua com o pop-up antigo, "dpop") ======== */
+let NEXTPREV = null; // pop-up do Início que estava aberto quando outro abriu por cima (categoria dentro de Resumo/Semana): Esc volta para ele
 let GP = null, LB = null, OPN = null; // GP: pop-up do Início aberto {draw, w, st, open, back}; LB: último botão tocado; OPN: de onde o pop-up abriu (o foco volta para lá)
-function gopen(draw, w = 480, st = {}) {
-  GP = null; const f = openModal('', '', null, true); f.classList.add('wp'); f.style.maxWidth = w + 'px';
-  GP = { draw, w, st, open: true, back: false }; gpaint(); return f;
+function gopen(draw, w = 480, st = {}, prev = NEXTPREV) {
+  NEXTPREV = null; GP = null; const f = openModal('', '', null, true); f.classList.add('wp'); f.style.maxWidth = w + 'px';
+  GP = { draw, w, st, open: true, back: false, prev }; gpaint(); return f;
 }
 function gpaint() { const f = $('#modal form'); if (!f || !GP?.open) return; const sc = f.scrollTop; f.innerHTML = GP.draw(GP.st); f.scrollTop = sc; }
 const gHead = (ttl, sub, o = {}) => { const { MU } = sx.C; return `<div style="display:flex;gap:14px;align-items:flex-start">${o.ico || ''}<div style="flex:1;min-width:0"><h2 style="font-size:20px;line-height:26px;font-weight:800;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">${ttl}</h2>${sub ? `<div style="font-size:13.5px;line-height:20px;color:${MU};margin-top:3px">${sub}</div>` : ''}</div>${o.x || ''}${sx.ibtn('x', 'Fechar', 'border-color:transparent', 'data-a="drx"')}</div>`; };
@@ -1922,6 +1923,27 @@ function gCat(id, m = S.month) {
       + gSec('Lançamentos do mês') + (l.length ? `<div style="max-height:260px;overflow-y:auto">${l.map(t => gRow(t, { where: 1 })).join('')}</div>` : `<p style="font-size:14px;color:${MU};margin:4px 0 0">Nenhum lançamento nesta categoria em ${gMesAno(m).toLowerCase()}.</p>`)
       + gFoot(gGrow(sx.btn(g ? 'Editar limite' : 'Definir limite', 'sec', null, 'md', '', g ? `data-a="edit-goal" data-id="${g.id}"` : `data-a="new-goal" data-id="${id}"`)), gGrow(sx.btn('Ver em Transações', 'pri', null, 'md', '', `data-a="go" data-v="transactions" data-t="expense" data-c="${id}" data-m="${m}"`)));
   }, 500);
+}
+
+/* Gastos por semana (card do Início): toca numa barra e abre os dias, as categorias e os maiores gastos daquela semana */
+function gWeek(i0, m = S.month) {
+  const y = +m.slice(0, 4), mo = +m.slice(5), dim = new Date(y, mo, 0).getDate(), n = Math.ceil(dim / 7), rg = i => [i * 7 + 1, Math.min(dim, i * 7 + 7)], lb = i => { const [a, b] = rg(i); return a === b ? String(a) : `${a}–${b}`; };
+  gopen(st => {
+    const { MU, TX, ACC } = sx.C, wi = +st.wk, [d0, d1] = rg(wi), dow = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], all = inMonthR(m).filter(t => t.type === 'expense'), dn = t => +t.date.slice(8);
+    const l = all.filter(t => dn(t) >= d0 && dn(t) <= d1).sort((a, b) => b.amount - a.amount), tot = sumBy(all, amt), v = sumBy(l, amt), days = d1 - d0 + 1;
+    const wks = Array.from({ length: n }, (_, i) => sumBy(all.filter(t => dn(t) >= rg(i)[0] && dn(t) <= rg(i)[1]), amt)), maisCara = v > 0 && v === Math.max(...wks);
+    const ds = Array.from({ length: days }, (_, k) => [d0 + k, sumBy(l.filter(t => dn(t) === d0 + k), amt)]), dmx = Math.max(...ds.map(x => x[1]), 1);
+    const drow = ([d, x]) => `<div ${x ? `data-a="day" data-id="${m}-${String(d).padStart(2, '0')}" tabindex="0" role="button"` : ''} style="display:grid;grid-template-columns:76px 1fr 96px;gap:10px;align-items:center;padding:6px 0;${x ? 'cursor:pointer' : ''}"><span style="font-size:14px;color:${MU}">${String(d).padStart(2, '0')} · ${dow[new Date(y, mo - 1, d).getDay()]}</span>${sx.pbar(x / dmx * 100, ACC, 6)}<b style="font-size:14px;text-align:right;white-space:nowrap">${x ? brl(x) : '—'}</b></div>`;
+    const by = {}; l.forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + t.amount); const cs = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4), cm = cs[0]?.[1] || 1;
+    const nl = l.length, info = v ? `${nl} ${nl === 1 ? 'lançamento' : 'lançamentos'} · média de ${brl(v / days)} por dia (o mês todo: ${brl(tot / dim)}).` : 'Nenhum gasto nesta semana.';
+    return gHead(`Dias ${lb(wi)}`, gMesAno(m)) + gSeg(Array.from({ length: n }, (_, i) => [String(i), lb(i)]), String(wi), 'wk')
+      + gBig(brl(v), TX, `<span style="display:flex;gap:8px;align-items:center;white-space:nowrap">${maisCara ? sx.chip('Semana mais cara', 'warn') : ''}<span style="font-size:14px;color:${MU}">${gPct(v, tot)}% do mês</span></span>`)
+      + `<div style="font-size:14px;line-height:20px;color:${MU};margin-top:6px">${info}</div>`
+      + gSec('Dia a dia') + ds.map(drow).join('')
+      + (cs.length ? gSec('Para onde foi') + cs.map(([id, x]) => `<div data-a="cat" data-c="${id}" tabindex="0" role="button" style="padding:6px 0;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14.5px;margin-bottom:5px"><span style="display:flex;align-items:center;gap:8px;min-width:0">${sx.dot(cat(id).color || sx.C.V)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cat(id).name)}</span></span><span style="white-space:nowrap"><b>${brl(x)}</b> <span style="color:${MU}">· ${gPct(x, v)}%</span></span></div>${sx.pbar(x / cm * 100, cat(id).color || sx.C.V, 6)}</div>`).join('') : '')
+      + (nl ? gSec('Maiores gastos') + l.slice(0, 3).map(t => gRow(t, { cat: 1 })).join('') : '')
+      + gFoot(gGrow(sx.btn('Ver em Transações', 'pri', null, 'md', '', `data-a="go" data-v="transactions" data-t="expense" data-m="${m}"`)));
+  }, 500, { wk: String(i0) });
 }
 
 /* G3 · Poupança e reserva: dois blocos com barra, meta editável aqui e os números de apoio recolhidos */
@@ -2070,7 +2092,7 @@ function dashWide() { // Resumo no desktop: igual ao design "Nostos · Desktop S
   const n15 = up.filter(u => nd(u.d) <= 15).length, prox = sx.card(sx.ch('Próximos pagamentos', n15 ? `${n15} nos próximos 15 dias` : 'nada nos próximos 15 dias', lnk('Ver todos', 'payments')) + (up.slice(0, 4).map(prow).join('') || `<p style="font-size:14px;color:${MU}">Nenhum pagamento em aberto.</p>`), 'flex:1;min-width:0');
   // gastos por categoria
   const wkChart = () => { const wk = [0, 0, 0, 0, 0], lb = ['1–7', '8–14', '15–21', '22–28', '29+'], mx = Math.max(...(l.filter(t => t.type === 'expense').forEach(t => { wk[Math.min(4, Math.floor((+t.date.slice(8) - 1) / 7))] += amt(t); }), wk)), kf = v => v ? 'R$ ' + (v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' mil' : Math.round(v)) : '—', top = wk.indexOf(mx);
-    return `<div style="margin-top:14px;padding-top:14px;border-top:1px solid #EEF0F6"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b style="font-size:14px">Gastos por semana</b><span style="font-size:13px;color:${MU}">${mx ? `mais cara: dias ${lb[top]}` : 'sem gastos'}</span></div><div style="display:flex;gap:10px;align-items:flex-end;height:92px">${wk.map((v, i) => `<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px"><span style="font-size:11px;color:${MU};white-space:nowrap">${kf(v)}</span><i style="display:block;width:100%;max-width:44px;height:${v ? Math.max(6, Math.round(v / mx * 46)) : 4}px;border-radius:6px;background:${v && v === mx ? ACC : v ? ACCBG : '#EEF0F6'}"></i><span style="font-size:11.5px;color:${MU}">${lb[i]}</span></div>`).join('')}</div></div>`; };
+    return `<div style="margin-top:14px;padding-top:14px;border-top:1px solid #EEF0F6"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b style="font-size:14px">Gastos por semana</b><span style="font-size:13px;color:${MU}">${mx ? `mais cara: dias ${lb[top]}` : 'sem gastos'}</span></div><div style="display:flex;gap:10px;align-items:flex-end;height:92px">${wk.map((v, i) => `<div ${v ? `data-a="gwk" data-id="${i}" tabindex="0" role="button" title="Ver os dias ${lb[i]}"` : ''} style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;${v ? 'cursor:pointer' : ''}"><span style="font-size:11px;color:${MU};white-space:nowrap">${kf(v)}</span><i style="display:block;width:100%;max-width:44px;height:${v ? Math.max(6, Math.round(v / mx * 46)) : 4}px;border-radius:6px;background:${v && v === mx ? ACC : v ? ACCBG : '#EEF0F6'}"></i><span style="font-size:11.5px;color:${MU}">${lb[i]}</span></div>`).join('')}</div></div>`; };
   const PAL = [V, G, A, B, R, '#94A3B8']; let cs = Object.entries(by).sort((x, y) => y[1] - x[1]).map(([id, v], i) => ({ id, n: cat(id).name, v, c: cat(id).color || PAL[i % PAL.length] })); if (cs.length > 5) cs = [...cs.slice(0, 4), { id: '', n: 'Outros', v: cs.slice(4).reduce((q, x) => q + x.v, 0), c: '#94A3B8' }];
   const catC = sx.card(sx.ch('Gastos por categoria', FULL[+S.month.slice(5) - 1]) + (cs.length ? `<div style="display:flex;gap:20px;align-items:center">${sx.donut(cs.map(x => [x.n, x.v, x.c]), 104, ['Total', fm(des)])}<div style="flex:1;min-width:0">${cs.map(x => `<div ${x.id ? `data-a="cat" data-c="${x.id}" tabindex="0" role="button"` : ''} style="display:flex;align-items:center;gap:10px;padding:3px 0;font-size:14px;${x.id ? 'cursor:pointer' : ''}">${sx.dot(x.c)}<span style="flex:1;min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><span style="display:block;font-size:12.5px;color:${MU}">${Math.round(x.v / des * 100)}%</span></span><b style="white-space:nowrap">R$ ${fm(x.v)}</b></div>`).join('')}</div></div>` : `<p style="font-size:14px;color:${MU}">Sem despesas neste mês.</p>`) + (cs.length ? wkChart() : ''), 'flex:1;min-width:0');
   // mapa de calor
@@ -2927,7 +2949,7 @@ function catOpen(sel) {
   document.body.appendChild(d);
 }
 let modalT;
-const closeModal = () => { $('#fpover')?.remove(); const m = $('#modal'); if (m.classList.contains('hidden')) return; const again = !!(DRB?.back || GP?.back); if (DRB?.open) DRB = null; else if (DRB?.back) { const o = DRB; DRB = null; setTimeout(() => dreWide({ k: o.k, ty: o.ty, c: o.c, day: o.day, tab: o.tab }), 200); } if (GP?.open) GP = null; else if (GP?.back) { const o = GP; GP = null; setTimeout(() => gopen(o.draw, o.w, o.st), 200); } m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); if (!again) focusBack(); }, 170); };
+const closeModal = () => { $('#fpover')?.remove(); const m = $('#modal'); if (m.classList.contains('hidden')) return; const again = !!(DRB?.back || GP?.back || GP?.prev); if (DRB?.open) DRB = null; else if (DRB?.back) { const o = DRB; DRB = null; setTimeout(() => dreWide({ k: o.k, ty: o.ty, c: o.c, day: o.day, tab: o.tab }), 200); } if (GP?.open) { const pv = GP.prev; GP = null; if (pv) setTimeout(() => gopen(pv.draw, pv.w, pv.st, pv.prev), 200); } else if (GP?.back) { const o = GP; GP = null; setTimeout(() => gopen(o.draw, o.w, o.st, o.prev), 200); } m.classList.add('out'); clearTimeout(modalT); modalT = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('out'); if (!again) focusBack(); }, 170); };
 
 /* Comprovante: imagem reduzida (JPEG até 1280 px) ou PDF pequeno, guardado dentro da própria transação */
 function rcPrep(fl) {
@@ -3098,7 +3120,7 @@ document.addEventListener('click', async e => {
     case 'trper': S.trper = id; render(); break;
     case 'trz': { const z = S.trz || 1; if (id === 'in') S.trz = Math.min(1.6, +(z + .1).toFixed(2)); else if (id === 'out') S.trz = Math.max(.5, +(z - .1).toFixed(2)); else if (id === 'fit') S.trz = 1; else if (id === 'org') { S.trpos = {}; trSave(); S.trz = 1; } render(); break; }
     case 'sbtoggle': { let m = false; try { m = localStorage.getItem('sbmin') === '1'; localStorage.setItem('sbmin', m ? '0' : '1'); } catch { } sbApply(); window.dispatchEvent(new Event('resize')); break; }
-    case 'nav': OPN = null; closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.allm = false; S.dfull = false; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.fpend = false; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
+    case 'nav': OPN = null; if (GP) GP.prev = null; closeDrawer(); closeModal(); if (id === 'bancos' && S.view === 'bancos') S.cc = null; if (id === 'settings') S.sub = ''; S.view = id; S.allm = false; S.dfull = false; S.ftype = S.fcat = S.q = S.pq = S.pcat = ''; S.fpend = false; S.selMode = false; S.sel = new Set(); render(); scrollTo(0, 0); break;
     case 'new-tx': if (isWide()) txForm(); else if ($('#dial')) closeDial(); else openDial(); break;
     case 'dial': if (id === 'obj') objForm(); else if (id === 'card') cardForm(); else if (id === 'hold') holdForm(); else if (id === 'asset') assetForm(); else if (id === 'debt') debtForm(); else txForm({ type: id }); break;
     case 'fotodel': delete localStorage.foto; await saveProf(); render(); break;
@@ -3125,7 +3147,7 @@ document.addEventListener('click', async e => {
     case 'edit-cat': catForm(S.cat.find(x => x.id === id)); break;
     case 'del-cat': if (!delGuard(id, 'esta categoria') && await ask('Excluir esta categoria?')) { await DB.remove('categories', id); closeModal(); } break;
     case 'ctab': S.ctab = id; render(); break;
-    case 'go': OPN = null; closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
+    case 'go': OPN = null; if (GP) GP.prev = null; closeModal(); if (b.dataset.m) { S.month = b.dataset.m; $('#month').value = S.month; } S.view = b.dataset.v; S.ftype = b.dataset.t || ''; S.fcat = b.dataset.c || ''; render(); scrollTo(0, 0); break;
     case 'fcopen': S.fcOpen = S.fcOpen === e.target.closest('[data-k]').dataset.k ? '' : e.target.closest('[data-k]').dataset.k; render(); break;
     case 'fcpick': S[e.target.closest('[data-k]').dataset.k] = id; S.fcOpen = ''; render(); break;
     case 'mlock': { const k = 'lock:' + S.month; if (lockedM(S.month)) await DB.put('recon', { ...S.rc.find(r => r.id === k), locked: false }); else await DB.put('recon', { id: k, locked: true }); setTimeout(mpDraw, 50); break; }
@@ -3172,6 +3194,7 @@ document.addEventListener('click', async e => {
     case 'obj-pop': objPop(); break;
     case 'gst': if (GP?.open) { const k = b.dataset.k, v = b.dataset.v; GP.st[k] = v === 'toggle' ? !GP.st[k] : v; gpaint(); } break;
     case 'gobj': gObj(id); break;
+    case 'gwk': gWeek(+id, S.month); break;
     case 'gobjok': { const o = S.rc.find(x => x.id === id), v = parseFloat($('#gov')?.value); if (S.vm !== 'eu' || !o) break; if (!(v > 0)) { $('#gov')?.focus(); break; } const d = b.dataset.k === 'out' ? -v : v; await DB.put('recon', { ...o, saved: Math.max(0, o.saved + d), log: [...(o.log || []), { d: nowDate(), v: d }].slice(-30) }); break; }
     case 'gpay': $('#npop')?.remove(); if (tx) gPay(tx.id); break;
     case 'gpaid': if (tx && !tx._p && !lkTx(tx)) { await DB.put('transactions', { ...tx, status: tx.status === 'paid' ? 'pending' : 'paid' }); if (b.dataset.x) closeModal(); } break;
@@ -3203,7 +3226,7 @@ document.addEventListener('click', async e => {
     case 'new-debt': debtForm(); break;
     case 'edit-debt': debtForm(S.debt.find(x => x.id === id)); break;
     case 'del-debt': if (await ask('Excluir dívida?')) await DB.remove('debts', id); break;
-    case 'cat': catDetail(b.dataset.c); break;
+    case 'cat': if (isWide() && GP?.open) NEXTPREV = { draw: GP.draw, w: GP.w, st: GP.st, prev: GP.prev }; catDetail(b.dataset.c); NEXTPREV = null; break;
     case 'kpi': if (id === 'saldo') (isWide() ? saldoPop() : saldoDetail()); else monthDetail(S.month, id); break;
     case 'spx': document.getElementById('spop')?.remove(); break;
     case 'dwp': S.dwp = +id; render(); break;
