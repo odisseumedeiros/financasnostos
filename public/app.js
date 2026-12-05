@@ -246,16 +246,23 @@ const PALS = [['violeta', 'Crepúsculo', '#0B0A16', '#12101F', '#25233D', '#8B5C
 const palChip = (p, on, ck) => `<button type="button" data-a="pal" data-id="${p[0]}" class="pc" style="background:${p[4]};${on ? `border:2px solid ${p[5]};box-shadow:0 0 0 3px ${p[5]}33;` : ''}"><span style="display:flex;height:32px;border-radius:9px;overflow:hidden"><i style="flex:1;background:${p[2]}"></i><i style="flex:1;background:${p[3]}"></i><i style="flex:1;background:${p[4]}"></i><i style="flex:1;background:${p[5]}"></i><i style="flex:1;background:${p[6]}"></i></span><span style="display:block;font-size:13px;font-weight:700;margin-top:8px;color:${p[6]}">${p[1]}</span><span style="display:block;font-size:11px;height:14px;color:${p[6]};opacity:.7">${on ? 'Em uso' : ''}</span></button>`;
 function palSheet(open) { // folha de paletas na tela de início
   let el = $('#palsheet'); if (open === false) { el?.remove(); return; }
+  if (localStorage.palsnd !== '0') dropLoad();
   if (!el) { el = document.createElement('div'); el.id = 'palsheet'; document.body.appendChild(el); }
   const cur = localStorage.pal || 'violeta';
   el.innerHTML = `<div class="bd" data-a="pal-close"></div><div class="sh" role="dialog" aria-label="Paleta de cores"><div style="width:40px;height:4px;border-radius:2px;background:rgb(var(--bd1));margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">Paleta de cores</b><button type="button" data-a="pal-snd" class="chip" style="min-height:32px">${localStorage.palsnd === '0' ? 'Som desligado' : 'Som da gota'}</button></div><div class="row">${PALS.map(p => palChip(p, p[0] === cur)).join('')}</div></div>`;
   const on = el.querySelector('[style*="box-shadow"]'); on?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+function dropLoad() { // carrega o som real da gota (gota.mp3) já decodificado
+  if (dropLoad.p) return dropLoad.p;
+  try { const A = window.AudioContext || window.webkitAudioContext, c = dropSound.c || (dropSound.c = new A()); dropLoad.p = fetch('gota.mp3').then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => (dropLoad.b = b)).catch(() => (dropLoad.p = null)); } catch { }
+  return dropLoad.p;
 }
 function dropSound() { // gota de chuva na água: "plip" que sobe de tom, gotinha menor em seguida e chuvisco leve (sintetizado, sem arquivo)
   if (localStorage.palsnd === '0') return;
   try {
     const A = window.AudioContext || window.webkitAudioContext, c = dropSound.c || (dropSound.c = new A()), t = c.currentTime;
     c.resume?.();
+    if (dropLoad.b) { const n = c.createBufferSource(), g = c.createGain(); n.buffer = dropLoad.b; g.gain.value = .9; n.connect(g); g.connect(c.destination); n.start(); return; }
     const nb = c.createBuffer(1, c.sampleRate * .06, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const tick = (d, f, v, len) => { const n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
       g.gain.setValueAtTime(v, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + len); n.connect(bp); bp.connect(g); g.connect(c.destination); n.start(t + d); n.stop(t + d + len + .02); };
