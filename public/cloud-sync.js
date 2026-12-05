@@ -162,7 +162,7 @@ export async function sync() {
     const q = await DB.queue(), seedK = 'cl_seed_' + uid, shK = 'cl_sh1_' + uid;
     const full = q.some(x => x.store === '*') || localStorage[seedK] !== '1' || localStorage[shK] !== '1';
     const shA = new Map((await DB.raw('accounts')).map(x => [x.id, !!x.shared])), shC = new Map((await DB.raw('cards')).map(x => [x.id, !!x.shared]));
-    const sharedOf = (st, o) => st === 'categories' ? true : /^(recon|snaps|pluggyx)$/.test(st) ? false : st === 'transactions' ? !!(shA.get(o.accountId) || shA.get(o.toAccountId) || shC.get(o.cardId)) : !!o.shared;
+    const sharedOf = (st, o) => st === 'categories' ? true : st === 'recon' && o.id === 'pub:acerto' ? true : /^(recon|snaps|pluggyx)$/.test(st) ? false : st === 'transactions' ? !!(shA.get(o.accountId) || shA.get(o.toAccountId) || shC.get(o.cardId)) : !!o.shared;
     let out = [];
     if (full) { for (const st of DB.stores) for (const o of await DB.raw(st)) out.push([st, o]); }
     else for (const x of q) { const o = (await DB.raw(x.store)).find(y => y.id === x.rid); if (o) out.push([x.store, o]); }

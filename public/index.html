@@ -93,6 +93,7 @@
     /* SaaS desktop: menu escuro e recolhível */
     .sbt{display:none}
     @media (min-width:768px) and (min-height:600px){
+      html body #view [data-a][tabindex]:focus-visible,html body #modal [data-a][tabindex]:focus-visible{outline:2px solid rgb(var(--v5));outline-offset:2px;border-radius:12px}
       #side{background:#0E1230!important;border-color:rgba(255,255,255,.08)!important}
       #side .nav{color:#C3C8E3!important} #side .nav:hover{background:rgba(255,255,255,.06)}
       #side .nav.bg-violet-500{background:rgba(124,92,255,.24)!important;color:#fff!important}
