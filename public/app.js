@@ -984,7 +984,7 @@ function bancos() {
     if (S.cc === 'inv') ccInvDetail(); else if (t0) ccDetail(t0, ib);
     $('#ccR [data-a=ccback]')?.remove(); ccDeckPos(); plFetch(); return;
   }
-  if (W) { const tilesH = `<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:14px">${infos.map(tile).join('')}${ccInvTile()}</div>`; $('#view').innerHTML = bar + sum + warn + tilesH + `<div id="ccR"></div>` + unH; if (S.cc === 'inv') ccInvDetail(); else if (t0) ccDetail(t0, ib); $('#ccR [data-a=ccback]')?.remove(); plFetch(); return; }
+  if (W) { const tilesH = `<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,330px));margin-bottom:14px">${infos.map(tile).join('')}${ccInvTile()}</div>`; $('#view').innerHTML = bar + sum + warn + tilesH + `<div id="ccR"></div>` + unH; if (S.cc === 'inv') ccInvDetail(); else if (t0) ccDetail(t0, ib); $('#ccR [data-a=ccback]')?.remove(); plFetch(); return; }
   $('#view').innerHTML = bar + sum + warn + tiles + unH + note;
   plFetch();
 }
@@ -1079,7 +1079,7 @@ function ccDetail(t0, ib) {
   const kpi = (l, v, c = '') => `<div class="card !p-3"><p class="text-[11px] text-neutral-400">${l}</p><p class="text-lg font-bold ${c}">${v}</p></div>`;
   const link = bk ? `<p class="text-sm">Ligada a <b>${esc(bk.name)}</b> ${esc(bk.number || '')} <button data-a="ccunlink" data-id="${bk.id}" class="text-xs text-violet-300 underline ml-2">Desvincular</button></p>`
     : (() => { const cand = ib ? ib.accounts.filter(a => !S.rc.some(m => m.id === 'map:' + a.id) && (isC === (a.type === 'CREDIT'))) : [], sg = ccSuggLink(ib, t0); return cand.length ? `<p class="text-[11px] text-neutral-400 mb-1">Vincular a uma conta do banco (Open Finance):</p><div class="flex gap-2"><select class="inp !mt-0 !py-1" id="ccsel"><option value="">Escolha…</option>${opts(cand.map(a => [a.id, a.name + ' ' + (a.number || '')]), sg?.id || '')}</select><button data-a="cclinksel" data-id="${t0.k}" class="btn btn-p">Vincular</button></div>` : `<p class="text-xs text-neutral-500">${isC ? 'Cartão sem Open Finance.' : 'Conta conciliada manualmente.'}</p>`; })();
-  let head = mob ? `<div class="mb-3">${link}</div>` : `<button data-a="ccback" class="btn mb-3">← Conciliação</button>
+  let head = mob || bk ? `<div class="mb-3">${link}</div>` : `<button data-a="ccback" class="btn mb-3">← Conciliação</button>
    <div class="card !p-4 mb-3"><div class="flex items-center gap-2 mb-2"><span class="w-9 h-9 rounded-xl flex items-center justify-center bg-bg2 text-violet-300">${ic(isC ? 'card' : 'bank')}</span><div class="min-w-0 flex-1"><p class="font-semibold truncate">${esc(t0.name)}</p><p class="text-[11px] text-neutral-500">${esc(t0.sub)}</p></div>${bk ? ccChip('Open Finance', '#34d399') : ccChip('Manual', '#94a3b8')}</div>${link}</div>`;
   let body = '';
   if (!isC) body += `${bk && mob ? '' : `<div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))">${kpi('Saldo no app', brl(i.app))}${i.ref == null ? kpi(i.noBal ? 'Saldo no banco' : 'Saldo do extrato', i.noBal ? 'indisponível' : '—', 'text-neutral-500') : kpi(i.kind === 'bank' ? 'Saldo no banco' : 'Saldo do extrato', brl(i.ref))}${kpi('Divergência', i.diff == null ? '—' : bad ? brl(Math.abs(i.diff)) : 'R$ 0,00', bad ? 'text-rose-400' : i.diff == null ? 'text-neutral-500' : 'text-emerald-400')}</div>`}
