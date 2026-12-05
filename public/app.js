@@ -241,8 +241,27 @@ const inMonthR = m => inMonth(m).filter(t => t.status !== 'pending' || t.cardId)
 const sum = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
 
 /* ================= Tema ================= */
+const PALS = [['violeta', 'Crepúsculo', '#0B0A16', '#12101F', '#25233D', '#8B5CF6', '#C4B5FD'], ['ciano', 'Glacial', '#05080B', '#0E1A24', '#1E3648', '#00B4F0', '#99DDF7'], ['oceano', 'Brasa Naval', '#001624', '#003049', '#115576', '#C1121F', '#F2A0A6'], ['gbs', 'Farol', '#0D1529', '#1A2949', '#2E4572', '#E8681E', '#F7B58A'],
+  ['azul', 'Azul Noturno', '#0D1117', '#121820', '#263544', '#3D5F8A', '#A7B7C9'], ['inverno', 'Bosque Nevado', '#071018', '#111F2D', '#28394B', '#38506A', '#A9BED3'], ['floresta', 'Floresta', '#021010', '#081F1C', '#224B40', '#406D61', '#A9C9BE'], ['verde', 'Verde Mínimo', '#051F20', '#0B2B26', '#235347', '#4F8A6E', '#DAF1DE'], ['carmesim', 'Carmesim', '#0B0B0B', '#151012', '#2D1A1E', '#8B0D1A', '#F5F2ED']]; // id, nome, bg0, bg1, bg3, destaque, claro
+const palChip = (p, on, ck) => `<button type="button" data-a="pal" data-id="${p[0]}" class="pc" style="background:${p[4]};${on ? `border:2px solid ${p[5]};box-shadow:0 0 0 3px ${p[5]}33;` : ''}"><span style="display:flex;height:32px;border-radius:9px;overflow:hidden"><i style="flex:1;background:${p[2]}"></i><i style="flex:1;background:${p[3]}"></i><i style="flex:1;background:${p[4]}"></i><i style="flex:1;background:${p[5]}"></i><i style="flex:1;background:${p[6]}"></i></span><span style="display:block;font-size:13px;font-weight:700;margin-top:8px;color:${p[6]}">${p[1]}</span><span style="display:block;font-size:11px;height:14px;color:${p[6]};opacity:.7">${on ? 'Em uso' : ''}</span></button>`;
+function palSheet(open) { // folha de paletas na tela de início
+  let el = $('#palsheet'); if (open === false) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'palsheet'; document.body.appendChild(el); }
+  const cur = localStorage.pal || 'violeta';
+  el.innerHTML = `<div class="bd" data-a="pal-close"></div><div class="sh" role="dialog" aria-label="Paleta de cores"><div style="width:40px;height:4px;border-radius:2px;background:rgb(var(--bd1));margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">Paleta de cores</b><span style="font-size:13px;color:rgb(var(--mut))">Toque para trocar</span></div><div class="row">${PALS.map(p => palChip(p, p[0] === cur)).join('')}</div></div>`;
+  const on = el.querySelector('[style*="box-shadow"]'); on?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+function setPal(id) { // troca com onda saindo do centro da tela, como uma gota na água
+  if (id === (localStorage.pal || 'violeta')) return;
+  const go = () => { localStorage.pal = id; applyTheme(); render(); if ($('#palsheet')) { const sc = $('#palsheet .row')?.scrollLeft || 0; palSheet(); const r = $('#palsheet .row'); if (r) r.scrollLeft = sc; } };
+  const R = Math.hypot(innerWidth, innerHeight) / 2 + 20, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !document.startViewTransition) { go(); return; }
+  const t = document.startViewTransition(go);
+  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at 50% 50%)`, `circle(${R}px at 50% 50%)`] }, { duration: 650, easing: 'cubic-bezier(.22,.7,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+}
 const applyTheme = () => {  // tema fixo: escuro
   document.documentElement.classList.add('dark'); document.documentElement.dataset.pal = localStorage.pal || 'violeta';
+  { const p = PALS.find(x => x[0] === (localStorage.pal || 'violeta')); if (p) document.querySelector('meta[name=theme-color]')?.setAttribute('content', p[2]); }
   if (window.Chart) { const C = Chart.defaults; C.color = TH('mut'); C.borderColor = TH('bd0'); C.font.size = 11; C.animation.duration = 350;
     C.plugins.tooltip.backgroundColor = '#0b1020f2'; C.plugins.tooltip.borderColor = TH('v5'); C.plugins.tooltip.borderWidth = 1; C.plugins.tooltip.padding = 10; C.plugins.tooltip.cornerRadius = 8; C.plugins.tooltip.boxPadding = 4; C.plugins.tooltip.titleColor = '#fff'; C.plugins.tooltip.bodyColor = '#e5e7eb'; C.plugins.tooltip.titleFont = { weight: '700' };
     C.elements.bar.borderRadius = 5; C.datasets.bar.maxBarThickness = 26; C.datasets.bar.categoryPercentage = .7;
@@ -280,7 +299,7 @@ function paintProfile() { const b = $('#hprof'); if (b) b.innerHTML = avatar(36)
 let VLAST = 'dashboard', VSTACK = [], VBACK = false;
 function render() {
   if (S.view !== VLAST) { if (!VBACK && VLAST !== undefined) VSTACK.push(VLAST); if (VSTACK.length > 30) VSTACK.shift(); VLAST = S.view; } VBACK = false;
-  selEnhance($('#view')); paintVsw(); paintProfile(); { const sl = $('#sbtn .sl'); if (sl) sl.textContent = ['dashboard', 'transactions'].includes(S.view) ? 'Pesquisar transação' : 'Pesquisar'; }
+  selEnhance($('#view')); paintVsw(); paintProfile(); { const pb = $('#pbtn'); if (pb) { pb.hidden = S.view !== 'dashboard'; if (!pb.firstChild) pb.innerHTML = '<i></i>'; } } { const sl = $('#sbtn .sl'); if (sl) sl.textContent = ['dashboard', 'transactions'].includes(S.view) ? 'Pesquisar transação' : 'Pesquisar'; }
   { const v = $('#view'); const w = S.view === 'settings' && isWide(); v.style.maxWidth = w ? '72rem' : ''; v.style.marginLeft = w ? '0' : ''; }
   paintBell(); mpLabel(); S.charts.forEach(c => c.destroy()); S.charts = []; $('#view').dataset.v = document.body.dataset.v = S.view;
   document.querySelectorAll('[data-a="nav"]').forEach(b => {
@@ -1602,7 +1621,7 @@ function subGeral() {
   $('#sub').innerHTML = `<div class="card space-y-3" style="max-width:${W ? '620px' : '36rem'};padding:${W ? '20px' : ''}">${W ? '' : '<h3 class="font-semibold">Aparência e perfil</h3>'}
    <div class="flex items-center gap-3">${localStorage.foto || localStorage.nome ? avatar(64) : `<span class="w-16 h-16 rounded-full bg-bg2 flex items-center justify-center text-neutral-500">${ic('user', 'w-7 h-7')}</span>`}<div class="flex gap-2 flex-wrap"><label class="btn cursor-pointer">${localStorage.foto ? 'Trocar foto' : 'Adicionar foto'}<input id="fotoIn" type="file" accept="image/*" class="hidden"></label>${localStorage.foto ? '<button type="button" class="btn" data-a="fotodel">Remover</button>' : ''}</div></div>
    ${fld('Seu nome (saudação do painel)', `<input id="nome" class="inp" value="${esc(localStorage.nome || '')}">`)}
-   <div><p class="text-sm text-slate-500 mb-2">Paleta de cores</p><div style="display:grid;grid-template-columns:repeat(${W ? 4 : 2},minmax(0,1fr));gap:8px">${[['violeta', 'Crepúsculo', '#7c5cf0', '#1b1736'], ['ciano', 'Glacial', '#22d3ee', '#0e2a33'], ['oceano', 'Brasa Naval', '#c1121f', '#002b45'], ['gbs', 'Farol', '#f59e0b', '#1c1917']].map(([k, n, a, b]) => `<button type="button" data-a="pal" data-id="${k}" class="rounded-xl p-2.5 text-left" style="border:1px solid ${(localStorage.pal || 'violeta') === k ? 'rgb(var(--v5))' : 'rgb(var(--bd0))'}"><span class="flex gap-1 mb-2"><i style="flex:1;height:22px;border-radius:6px;background:${a}"></i><i style="flex:1;height:22px;border-radius:6px;background:${b}"></i></span><span class="text-xs">${n}</span></button>`).join('')}</div></div>
+   <div><p class="text-sm text-slate-500 mb-2">Paleta de cores</p><div style="display:grid;grid-template-columns:repeat(${W ? 4 : 2},minmax(0,1fr));gap:8px">${PALS.map(p => `<button type="button" data-a="pal" data-id="${p[0]}" class="rounded-xl p-2.5 text-left" style="border:1px solid ${(localStorage.pal || 'violeta') === p[0] ? 'rgb(var(--v5))' : 'rgb(var(--bd0))'}"><span class="flex gap-1 mb-2"><i style="flex:1;height:22px;border-radius:6px;background:${p[5]}"></i><i style="flex:1;height:22px;border-radius:6px;background:${p[3]}"></i></span><span class="text-xs">${p[1]}</span></button>`).join('')}</div></div>
    <div><p class="text-sm text-slate-500 mb-2">Ícone do app</p><div style="display:grid;grid-template-columns:repeat(2,${W ? '146px' : 'minmax(0,1fr)'});gap:12px">${[['nostos', 'Nostos escuro'], ['nostos2', 'Nostos claro']].map(([k, n]) => `<button type="button" data-a="icon" data-id="${k}" class="card !p-3 flex flex-col items-center gap-2 ${appIcon() === k ? '!border-violet-500' : ''}"><img src="ic-${k}-192.png" style="width:${W ? 56 : 80}px;height:${W ? 56 : 80}px;border-radius:16px" alt=""><span class="text-sm">${n}</span></button>`).join('')}</div>
    <p class="text-[11px] text-neutral-500 mt-2">Troca o logo do app e o ícone usado na instalação. Se o app já estiver na tela inicial, remova-o e adicione de novo para atualizar o ícone de lá.</p></div></div>`;
   $('#nome').onchange = e => { localStorage.nome = e.target.value.trim(); saveProf(); };
@@ -2132,7 +2151,9 @@ document.addEventListener('click', async e => {
     case 'accv': S.accv = id; render(); break;
     case 'ps': S.ps = id; render(); break;
     case 'dyear': mpSet(String(+S.month.slice(0, 4) + +b.dataset.d) + S.month.slice(4)); break;
-    case 'pal': localStorage.pal = id; applyTheme(); render(); break;
+    case 'pal': setPal(id); break;
+    case 'pal-open': palSheet(); break;
+    case 'pal-close': palSheet(false); break;
     case 'allm': S.allm = !S.allm; S.sel = new Set(); render(); break;
     case 'psel': S.selMode = !S.selMode; S.sel = new Set(); render(); break;
     case 'ptog': { const q = (S.sel ||= new Set()); if (q.has(id)) q.delete(id); else q.add(id); render(); break; }

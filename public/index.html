@@ -16,6 +16,11 @@
     html[data-pal=ciano]{--v3:153 221 247;--v4:51 195 243;--v5:0 180 240;--i3:186 230 253;--i4:56 189 248;--i5:2 132 199;--sec:232 246 252;--bg0:5 8 11;--bg1:14 26 36;--bg2:22 40 54;--bg3:30 54 72;--bd0:30 52 68;--bd1:42 74 96;--mut:143 179 196;--glow:0 180 240;--tx:255 255 255;--hero:linear-gradient(160deg,#07496a,#0E1A24 78%);--cardg:linear-gradient(135deg,#005f86,#00B4F0 60%,#8ee0fb)}
     html[data-pal=oceano]{--v3:242 160 166;--v4:224 82 92;--v5:193 18 31;--i3:182 210 226;--i4:141 182 208;--i5:102 155 188;--sec:253 240 213;--bg0:0 22 36;--bg1:0 48 73;--bg2:8 66 96;--bg3:17 85 118;--bd0:14 70 100;--bd1:28 96 130;--mut:155 187 208;--glow:193 18 31;--tx:253 240 213;--hero:linear-gradient(160deg,#780000,#003049 80%);--cardg:linear-gradient(135deg,#780000,#C1121F 55%,#003049)}
     html[data-pal=gbs]{--v3:247 181 138;--v4:240 138 75;--v5:232 104 30;--i3:207 217 238;--i4:164 178 212;--i5:143 161 201;--sec:232 104 30;--bg0:13 21 41;--bg1:26 41 73;--bg2:35 55 95;--bg3:46 69 114;--bd0:44 63 103;--bd1:64 88 135;--mut:150 160 182;--glow:232 104 30;--tx:236 238 243;--hero:linear-gradient(160deg,#26396a,#1A2949 78%);--cardg:linear-gradient(135deg,#1A2949,#002884 58%,#E8681E)}
+    html[data-pal=azul]{--v3:167 183 201;--v4:121 143 175;--v5:61 95 138;--i3:167 183 201;--i4:121 143 175;--i5:61 95 138;--sec:167 183 201;--bg0:13 17 23;--bg1:18 24 32;--bg2:28 36 48;--bg3:38 53 68;--bd0:28 36 48;--bd1:47 66 94;--mut:121 143 175;--glow:61 95 138;--tx:241 245 249;--hero:linear-gradient(160deg,#263544,#121820 78%);--cardg:linear-gradient(135deg,#263544,#3D5F8A 62%,#798FAF)}
+    html[data-pal=inverno]{--v3:169 190 211;--v4:111 143 177;--v5:56 80 106;--i3:169 190 211;--i4:111 143 177;--i5:56 80 106;--sec:169 190 211;--bg0:7 16 24;--bg1:17 31 45;--bg2:28 43 56;--bg3:40 57 75;--bd0:28 43 56;--bd1:56 80 106;--mut:143 163 184;--glow:56 80 106;--tx:241 245 249;--hero:linear-gradient(160deg,#28394B,#111F2D 78%);--cardg:linear-gradient(135deg,#28394B,#38506A 62%,#6F8FB1)}
+    html[data-pal=floresta]{--v3:169 201 190;--v4:110 155 141;--v5:64 109 97;--i3:169 201 190;--i4:110 155 141;--i5:64 109 97;--sec:169 201 190;--bg0:2 16 16;--bg1:8 31 28;--bg2:19 49 41;--bg3:34 75 64;--bd0:19 49 41;--bd1:46 94 80;--mut:143 176 164;--glow:64 109 97;--tx:238 246 242;--hero:linear-gradient(160deg,#224B40,#081F1C 78%);--cardg:linear-gradient(135deg,#224B40,#406D61 62%,#6E9B8D)}
+    html[data-pal=verde]{--v3:218 241 222;--v4:142 182 155;--v5:79 138 110;--i3:218 241 222;--i4:142 182 155;--i5:79 138 110;--sec:218 241 222;--bg0:5 31 32;--bg1:11 43 38;--bg2:22 56 50;--bg3:35 83 71;--bd0:22 56 50;--bd1:46 103 87;--mut:142 182 155;--glow:79 138 110;--tx:234 246 236;--hero:linear-gradient(160deg,#235347,#0B2B26 78%);--cardg:linear-gradient(135deg,#235347,#4F8A6E 62%,#8EB69B)}
+    html[data-pal=carmesim]{--v3:245 242 237;--v4:196 65 79;--v5:139 13 26;--i3:245 242 237;--i4:196 65 79;--i5:139 13 26;--sec:245 242 237;--bg0:11 11 11;--bg1:21 16 18;--bg2:33 20 23;--bg3:45 26 30;--bd0:33 20 23;--bd1:74 33 40;--mut:184 174 168;--glow:139 13 26;--tx:245 242 237;--hero:linear-gradient(160deg,#2D1A1E,#151012 78%);--cardg:linear-gradient(135deg,#2D1A1E,#8B0D1A 62%,#C4414F)}
     .jn-dot{position:relative}.jn-dot::after{content:'';position:absolute;top:6px;right:24%;width:9px;height:9px;border-radius:50%;background:rgb(var(--v5))}
     body,header.sticky,#bottom{transition:background-color .6s ease,border-color .6s ease}
     /* Retrato: menu hambúrguer (gaveta) + barra inferior. Tablet, desktop e CELULAR NA HORIZONTAL: barra lateral + grade de 12 colunas. */
@@ -134,7 +139,12 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
 .gap-2\.5{gap:.75rem}.gap-1\.5{gap:.375rem}
 .gap-4{gap:1rem}.gap-0\.5{gap:.125rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:.25rem}.ml-2{margin-left:.5rem}.mr-2{margin-right:.5rem}.mt-1\.5{margin-top:.375rem}.mt-6{margin-top:1.5rem}.pb-2{padding-bottom:.5rem}.pt-4{padding-top:1rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}
 .fpbd{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
-</style>
+    #pbtn[hidden]{display:none}#pbtn i{display:block;width:22px;height:22px;border-radius:7px;background:conic-gradient(rgb(var(--v5)) 0 25%,rgb(var(--bg3)) 0 50%,rgb(var(--v3)) 0 75%,rgb(var(--bg1)) 0)}
+    ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+    #palsheet{position:fixed;inset:0;z-index:70}#palsheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.5)}#palsheet .sh{position:absolute;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;background:rgb(var(--bg2));border-top:1px solid rgb(var(--bd1));padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));max-width:32rem;margin:0 auto}
+    #palsheet .row{display:flex;gap:10px;overflow-x:auto;margin:12px -16px 0;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+    #palsheet .pc{flex:none;width:116px;scroll-snap-align:start;border-radius:16px;padding:10px;text-align:left;border:1px solid rgb(var(--bd1))}
+  </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased">
   <div class="min-h-screen">
@@ -145,6 +155,7 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
       <header class="sticky top-0 z-20 bg-white/90 dark:bg-bg0/90 backdrop-blur border-b border-slate-200 dark:border-bd0 px-3 py-2 flex flex-wrap items-center gap-2" style="padding-top:max(.5rem,env(safe-area-inset-top))">
         <button id="burger" data-a="drawer" class="ibtn" aria-label="Menu"></button>
         <div class="mr-auto min-w-0 hdr-t"><h1 id="title" class="font-semibold text-base sm:text-lg leading-tight truncate"></h1><p id="subtitle" class="text-[11px] text-neutral-400 truncate"></p></div>
+        <button id="pbtn" data-a="pal-open" class="ibtn" aria-label="Paleta de cores" hidden></button>
         <button id="sbtn" data-a="search" class="ibtn" aria-label="Pesquisar transação"></button>
         <div id="sync" class="flex items-center gap-1.5 text-xs" aria-live="polite"></div>
         <button id="bell" data-a="bell" class="ibtn relative" aria-label="Pagamentos vencendo ou atrasados"></button>
