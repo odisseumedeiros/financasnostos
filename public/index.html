@@ -121,7 +121,6 @@
       html[data-pal=violeta] #side .ucard b{color:#fff} html[data-pal=violeta] #side .ucard span[style*="#34d399"]{color:#34d399!important}
     }
     .brand-sub{display:none}
-    @media (min-width:768px) and (min-height:640px){body[data-v=payments] #view,body[data-v=bancos] #view,body[data-v=transactions] #view,body[data-v=transfers] #view,body[data-v=cards] #view,body[data-v=insights] #view,body[data-v=metas] #view,body[data-v=patrimonio] #view,body[data-v=investments] #view,body[data-v=dre] #view,body[data-v=settings] #view{display:flex;flex-direction:column;height:calc(100vh - 64px)}}
     @media (max-width:767px) and (orientation:portrait),(max-width:559px){#hprof{display:none}}
     @media (min-width:1100px){#side .gh{display:block!important}#side .ucard{display:flex!important}}
     .ucard,#side .gh,#sbtn .kb{display:none}@media (min-width:768px) and (min-height:600px){#side .gh,#side .ucard{display:flex}#side .gh{display:block}}
@@ -199,6 +198,111 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
     #palsheet .row{display:flex;gap:10px;overflow-x:auto;margin:12px -16px 0;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
     #palsheet .pc{flex:none;width:116px;scroll-snap-align:start;border-radius:16px;padding:10px;text-align:left;border:1px solid rgb(var(--bd1))}
   
+/* ===== SaaS v3: casca do desktop, igual ao design aprovado (menu, barra superior, página) ===== */
+@font-face{font-family:Inter;font-weight:400;font-style:normal;font-display:swap;src:url(fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500;font-style:normal;font-display:swap;src:url(fonts/inter-500.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;font-style:normal;font-display:swap;src:url(fonts/inter-600.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:700;font-style:normal;font-display:swap;src:url(fonts/inter-700.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:800;font-style:normal;font-display:swap;src:url(fonts/inter-800.woff2) format('woff2')}
+.wsw,.ico-w,.sbdiv{display:none}
+@media (min-width:768px) and (min-height:600px){
+  html body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  html body :is(button,input,select,textarea){font-family:inherit}
+  .ico-m{display:none!important}.ico-w{display:inline-flex!important}
+  /* menu lateral */
+  html body #side{background:#0E1230!important;padding:18px 14px!important;gap:4px!important;border:0!important;z-index:40}
+  html body #side>div:first-child{display:flex;align-items:center;gap:10px;padding:2px 8px 14px!important;color:#fff}
+  html body #side .app-logo{width:34px;height:34px;border-radius:10px;flex:none}
+  html body #side>div:first-child b{display:block;font-size:16px;line-height:18px;font-weight:700;color:#fff!important}
+  html body #side .brand-sub{display:block;font-size:12px;font-weight:400;color:#A7AED0;line-height:16px}
+  html body #side .sbt{width:30px;height:30px;border-radius:8px}
+  html body #side .wsw{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 10px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:14px;text-align:left;cursor:pointer;flex:none}
+  html body #side .wsw .wav{width:26px;height:26px;border-radius:50%;background:#7C5CFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;color:#fff}
+  html body #side .wsw b{display:block;font-size:14px;line-height:16px;font-weight:700;color:#fff}
+  html body #side .wsw .wsub{font-size:11.5px;color:#A7AED0;line-height:14px}
+  html body #side .gh{display:block;font-size:12px;font-weight:600;color:#8D95BC!important;padding:12px 10px 6px!important;margin:0!important;opacity:1;line-height:16px}
+  html body #side .nav{height:40px!important;padding:0 12px!important;gap:12px!important;border-radius:10px;font-size:14px;font-weight:500;color:#C3C8E3!important;background:none;width:100%;flex:none}
+  html body #side .nav:hover{background:rgba(255,255,255,.06)}
+  html body #side .nav .ico-w{color:#A7AED0}
+  html body #side .nav.bg-violet-500{background:rgba(124,92,255,.22)!important;color:#fff!important;font-weight:600}
+  html body #side .nav.bg-violet-500 .ico-w{color:#B7A6FF}
+  html body #side .nav.bg-violet-500::before{display:none}
+  html body #side .nav-out{display:none!important}
+  html body #side .ucard{display:block;margin-top:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;cursor:pointer;flex:none}
+  html body #side .ucard .r1{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#fff}
+  html body #side .ucard .r1 i{width:8px;height:8px;border-radius:50%;background:#34D399;flex:none}
+  html body #side .ucard .r2{font-size:12px;color:#A7AED0;margin-top:4px}
+  /* menu recolhido (72px) */
+  html body.sbmin #side{width:72px!important;padding:18px 12px!important;align-items:center}
+  html body.sbmin .main-wrap{margin-left:72px!important}
+  html body.sbmin #side>div:first-child{flex-direction:column;gap:10px;padding:2px 0 12px!important}
+  html body.sbmin #side .lbl,html body.sbmin #side .gh,html body.sbmin #side .wsw .wt{display:none!important}
+  html body.sbmin #side .wsw{width:40px;height:40px;padding:0;justify-content:center;margin-bottom:6px;border-radius:12px}
+  html body.sbmin #side .wsw>svg{display:none}
+  html body.sbmin #side .sbdiv{display:block;width:24px;height:1px;background:rgba(255,255,255,.12);margin:10px 0 6px;flex:none}
+  html body.sbmin #side .nav{width:44px;height:40px!important;padding:0!important;justify-content:center!important}
+  html body.sbmin #side .ucard{width:44px;height:36px;padding:0;margin-top:8px;display:flex;align-items:center;justify-content:center;background:none!important;border:0!important}
+  html body.sbmin #side .ucard .r2,html body.sbmin #side .ucard .r1 span{display:none}
+  /* barra superior */
+  html body[data-v] header.sticky{height:64px;padding:0 32px!important;gap:16px!important;background:#fff!important;border-bottom:1px solid #E4E7F0!important;box-shadow:none}
+  html body[data-v] header .hdr-t{display:block!important;order:1;flex:none;width:auto;min-width:200px;margin:0!important}
+  html body[data-v] header .hdr-t #title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;color:#5B6381;line-height:20px}
+  html body[data-v] header .hdr-t #title b{font-weight:700;color:#151A2D}
+  html body[data-v] header #sbtn{order:2;flex:1 1 auto!important;width:auto!important;max-width:460px;margin:0 auto!important;height:40px!important;padding:0 12px!important;border:1px solid #E4E7F0!important;border-radius:10px!important;background:#F7F8FC!important;color:#6B7390!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:10px!important;text-align:left}
+  html body[data-v] header #sbtn svg{width:17px;height:17px}
+  html body[data-v] header #sbtn .sl{flex:1;font-size:14px;color:#6B7390;text-align:left}
+  html body[data-v] header #sbtn .kb{display:inline-block!important;font:600 12px Inter,system-ui,sans-serif;padding:2px 7px;border:1px solid #D5D9E8;border-radius:6px;background:#fff;color:#5B6381;margin:0}
+  html body[data-v] header #mwrap{order:3;display:flex!important;align-items:center;gap:6px!important;height:40px;margin:0!important;padding:0 6px!important;border:1px solid #E4E7F0!important;border-radius:10px!important;background:#fff!important;flex:none!important}
+  html body[data-v] header .mstep{width:28px!important;height:28px!important;border:0!important;background:none!important;color:#5B6381}
+  html body[data-v] header .mstep svg{width:16px;height:16px}
+  html body[data-v] header #mbtn{min-width:96px!important;min-height:28px!important;font-size:14px!important;font-weight:700!important;justify-content:center;background:none!important;border:0!important;padding:0!important;color:#151A2D}
+  html body[data-v] header #bell{order:4;width:40px!important;height:40px!important;border:1px solid #E4E7F0!important;border-radius:10px!important;background:#fff!important;color:#5B6381;flex:none}
+  html body[data-v] header #bell svg{width:18px;height:18px}
+  html body[data-v] header #bell span{position:absolute;top:8px!important;right:9px!important;width:9px!important;height:9px!important;min-width:0!important;padding:0!important;border-radius:50%;background:#F0506E!important;border:2px solid #fff;font-size:0!important}
+  html body[data-v] header #nbtn{order:5;display:inline-flex!important;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid #5B3FF5;background:#5B3FF5;color:#fff;font-size:14px;font-weight:600;flex:none}
+  html body[data-v] header #hprof{order:6;display:inline-flex!important;flex:none}
+  html body[data-v] header #hprof>span,html body[data-v] header #hprof img{width:36px!important;height:36px!important;background:#7C5CFF;font-size:14px}
+  html body[data-v] header .ibtn{border-radius:10px}
+  /* Nova transação (modal do desktop) */
+  html body #modal>form.txm{position:relative;max-width:560px!important;width:100%;padding:24px!important;border-radius:16px;background:#fff!important;color:#151A2D;display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;align-content:start}
+  html body #modal>form.txm>*{margin:0!important;min-width:0}
+  html body #modal>form.txm>h2{grid-column:1/-1;font-size:20px;font-weight:700;padding-right:44px}
+  html body #modal>form.txm>.txx{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:10px;border:1px solid #E4E7F0;background:#fff;color:#5B6381;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0!important}
+  html body #modal>form.txm>:is(.grid,.mfoot,.txfull,p,button,.nw){grid-column:1/-1}
+  html body #modal>form.txm>.grid.grid-cols-3{display:inline-flex!important;gap:2px;padding:3px;border-radius:10px;background:#EAECF4;justify-self:start;width:auto}
+  html body #modal>form.txm>.grid.grid-cols-3 span{border:0!important;background:transparent!important;color:#5B6381;font-weight:600;padding:6px 14px!important;border-radius:7px;font-size:14px}
+  html body #modal>form.txm>.grid.grid-cols-3 input:checked+span{background:#fff!important;color:#151A2D!important;box-shadow:0 1px 2px rgba(20,26,45,.12)}
+  html body #modal>form.txm .inp{background:#fff;border:1px solid #CDD2E3;border-radius:10px;color:#151A2D;height:42px;padding:0 12px}
+  html body #modal>form.txm label>span:first-child,html body #modal>form.txm label>p:first-child{color:#151A2D;font-weight:600;font-size:13px}
+  html body #modal>form.txm input[name=amount]{font-size:36px;font-weight:800;height:56px;border:0;background:transparent;padding:0;color:#C41E3F;letter-spacing:-.02em}
+  html body #modal>form.txm input[name=amount]::placeholder{color:currentColor;opacity:.3}
+  html body #modal>form.txm:has(input[name=type][value=income]:checked) input[name=amount]{color:#067A55}
+  html body #modal>form.txm:has(input[name=type][value=transfer]:checked) input[name=amount]{color:#1D5FD0}
+  html body #modal>form.txm .txtg{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;height:42px;align-self:end}
+  html body #modal>form.txm .txtg input{position:absolute;opacity:0;pointer-events:none}
+  html body #modal>form.txm .tgl{width:40px;height:24px;border-radius:99px;background:#CDD2E3;position:relative;flex:none;transition:background .15s}
+  html body #modal>form.txm .tgl::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  html body #modal>form.txm .txtg input:checked+.tgl{background:#5B3FF5}
+  html body #modal>form.txm .txtg input:checked+.tgl::after{left:19px}
+  html body #modal>form.txm .mfoot{position:static;margin:6px 0 0!important;padding:0;background:transparent;justify-content:flex-end;gap:10px}
+  html body #modal>form.txm .mfoot .btn{flex:none!important;height:40px;padding:0 18px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+  html body #modal>form.txm .mfoot .btn:not(.btn-p){background:#fff;border:1px solid #E4E7F0;color:#151A2D}
+  html body #modal>form.txm .mfoot .btn-p{background:#5B3FF5;border:1px solid #5B3FF5;color:#fff}
+  html body header #sbtn .sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  html body header #sbtn{overflow:hidden}
+  /* Busca (modal do desktop) */
+  html body #modal>form.sch{max-width:640px!important;width:100%;padding:0!important;border-radius:16px;background:#fff!important;color:#151A2D;overflow:hidden;align-self:flex-start;margin-top:12vh}
+  html body #modal>form.sch>*{margin:0!important}
+  html body #modal>form.sch>h2,html body #modal>form.sch>.mfoot{display:none!important}
+  html body #modal>form.sch .sch-h{display:flex;align-items:center;gap:12px;padding:0 20px;height:60px;border-bottom:1px solid #E4E7F0;color:#5B6381}
+  html body #modal>form.sch .sch-h input{flex:1;border:0;outline:0;background:transparent;font-size:17px;color:#151A2D;height:100%}
+  html body #modal>form.sch .sch-h kbd{font-family:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #E4E7F0;background:#F7F8FC;color:#5B6381}
+  html body #modal>form.sch #qres{max-height:60vh;overflow-y:auto;padding-bottom:8px}
+  /* página */
+  html body #view{padding:24px 32px 32px!important;max-width:none!important;margin:0!important}
+  html body #view[data-v]{display:block!important;height:auto!important}
+}
+@media (min-width:1100px) and (min-height:600px){html body #side{width:248px}html body .main-wrap{margin-left:248px}html body.sbmin .main-wrap{margin-left:72px}}
 </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased">
@@ -216,7 +320,7 @@ label.block.text-sm>span.text-slate-500:first-child{display:block;margin-bottom:
         <button id="bell" data-a="bell" class="ibtn relative" aria-label="Pagamentos vencendo ou atrasados"></button>
         <button id="syncBtn" class="ibtn relative"></button>
         <div id="mwrap" class="basis-full sm:basis-auto relative"><input type="hidden" id="month"><button type="button" data-a="mstep" data-d="-1" class="ibtn mstep" aria-label="Mês anterior"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" id="mbtn" data-a="mpo" class="inp !w-auto !mt-0 flex items-center gap-2" style="min-height:40px;cursor:pointer" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtro de mês"><span id="mlab"></span><span aria-hidden="true" class="text-neutral-400 text-xs">▾</span></button><button type="button" data-a="mstep" data-d="1" class="ibtn mstep" aria-label="Próximo mês"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div id="mpop"></div></div>
-        <button id="nbtn" data-a="new-tx" class="btn btn-p" style="display:none">+ Nova transação</button>
+        <button id="nbtn" data-a="new-tx" class="btn btn-p" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova transação</button>
         <button id="hprof" data-a="sub" data-id="geral" aria-label="Perfil" title="Perfil"></button>
       </header>
       <main id="view" class="p-4 max-w-5xl mx-auto"></main>
